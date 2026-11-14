@@ -75,7 +75,7 @@ def make_pdf() -> bytes:
     try:
         # PyMuPDF 内置简体中文字体(抽取文本可还原)
         page.insert_text((72, 100), text, fontname="china-s", fontsize=10)
-    except Exception:  # noqa: BLE001 - 字体不可用时退化为 ASCII(仍验证解析链路)
+    except Exception:
         page.insert_text((72, 100), "E2E PDF content for parsing. " * 60, fontsize=10)
     data: bytes = doc.tobytes()
     doc.close()
@@ -100,9 +100,7 @@ def upload(
     content: bytes,
     mime: str,
 ) -> httpx.Response:
-    return client.post(
-        "/documents", headers=headers, files={"file": (filename, content, mime)}
-    )
+    return client.post("/documents", headers=headers, files={"file": (filename, content, mime)})
 
 
 def main() -> int:
@@ -148,7 +146,9 @@ def main() -> int:
     check("DOCX 上传 201", docx_up.status_code == 201, docx_up.text[:200])
     docx_doc_id = docx_up.json()["documentId"]
     docx_events = stream_run(client, docx_up.json()["runId"], headers)
-    check("DOCX 摄取以 run_completed 收尾", docx_events[-1] == "run_completed", str(docx_events[-3:]))
+    check(
+        "DOCX 摄取以 run_completed 收尾", docx_events[-1] == "run_completed", str(docx_events[-3:])
+    )
     docx_doc = client.get(f"/documents/{docx_doc_id}", headers=headers).json()
     check(
         "DOCX 文档 ready 且有分片",

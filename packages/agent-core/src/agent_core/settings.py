@@ -6,7 +6,11 @@
 - 各服务继承本类追加自己的字段(rag-server: milvus / llm / 存储目录等)。
 """
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# 开发/示例里出现过的固定密钥:生产环境一旦命中即拒绝启动。
+_DEV_JWT_SECRETS = frozenset({"dev-secret", "change-me", "changeme", "secret"})
 
 
 class BaseServiceSettings(BaseSettings):
@@ -42,3 +46,21 @@ class BaseServiceSettings(BaseSettings):
 
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @model_validator(mode="after")
+    def _reject_weak_jwt_secret_in_prod(self) -> "BaseServiceSettings":
+        """生产环境禁止使用开发默认密钥。
+
+        HS256 校验用的是与 our-chat 共享的 JWT_SECRET:biz 签会话令牌、本服务验签。
+        若该值缺失或仍是 `dev-secret`,任何人都能自签任意 sub 冒充他人,
+        而 RS256 主路径看起来一切正常,问题只在被利用时才暴露。
+        """
+        if self.env != "production":
+            return self
+        secret = self.jwt_secret or ""
+        if len(secret) < 32 or secret in _DEV_JWT_SECRETS:
+            raise ValueError(
+                "生产环境 JWT_SECRET 缺失或过弱(需 >=32 字符,且不得使用开发默认值);"
+                "请用 `openssl rand -hex 32` 生成并与 our-chat 保持一致"
+            )
+        return self

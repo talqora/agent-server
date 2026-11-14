@@ -39,8 +39,11 @@ x-rag-app-env: &rag-app-env
   LLM_CHAT_MODEL: ${LLM_CHAT_MODEL:-qwen-plus}
   LLM_EMBED_MODEL: ${LLM_EMBED_MODEL:-text-embedding-v3}
   JWT_EXPIRE_SECONDS: ${JWT_EXPIRE_SECONDS:-7200}
-  # JWKS 验签：经 oc-shared 直连 our-chat 的 server 容器（按容器名）
-  OAUTH_JWKS_URI: ${OAUTH_JWKS_URI:-http://our-chat-server:3007/.well-known/jwks.json}
+  # JWKS 验签：经 oc-shared 直连 our-chat 的业务层容器。
+  # 容器名是跨仓契约（our-chat 侧 docker-compose.prod.yml 的 container_name: our-chat-biz）；
+  # 任一侧改名都要同步这里，否则验签拉不到公钥、所有 RS256 请求 401。
+  # 走内网容器名而不是公网 issuer：不依赖 DNS/TLS，也不会被外部入口的故障连带。
+  OAUTH_JWKS_URI: ${OAUTH_JWKS_URI:-http://our-chat-biz:3007/.well-known/jwks.json}
   # CORS：经 our-chat nginx 同源反代 → 留空（生产默认拒绝跨源，同源不需要）
   CORS_ORIGINS: ${CORS_ORIGINS:-}
   DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-10485760}

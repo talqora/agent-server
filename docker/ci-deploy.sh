@@ -17,9 +17,10 @@ docker network inspect oc-shared >/dev/null 2>&1 || docker network create oc-sha
 {
   echo "POSTGRES_USER=${POSTGRES_USER:-agent}"
   echo "POSTGRES_DB=${POSTGRES_DB:-agent_server}"
-  echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD}"
-  echo "JWT_SECRET=${JWT_SECRET}"
-  echo "LLM_API_KEY=${LLM_API_KEY}"
+  echo "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 未设置}"
+  # JWT_SECRET 与 our-chat 共享:空值会让生产退回到 dev-secret 默认,必须硬失败。
+  echo "JWT_SECRET=${JWT_SECRET:?JWT_SECRET 未设置}"
+  echo "LLM_API_KEY=${LLM_API_KEY:?LLM_API_KEY 未设置}"
   echo "OAUTH_ISSUER=${OAUTH_ISSUER}"
   echo "MILVUS_COS_ENDPOINT=${MILVUS_COS_ENDPOINT}"
   echo "MILVUS_COS_ACCESS_KEY=${MILVUS_COS_ACCESS_KEY}"

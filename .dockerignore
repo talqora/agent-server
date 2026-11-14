@@ -9,7 +9,7 @@
 **/.ruff_cache
 **/node_modules
 **/dist
-apps/node-server
+apps/_template
 docs
 storage
 tools

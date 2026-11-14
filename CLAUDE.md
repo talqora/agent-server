@@ -8,7 +8,9 @@ AI 助手后端（与 our-chat IM 融合）。**Python 重写后**：
 - `apps/rag-server/`（Python）：FastAPI + SQLAlchemy(async) + Alembic + Pulsar(任务队列) + Milvus(向量) +
   Redis(pub/sub 背板) + OpenAI 兼容 LLM；双角色同代码库：`rag-http`（HTTP/SSE）+ `rag-worker`（队列消费）。
 - `packages/agent-core/`（Python 共享库）：auth / run-engine / queue / llm / vector / 配置日志 —— 新服务只依赖它。
-- `apps/node-server/`：重写前 Node 版，**保留作对照、不再部署**。
+
+> Node 版实现（原 `apps/node-server/`）已删除，**唯一实现是 Python 版**。
+> 代码注释里若出现 `apps/node-server/src/...`，那是重写期的对照记录，不要再去找这些文件。
 
 分支 `feat/python-rewrite`。工作区为 uv workspace（根 `pyproject.toml`）。
 

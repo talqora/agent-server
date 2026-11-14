@@ -23,8 +23,8 @@ members = ["apps/rag-server", "packages/agent-core"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# 生成物与对照代码不 lint:contracts/gen 由 buf 生成;apps/node-server 是保留的 Node 对照实现。
-extend-exclude = ["**/contracts/gen", "apps/node-server"]
+# 生成物不 lint:contracts/gen 由 buf 生成,禁止手改。
+extend-exclude = ["**/contracts/gen"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
@@ -48,3 +48,17 @@ warn_unreachable = true
 # betterproto2 生成物无类型包信息时,避免噪音(生成目录已 exclude,此处兜底第三方)
 module = ["pymilvus.*", "pulsar.*"]
 ignore_missing_imports = true
+
+# ============ pytest(仓库根统一入口) ============
+# `make test` 与 CI 在仓库根执行 `uv run pytest`。pytest 的 rootdir 会落在根目录,
+# 于是 ini 只读这里——若此处没有 asyncio_mode,裸 async 用例会被判
+# "async def functions are not natively supported" 而整体失败(实测 5 个用例)。
+# 因此这里的配置必须与 apps/rag-server/pyproject.toml 保持一致。
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["apps/rag-server/tests"]
+filterwarnings = [
+  # 生成物(betterproto2)内部的 pydantic 弃用提示:上游生成代码问题,不阻塞测试
+  "ignore::pydantic.PydanticDeprecatedSince212",
+  "ignore::jwt.warnings.InsecureKeyLengthWarning",
+]

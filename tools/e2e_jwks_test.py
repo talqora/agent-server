@@ -50,7 +50,7 @@ def start_jwks_server(jwks: dict[str, object]) -> HTTPServer:
     payload = json.dumps(jwks).encode()
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802 - http.server 约定
+        def do_GET(self) -> None:
             if self.path == "/.well-known/jwks.json":
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
