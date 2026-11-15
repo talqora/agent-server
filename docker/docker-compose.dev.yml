@@ -70,22 +70,25 @@ services:
       retries: 3
     networks: [agent-server]
 
+  # 对象存储：仅供 milvus 内部使用（不是应用侧 S3）。
+  # MinIO 官方镜像已从 Docker Hub 下架、quay.io 现需登录(HEAD 401),无法直接拉取；
+  # LocalStack 提供等价的 S3 兼容端点，容器内监听 4566（milvus 侧地址相应改为 minio:4566）。
+  # 桶由 milvus 首次启动时自动创建。
   minio:
-    # MinIO 官方已从 Docker Hub 迁到 quay.io(minio/minio 在 Hub 上已不可拉)
-    image: quay.io/minio/minio:RELEASE.2024-12-18T13-15-44Z
+    image: localstack/localstack:3
     container_name: agent-minio
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    command: minio server /minio_data
+      SERVICES: s3
+      DEFAULT_REGION: us-east-1
+      PERSISTENCE: '1'
     volumes:
-      - minio_data:/minio_data
+      - minio_data:/var/lib/localstack
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
-      interval: 30s
-      timeout: 20s
-      retries: 3
+      test: ['CMD-SHELL', 'curl -sf http://localhost:4566/_localstack/health >/dev/null || exit 1']
+      interval: 15s
+      timeout: 10s
+      retries: 10
     networks: [agent-server]
 
   milvus:
@@ -95,7 +98,8 @@ services:
     command: ['milvus', 'run', 'standalone']
     environment:
       ETCD_ENDPOINTS: etcd:2379
-      MINIO_ADDRESS: minio:9000
+      # LocalStack 容器内监听 4566（见上面的 minio 服务）
+      MINIO_ADDRESS: minio:4566
       MINIO_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
     volumes:

@@ -13,6 +13,9 @@
 DEV_COMPOSE := docker/docker-compose.dev.yml
 APP_DIR     := apps/rag-server
 
+# 兼容两种 compose 实现:docker compose 插件 / docker-compose 独立二进制(colima 只带后者)。
+COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
+
 .PHONY: dev middleware down env deps migrate llm-stub test lint e2e scaling proto proto-sync
 
 # 一键起全部:env/依赖就绪 → 起中间件 → 等 PG → 迁移 → 并发跑 http + worker(Ctrl-C 一起退出)
@@ -28,11 +31,11 @@ dev: env deps middleware
 
 # 只起中间件(postgres + redis + pulsar + etcd + minio + milvus)
 middleware:
-	docker compose -f $(DEV_COMPOSE) up -d
+	$(COMPOSE) -f $(DEV_COMPOSE) up -d
 
 # 停中间件
 down:
-	docker compose -f $(DEV_COMPOSE) down
+	$(COMPOSE) -f $(DEV_COMPOSE) down
 
 # 生成本地 env(幂等;不存在才建)
 env:
