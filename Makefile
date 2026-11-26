@@ -16,7 +16,7 @@ APP_DIR     := apps/rag-server
 # 兼容两种 compose 实现:docker compose 插件 / docker-compose 独立二进制(colima 只带后者)。
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
-.PHONY: dev middleware down env deps migrate llm-stub test lint e2e scaling proto proto-sync
+.PHONY: dev middleware down env deps migrate llm-stub test lint e2e scaling proto proto-sync start stop restart
 
 # 一键起全部:env/依赖就绪 → 起中间件 → 等 PG → 迁移 → 并发跑 http + worker(Ctrl-C 一起退出)
 dev: env deps middleware
@@ -79,3 +79,28 @@ proto:
 proto-sync:
 	rsync -a --delete ../our-chat/proto/ourchat/agent/ proto/ourchat/agent/
 	buf generate
+
+# 后台启动 rag-http + rag-worker(日志 /tmp/rag-*.log,pid /tmp/rag-*.pid)
+start: env deps middleware
+	@printf '⏳ 等待 PostgreSQL'; \
+	until docker exec agent-postgres pg_isready -U agent >/dev/null 2>&1; do printf '.'; sleep 1; done; echo ' ✓'
+	@printf '⏳ 等待 Milvus/Pulsar 就绪(冷启动较慢)'; \
+	until [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-milvus 2>/dev/null)" = "healthy" ] && \
+	      [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-pulsar 2>/dev/null)" = "healthy" ]; do printf '.'; sleep 2; done; echo ' ✓'
+	@echo '⏩ 应用数据库迁移'; cd $(APP_DIR) && uv run alembic upgrade head
+	@echo '▶ 后台启动 rag-http:3101 + rag-worker'
+	@( cd $(APP_DIR) && nohup uv run rag-http >> /tmp/rag-http.log 2>&1 & echo $$! > /tmp/rag-http.pid )
+	@( cd $(APP_DIR) && nohup uv run rag-worker >> /tmp/rag-worker.log 2>&1 & echo $$! > /tmp/rag-worker.pid )
+	@echo '✓ 已后台启动,日志 /tmp/rag-{http,worker}.log'
+
+# 停止 rag-http + rag-worker
+stop:
+	@echo '▶ 停止 rag-http/rag-worker'
+	@-lsof -tiTCP:3101 -sTCP:LISTEN | xargs kill 2>/dev/null || true
+	@-pkill -f 'rag-http' 2>/dev/null || true
+	@-pkill -f 'rag-worker' 2>/dev/null || true
+	@echo '✓ 已停止'
+
+# 一键重启更新:停 → 起
+restart: stop start
+	@echo '✓ 重启完成'
