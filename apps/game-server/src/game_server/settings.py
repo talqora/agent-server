@@ -8,6 +8,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from agent_core.llm_providers import resolve_llm_base_url
 from agent_core.settings import BaseServiceSettings
 from pydantic_settings import SettingsConfigDict
 
@@ -25,11 +26,19 @@ class Settings(BaseServiceSettings):
     service_name: str = "game"
     port: int = 3102
 
-    # ── LLM(OpenAI 兼容端点;仅 chat 生成规格,无需 embedding 模型)──
+    # ── LLM(OpenAI 兼容协议,一家通吃;仅 chat 生成规格,无需 embedding 模型)──
+    # llm_provider 命中预设(openai/deepseek/dashscope/anthropic/moonshot/zhipu/ollama)
+    # 时自动使用预设 base_url;custom(默认)走 llm_base_url 显式配置。
+    llm_provider: str = "custom"
     llm_base_url: str = "http://localhost:11434/v1"
     llm_api_key: str = "ollama"
     llm_chat_model: str = "qwen2.5:7b"
     llm_timeout_seconds: float = 120.0
+
+    @property
+    def resolved_llm_base_url(self) -> str:
+        """按 llm_provider 解析 OpenAI 兼容 base_url(预设优先,custom 走显式配置)。"""
+        return resolve_llm_base_url(self.llm_provider, self.llm_base_url)
 
     # ── 队列(Pulsar)──
     pulsar_topic: str = "game-runs"

@@ -122,7 +122,7 @@ cd apps/game-server && uv run pytest
 | 阶段 | 状态 | 内容 |
 |---|---|---|
 | **P0 骨架(立项)** | ✅ 已就位 | 服务装配 + quiz 机制族三件套 + 规格生成 + 填充 + L1 + 修复循环/基线回退 + 事件流/SSE + 产物试玩 |
-| P0 收尾 | 🔄 进行中 | ✅ llm-stub 规格 stub + ✅ temperature=0 + ✅ 冒烟脚本(4 条需求全过);⬜ 全链路 `make game-dev` 实测(需中间件);⬜ 20 条需求冒烟集 |
+| P0 收尾 | ✅ 完成 | llm-stub 规格 stub + temperature=0 + 冒烟/e2e 脚本 + **真实模型(Ollama qwen2.5:7b)联调通过** + 前端独立 /game 页面 e2e 全流程(生成→试玩→结算) |
 | **P1(+2 周)** | ⬜ 骨架已备 | 开启 L2/L3:`GAME_VERIFY_LEVELS=l1,l2,l3` + `playwright install chromium`;失败修复循环演示 |
 | **P2(+2 周)** | ⬜ | 事件溯源回放 UI;扩 2-3 个机制族;20-50 条评测集 + 指标看板;产物对象存储 |
 

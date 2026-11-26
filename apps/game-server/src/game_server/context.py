@@ -51,7 +51,7 @@ async def build_core(settings: Settings) -> CoreContext:
     run_engine = RunEngine(repo=SqlAlchemyRunRepository(session_factory), bus=event_bus)
 
     llm = LlmClient(
-        base_url=settings.llm_base_url,
+        base_url=settings.resolved_llm_base_url,
         api_key=settings.llm_api_key,
         chat_model=settings.llm_chat_model,
         # game 服务只用 chat,不用 embedding;随便一个占位即可

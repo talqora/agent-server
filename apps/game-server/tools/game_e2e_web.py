@@ -35,9 +35,7 @@ def fill_and_click(page: Page, placeholder: str, value: str) -> None:
 def run() -> int:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        ctx = browser.new_context(
-            ignore_https_errors=True, viewport={"width": 1280, "height": 900}
-        )
+        ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1280, "height": 900})
         page = ctx.new_page()
         page.set_default_timeout(15000)
         page.on("pageerror", lambda exc: print("   [pageerror]", str(exc)[:300]))
@@ -80,9 +78,9 @@ def run() -> int:
 
         # ── 若注册后还在登录页,直接用刚注册的账号登录 ──
         login_inputs = page.locator("input:visible")
-        on_login_page = login_inputs.count() >= 2 and page.get_by_role(
-            "button", name="Sign in"
-        ).count() > 0
+        on_login_page = (
+            login_inputs.count() >= 2 and page.get_by_role("button", name="Sign in").count() > 0
+        )
         if on_login_page:
             print("3. 用新账号登录")
             login_inputs.nth(0).fill(USER)
@@ -92,41 +90,32 @@ def run() -> int:
             print("   登录后 URL:", page.url)
             shot(page, "05-after-login")
 
-        # ── 主界面:找智能体入口 ──
+        # ── 主界面:找小游戏入口 ──
         print("4. 主界面导航")
         page.wait_for_load_state("networkidle")
         time.sleep(1.5)
         body_text = page.inner_text("body")
-        print("   导航词命中:", [w for w in ["智能体", "AI 助手", "agent", "Agent"] if w in body_text])
+        print("   导航词命中:", [w for w in ["小游戏", "Mini Games"] if w in body_text])
         shot(page, "06-main")
 
-        # 尝试直接访问 /agent(路由直达比点导航稳)
-        print("5. 直达 /agent")
-        page.goto(f"{BASE}/agent", wait_until="networkidle")
+        # 直达 /game(game 已拆分为独立页面,与 /agent 的 rag 智能体解耦)
+        print("5. 直达 /game")
+        page.goto(f"{BASE}/game", wait_until="networkidle")
         time.sleep(3)
-        print("   /agent URL:", page.url)
+        print("   /game URL:", page.url)
         body_text = page.inner_text("body")
-        print("   tab 命中:", [w for w in ["文档库", "知识对话", "Agent 任务", "H5 小游戏"] if w in body_text])
-        shot(page, "07-agent")
-
-        # ── 切 H5 小游戏 tab(中英文都试,headless 默认 en)──
-        print("6. 切 H5 Games tab")
-        tab = page.get_by_role("button", name="H5 Games")
-        if tab.count() == 0:
-            tab = page.get_by_text("H5 Games")
-        if tab.count() == 0:
-            tab = page.get_by_text("H5 小游戏")
-        tab.first.click()
-        time.sleep(2)
-        shot(page, "08-games-tab")
+        print(
+            "   页面命中:",
+            [w for w in ["My Games", "我的作品", "Describe the game"] if w in body_text],
+        )
+        shot(page, "07-game")
 
         # ── 输入需求生成 ──
-        print("7. 输入一句话需求并生成")
-        # 多个 tab 常驻挂载,页面有多个 textarea:必须用 games 自己的 placeholder 定位
+        print("6. 输入一句话需求并生成")
         composer = page.get_by_placeholder("Describe the game you want").first
         if composer.count() == 0:
             composer = page.get_by_placeholder("描述你想做的小游戏").first
-        composer.fill("做个答题闯关,中秋主题")
+        composer.fill("做一个关于春节习俗的答题闯关小游戏")
         time.sleep(1)
         try:
             print("   textarea value:", repr(composer.input_value()))
@@ -152,20 +141,27 @@ def run() -> int:
         print("   已提交,等待生成…")
         shot(page, "09-submitted")
 
-        # ── 等生成完成:完成态 UI 自动切到 iframe 试玩 ──
-        page.wait_for_selector("iframe", timeout=30000)
+        # ── 等生成完成:完成态 UI 自动切到 iframe 试玩。
+        # 真实 LLM 生成较慢(本地 7b 数十秒),超时放宽到 3 分钟。
+        page.wait_for_selector("iframe", timeout=180000)
         print("8. 生成完成,自动切换到试玩视图 ✓")
         time.sleep(1)
         shot(page, "10-playing")
 
-        # ── 在 iframe 里实际玩游戏:答完 3 题 → 结算页 ──
-        print("9. 在 iframe 中实际游玩(逐题点击正确答案)")
+        # ── 在 iframe 里实际游玩:与模型解耦——不断点击第一个可见选项,
+        #    直到结算页("再来一次"按钮)出现(上限 20 次点击,覆盖最多 20 题)。
+        print("9. 在 iframe 中实际游玩(逐题点选项直到结算)")
         fl = page.frame_locator("iframe")
-        for answer in ["月饼", "圆形", "嫦娥奔月"]:
-            fl.get_by_role("button", name=answer).first.click()
-            time.sleep(0.7)
+        clicked = 0
+        for _ in range(20):
+            option = fl.locator("button.option").first
+            if option.count() == 0:
+                break  # 已到结算页(无选项按钮)
+            option.click()
+            clicked += 1
+            time.sleep(0.5)
         fl.get_by_role("button", name="再来一次").wait_for(timeout=8000)
-        print("   三题答完,结算页出现 ✓")
+        print(f"   通关,结算页出现 ✓(点击 {clicked} 次)")
         shot(page, "11-quiz-result")
 
         browser.close()

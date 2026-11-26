@@ -25,3 +25,5 @@
 |---|---|
 | [01-h5改名game-server的同步点清单](优化/01-h5改名game-server的同步点清单.md) | 目录改名要同步的 12 类命名点,以及"哪些该保留"的判定原则 |
 | [02-修复循环与基线回退的取舍](优化/02-修复循环与基线回退的取舍.md) | 为什么 L1 失败走"喂回 LLM 重出规格"而不是"改代码";基线回退保证"总有可玩产物" |
+| [03-前端拆分为独立gameView与真实模型接入](优化/03-前端拆分为独立gameView与真实模型接入.md) | rag/game 两个 agent 域解耦(/game 独立路由);llm-stub 让位 Ollama qwen2.5:7b,e2e 与模型解耦 |
+| [04-LLM厂商预设接入](优化/04-LLM厂商预设接入.md) | `LLM_PROVIDER` 一行切厂商;OpenAI/DeepSeek/Qwen/Claude 均 OpenAI 兼容,一套 LlmClient 全覆盖 |
