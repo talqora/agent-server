@@ -1,0 +1,48 @@
+[project]
+name = "game-server"
+version = "0.1.0"
+description = "AI 生成互动 H5 小游戏服务(Python):自然语言 → 可玩 H5(HTTP + worker 两角色)"
+requires-python = ">=3.12"
+dependencies = [
+  "agent-core",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "sse-starlette>=2.1",
+  "asyncpg>=0.29",
+  "alembic>=1.13",
+  # P1 验证闭环(Playwright 浏览器沙箱;模块内延迟导入,不装浏览器也不影响 L1 闭环)
+  "playwright>=1.45",
+]
+
+[project.scripts]
+game-http = "game_server.main:run"
+game-worker = "game_server.worker:run"
+
+[tool.uv.sources]
+agent-core = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "pytest>=8.2",
+  "pytest-asyncio>=0.23",
+  "ruff>=0.5",
+  "mypy>=1.10",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/game_server"]
+# 机制族模板资产(skeleton.html / asserts.json)随包分发(核心资产,非 .py)
+artifacts = ["src/game_server/templates/**"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = [
+  # 生成物(betterproto2)内部的 pydantic 弃用提示:上游生成代码问题,不阻塞测试
+  "ignore::pydantic.PydanticDeprecatedSince212",
+  "ignore::jwt.warnings.InsecureKeyLengthWarning",
+]

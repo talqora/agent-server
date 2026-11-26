@@ -2,22 +2,23 @@
 #
 # 成员:
 #   - apps/rag-server     RAG 知识库服务(Python,HTTP + worker 两角色)
+#   - apps/game-server    AI 生成互动 H5 小游戏服务(Python,HTTP + worker 两角色)
 #   - packages/agent-core 多服务共享库(auth / run-engine / queue / llm / vector / 配置与日志)
 #
 # 常用命令(仓库根执行):
 #   uv sync                    # 安装全部成员依赖(可编辑安装)
 #   uv run ruff check .        # lint
-#   uv run mypy apps/rag-server/src packages/agent-core/src   # 类型检查
+#   uv run mypy apps/rag-server/src apps/game-server/src packages/agent-core/src   # 类型检查
 #   uv run pytest              # 测试(在各成员内执行或指定路径)
 [project]
 name = "agent-server-workspace"
 version = "0.1.0"
-description = "agent-server 多服务工作区(rag-server + agent-core)"
+description = "agent-server 多服务工作区(rag-server + game-server + agent-core)"
 requires-python = ">=3.12"
 dependencies = []
 
 [tool.uv.workspace]
-members = ["apps/rag-server", "packages/agent-core"]
+members = ["apps/rag-server", "apps/game-server", "packages/agent-core"]
 
 # ============ ruff(全仓共享配置) ============
 [tool.ruff]
@@ -56,7 +57,7 @@ ignore_missing_imports = true
 # 因此这里的配置必须与 apps/rag-server/pyproject.toml 保持一致。
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["apps/rag-server/tests"]
+testpaths = ["apps/rag-server/tests", "apps/game-server/tests"]
 filterwarnings = [
   # 生成物(betterproto2)内部的 pydantic 弃用提示:上游生成代码问题,不阻塞测试
   "ignore::pydantic.PydanticDeprecatedSince212",

@@ -7,7 +7,7 @@
   4. 清理删除。
 
 前置:中间件 + llm-stub + rag-http + rag-worker 已启动。
-用法:``uv run python tools/e2e_files_test.py``
+用法:``uv run python apps/rag-server/tools/e2e_files_test.py``
 """
 
 from __future__ import annotations

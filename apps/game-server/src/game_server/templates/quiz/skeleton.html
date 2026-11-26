@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>__H5_TITLE__</title>
+<style>
+  /* ============ 稳定骨架样式(禁止生成):主题色由 config.theme 运行时注入 CSS 变量 ============ */
+  :root {
+    --primary: #4f46e5;
+    --accent: #f59e0b;
+    --background: #f8fafc;
+    --text: #0f172a;
+    --correct: #16a34a;
+    --wrong: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--background);
+    color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #app { width: 100%; max-width: 480px; padding: 16px; }
+  .card {
+    background: #fff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 24px;
+  }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 16px; text-align: center; }
+  .progress { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
+  .progress > div { height: 100%; background: var(--primary); transition: width .25s ease; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #64748b; }
+  h1.question { font-size: 22px; line-height: 1.5; margin-bottom: 20px; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  button.option {
+    appearance: none; border: 2px solid #e2e8f0; background: #fff; border-radius: 12px;
+    padding: 14px 16px; font-size: 16px; text-align: left; color: var(--text);
+    cursor: pointer; transition: all .15s ease;
+  }
+  button.option:active { transform: scale(.98); }
+  button.option.correct { border-color: var(--correct); background: #f0fdf4; color: var(--correct); }
+  button.option.wrong { border-color: var(--wrong); background: #fef2f2; color: var(--wrong); }
+  .result { text-align: center; }
+  .result h2 { font-size: 20px; margin-bottom: 8px; }
+  .score { font-size: 56px; font-weight: 800; color: var(--primary); }
+  .score small { font-size: 20px; color: #64748b; font-weight: 400; }
+  .tip { color: #64748b; margin-top: 8px; font-size: 14px; }
+  button.restart {
+    margin-top: 24px; border: none; background: var(--primary); color: #fff; border-radius: 12px;
+    padding: 12px 32px; font-size: 16px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script id="h5-config" type="application/json">__H5_CONFIG__</script>
+<script>
+(function () {
+  'use strict';
+  /* ======================================================================
+   * 稳定骨架(禁止 LLM 生成):状态机 + 渲染 + 计分。
+   * LLM 只产 config(题目/主题/文案),经服务端注入上面的 h5-config 块。
+   * 沙箱契约 window.__H5_STATE__:{ready,screen,index,score,total,finished}
+   * ====================================================================== */
+  var CONFIG = JSON.parse(document.getElementById('h5-config').textContent);
+  var app = document.getElementById('app');
+  var index = 0;
+  var score = 0;
+  var locked = false;
+
+  /* 主题注入:config.theme 的键覆盖对应 CSS 变量(骨架样式是稳定基线) */
+  var theme = CONFIG.theme || {};
+  Object.keys(theme).forEach(function (key) {
+    document.documentElement.style.setProperty('--' + key, theme[key]);
+  });
+
+  /* 沙箱断言契约(只读;L2 等待 ready,L3 断言 score/finished) */
+  window.__H5_STATE__ = {
+    ready: true,
+    mechanism: CONFIG.mechanism || 'quiz',
+    screen: 'playing',
+    index: 0,
+    score: 0,
+    total: CONFIG.questions.length,
+    finished: false
+  };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text; /* textContent:防 LLM 文本注入 XSS */
+    return node;
+  }
+
+  function renderQuestion() {
+    app.textContent = '';
+    var card = el('div', 'card');
+    var progress = el('div', 'progress');
+    var bar = el('div');
+    bar.style.width = (index / CONFIG.questions.length * 100) + '%';
+    progress.appendChild(bar);
+    card.appendChild(progress);
+
+    var meta = el('div', 'meta');
+    meta.appendChild(el('span', null, '第 ' + (index + 1) + ' / ' + CONFIG.questions.length + ' 题'));
+    meta.appendChild(el('span', null, '得分 ' + score));
+    card.appendChild(meta);
+
+    card.appendChild(el('h1', 'question', CONFIG.questions[index].prompt));
+
+    var options = el('div', 'options');
+    CONFIG.questions[index].options.forEach(function (text, i) {
+      var btn = el('button', 'option', text);
+      btn.setAttribute('data-index', String(i));
+      btn.addEventListener('click', function () { answer(i); });
+      options.appendChild(btn);
+    });
+    card.appendChild(options);
+    app.appendChild(card);
+
+    window.__H5_STATE__.screen = 'playing';
+    window.__H5_STATE__.index = index;
+  }
+
+  function answer(i) {
+    if (locked) return;
+    locked = true;
+    var question = CONFIG.questions[index];
+    var buttons = app.querySelectorAll('button.option');
+    if (i === question.answer_index) {
+      score += 1; /* 点击即计分:UI 反馈延迟不影响 L3 断言时序 */
+      buttons[i].classList.add('correct');
+    } else {
+      buttons[i].classList.add('wrong');
+      buttons[question.answer_index].classList.add('correct');
+    }
+    window.__H5_STATE__.score = score;
+
+    index += 1;
+    if (index < CONFIG.questions.length) {
+      setTimeout(function () { locked = false; renderQuestion(); }, 300);
+    } else {
+      setTimeout(renderResult, 300);
+    }
+  }
+
+  function renderResult() {
+    app.textContent = '';
+    var card = el('div', 'card result');
+    card.appendChild(el('h2', null, CONFIG.title));
+    var scoreLine = el('div', 'score');
+    scoreLine.textContent = score;
+    scoreLine.appendChild(el('small', null, ' / ' + CONFIG.questions.length));
+    card.appendChild(scoreLine);
+    var tip = el('p', 'tip');
+    tip.textContent = score === CONFIG.questions.length ? '全对,太厉害了!' : '再试一次,冲击满分!';
+    card.appendChild(tip);
+    var restart = el('button', 'restart', '再来一次');
+    restart.addEventListener('click', function () {
+      index = 0; score = 0; locked = false;
+      window.__H5_STATE__.score = 0; window.__H5_STATE__.finished = false;
+      renderQuestion();
+    });
+    card.appendChild(restart);
+    app.appendChild(card);
+
+    window.__H5_STATE__.screen = 'finished';
+    window.__H5_STATE__.finished = true;
+  }
+
+  renderQuestion();
+})();
+</script>
+</body>
+</html>

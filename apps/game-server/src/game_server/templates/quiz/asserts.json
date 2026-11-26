@@ -1,0 +1,21 @@
+{
+  "mechanism": "quiz",
+  "description": "答题闯关机制的确定性断言集:L2 静态部分(运行时通用)与 L3 说明(由 make_quiz_l3_steps 按 config 实例化)。",
+  "l2_asserts": [
+    {
+      "name": "game_ready",
+      "kind": "eval",
+      "js": "window.__H5_STATE__ && window.__H5_STATE__.ready === true"
+    },
+    {
+      "name": "total_matches_config",
+      "kind": "eval",
+      "js": "window.__H5_STATE__ && window.__H5_STATE__.total === JSON.parse(document.getElementById('h5-config').textContent).questions.length"
+    },
+    {
+      "name": "screen_is_playing",
+      "kind": "eval",
+      "js": "window.__H5_STATE__ && window.__H5_STATE__.screen === 'playing'"
+    }
+  ]
+}

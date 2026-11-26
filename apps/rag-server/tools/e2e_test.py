@@ -9,7 +9,7 @@
   6. 会话详情回放(落库行形状校验)+ SSE 断线补发(Last-Event-ID / ?access_token=)
 
 前置:中间件栈(compose dev)+ llm-stub + rag-http + rag-worker 已启动。
-用法(仓库根):``uv run python tools/e2e_test.py``
+用法(仓库根):``uv run python apps/rag-server/tools/e2e_test.py``
 """
 
 from __future__ import annotations

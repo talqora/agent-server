@@ -6,7 +6,7 @@
   3. **两层互不影响**:加 worker 副本不需要重启 HTTP(本脚本只连两个 HTTP 副本,不动它们)。
 
 前置:两个 rag-http 副本(:3101/:3102)+ 至少一个 rag-worker + 中间件栈。
-用法:``uv run python tools/scaling_test.py``
+用法:``uv run python apps/rag-server/tools/scaling_test.py``
 """
 
 from __future__ import annotations

@@ -36,7 +36,7 @@
 | M4 对话与检索 | ✅ | 唯一检索出口（user 过滤写死）+ 流式 SSE（token/done/error）+ citations + 标题回填 |
 | M5 Agent 任务 | ✅ | 4 工具 + 8 步循环；`tool_called → tool_result → final_answer` 事件链；会话详情回放 |
 | M6 部署与 CI | ✅ | Python Dockerfile（容器冒烟通过：迁移 + 健康检查 + Pulsar 生产者）；prod compose（自建 Pulsar + 两角色）；Makefile；deploy.yml / proto.yml 切 Python |
-| M7 验证与收尾 | ✅ | **E2E 26/26**（`tools/e2e_test.py`）；**扩缩容四条全过**（跨副本 SSE / 竞争消费 / 两层独立 / 滚动重启不丢）；**pytest 28 全绿**；README / CLAUDE.md / 05 契约文档 / debug 踩坑记录 |
+| M7 验证与收尾 | ✅ | **E2E 26/26**（`apps/rag-server/tools/e2e_test.py`）；**扩缩容四条全过**（跨副本 SSE / 竞争消费 / 两层独立 / 滚动重启不丢）；**pytest 28 全绿**；README / CLAUDE.md / 05 契约文档 / debug 踩坑记录 |
 
 **遗留（明确非本期）**：第二个业务服务（coding）的业务实现；K8s/KEDA（设计已给，单机 compose 先行）；
 `buf validate`（值级约束升级，现为业务层显式校验）。

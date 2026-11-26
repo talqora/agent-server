@@ -101,4 +101,4 @@ return JSONResponse(content=wire(msg))                     # wire() = msg.to_dic
 | Struct 往返 | `payload={"step": "parsing"}` → `to_dict()` 输出普通对象 ✅ |
 | alias 注入后 FastAPI | camelCase 请求解析 ✅ / snake_case 兼容 ✅ / 422 ✅ / OpenAPI camelCase ✅ |
 | 响应绕过序列化 | `JSONResponse(to_dict())` 输出与 Node 线格式逐字段一致（含 `errorMsg: null` 语义省略） |
-| E2E（真实全栈） | `tools/e2e_test.py` 26/26 通过（含事件行形状、citations、工具链） |
+| E2E（真实全栈） | `apps/rag-server/tools/e2e_test.py` 26/26 通过（含事件行形状、citations、工具链） |
