@@ -1,73 +1,96 @@
-"""L1 静态校验与 L3 断言步骤生成的离线单测。"""
+"""L0/L1 结构门禁的离线单测(verify_l0 / verify_l1)。"""
 
 from __future__ import annotations
 
-from game_server.mechanisms import MECHANISM_QUIZ, GameSpec, TemplateFiller, build_registry
-from game_server.mechanisms.sandbox import load_l2_asserts, make_quiz_l3_steps
-from game_server.mechanisms.verify import verify_l1
-
-filler = TemplateFiller()
-registry = build_registry()
-mechanism = registry.get(MECHANISM_QUIZ)
-assert mechanism is not None
-
-SPEC = GameSpec(
-    mechanism=MECHANISM_QUIZ,
-    config={
-        "title": "答题闯关",
-        "subtitle": "",
-        "theme": {},
-        "questions": [
-            {"prompt": "1+1=?", "options": ["1", "2"], "answer_index": 1},
-            {"prompt": "2+2=?", "options": ["3", "4"], "answer_index": 1},
-        ],
-    },
-)
+from game_server.mechanisms.baseline import baseline
+from game_server.mechanisms.playlist import Playlist, parse_playlist
+from game_server.mechanisms.shell import inject_shell
+from game_server.mechanisms.verify import verify_l0, verify_l1
 
 
-def test_l1_passes_for_valid_artifact() -> None:
-    html = filler.fill(mechanism, SPEC)
-    result = verify_l1(html, SPEC)
+def _playlist() -> Playlist:
+    return parse_playlist(
+        {
+            "title": "点击得分",
+            "win": "点击 5 次通关",
+            "steps": [
+                {
+                    "name": "就绪",
+                    "op": "wait",
+                    "ms": 500,
+                    "expect": "window.__H5_STATE__.ready === true",
+                },
+                {
+                    "name": "点击",
+                    "op": "click",
+                    "selector": "body",
+                    "expect": "window.__H5_STATE__.score === 1",
+                },
+            ],
+            "final": "window.__H5_STATE__.finished === true",
+        }
+    )
+
+
+def _code() -> str:
+    code, _ = baseline()
+    return code
+
+
+# ── L0 ──────────────────────────────────────────────────────────
+
+
+def test_l0_passes_valid() -> None:
+    result = verify_l0(_code(), _playlist())
     assert result.passed, result.errors
 
 
-def test_l1_fails_when_config_mismatch() -> None:
-    html = filler.fill(mechanism, SPEC)
-    tampered = GameSpec(mechanism=SPEC.mechanism, config={**SPEC.config, "title": "别的标题"})
-    result = verify_l1(html, tampered)
+def test_l0_rejects_empty_code() -> None:
+    result = verify_l0("", _playlist())
     assert not result.passed
-    assert any("不一致" in error for error in result.errors)
+    assert any("空" in e for e in result.errors)
 
 
-def test_l1_fails_when_state_anchor_missing() -> None:
-    html = filler.fill(mechanism, SPEC).replace("window.__H5_STATE__ = {", "window.__OTHER__ = {")
-    result = verify_l1(html, SPEC)
+def test_l0_rejects_missing_close() -> None:
+    result = verify_l0("<html><body></body>", _playlist())
     assert not result.passed
-    assert any("锚点" in error for error in result.errors)
+    assert any("</html>" in e for e in result.errors)
 
 
-def test_l1_fails_on_external_resource() -> None:
-    html = filler.fill(mechanism, SPEC) + '<script src="https://evil.example/x.js"></script>'
-    result = verify_l1(html, SPEC)
+# ── L1 ──────────────────────────────────────────────────────────
+
+
+def test_l1_passes_valid() -> None:
+    html = inject_shell(_code(), _playlist())
+    result = verify_l1(html, _playlist())
+    assert result.passed, result.errors
+
+
+def test_l1_rejects_external_resource() -> None:
+    html = inject_shell(_code(), _playlist()) + '<script src="https://evil.example/x.js"></script>'
+    result = verify_l1(html, _playlist())
     assert not result.passed
-    assert any("外部资源" in error for error in result.errors)
+    assert any("外部资源" in e for e in result.errors)
 
 
-def test_l2_asserts_load_from_mechanism() -> None:
-    steps = load_l2_asserts(mechanism)
-    assert steps, "asserts.json 的 l2_asserts 不能为空"
-    assert all(step.kind == "eval" for step in steps)
+def test_l1_rejects_missing_anchor() -> None:
+    html = inject_shell(_code(), _playlist())
+    html = html.replace("window.__H5_STATE__ =", "window.__OTHER__ =")
+    result = verify_l1(html, _playlist())
+    assert not result.passed
+    assert any("锚点" in e for e in result.errors)
 
 
-def test_l3_steps_follow_answer_index() -> None:
-    steps = make_quiz_l3_steps(SPEC)
-    # 每道题:点击正确选项 + 得分断言;最后一条是通关断言
-    clicks = [step for step in steps if step.kind == "click"]
-    assert [step.selector for step in clicks] == [
-        'button.option[data-index="1"]',
-        'button.option[data-index="1"]',
-    ]
-    evals = [step for step in steps if step.kind == "eval"]
-    assert evals[-1].js == (
-        "window.__H5_STATE__.finished === true && window.__H5_STATE__.screen === 'finished'"
+def test_l1_rejects_tampered_config() -> None:
+    html = inject_shell(_code(), _playlist())
+    other = parse_playlist(
+        {
+            "title": "别的标题",
+            "win": "别的通关",
+            "steps": [{"name": "就绪", "op": "wait", "ms": 500}],
+            "final": "window.__H5_STATE__.finished === true",
+        }
     )
+    result = verify_l1(html, other)
+    assert not result.passed
+    assert any("不一致" in e for e in result.errors)

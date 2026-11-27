@@ -1,7 +1,7 @@
-"""game-server P0 冒烟:不依赖中间件(PG/Pulsar),验证 LLM→规格→填充→L1 核心链路。
+"""game-server R0 冒烟:不依赖中间件(PG/Pulsar),验证 LLM 写代码 → 注入 → L0/L1 → 沙箱 L2/L3 闭环。
 
 流程:自起 llm-stub(临时端口)→ 对内置需求集逐条:
-  SpecGenerator.generate → TemplateFiller.fill → verify_l1 → 产物落 /tmp/game-smoke/
+  CodeGenerator.generate → inject_shell → verify_l0/l1 → SandboxRunner.verify_l2 + run_playlist
 全部通过才退出 0;任一失败打印原因并退出 1。
 
 用法(仓库根):``uv run python apps/game-server/tools/game_smoke.py``(或 make game-smoke)
@@ -17,46 +17,40 @@ import urllib.request
 from pathlib import Path
 
 from agent_core.llm import LlmClient
-from game_server.mechanisms import TemplateFiller, build_registry
-from game_server.mechanisms.specgen import SpecGenerator
-from game_server.mechanisms.verify import verify_l1
+from game_server.mechanisms import CodeGenerator, SandboxRunner, inject_shell, verify_l0, verify_l1
 
 STUB_PORT = 11500
 OUT_DIR = Path("/tmp/game-smoke")
 
-# (需求, 期望机制族, 期望标题关键词)
-CASES: list[tuple[str, str, str]] = [
-    ("做个答题闯关", "quiz", "趣味答题"),
-    ("做个答题闯关,中秋主题", "quiz", "中秋"),
-    ("做个答题抽奖的活动", "quiz", "抽奖"),
-    ("帮我做一个知识测验小游戏", "quiz", "趣味答题"),
+# 内置需求集(4 条;stub 对全部需求返回同一确定性代码+清单)
+CASES: list[str] = [
+    "做个贪吃蛇",
+    "做个答题闯关",
+    "帮我做一个点击挑战",
+    "做一个打地鼠小游戏",
 ]
 
 
 async def run_cases(llm: LlmClient) -> bool:
-    registry = build_registry()
-    generator = SpecGenerator(llm, registry)
-    filler = TemplateFiller()
+    generator = CodeGenerator(llm)
+    runner = SandboxRunner(headless=True, timeout_ms=15000)
     all_passed = True
-    for requirement, expected_mechanism, title_keyword in CASES:
-        spec = await generator.generate(requirement)
-        mechanism_ok = spec.mechanism == expected_mechanism
-        title_ok = title_keyword in str(spec.config.get("title", ""))
-        mechanism = registry.get(spec.mechanism)
-        if mechanism is None:
-            print(f"✗ {requirement!r}:机制族未注册")
-            all_passed = False
-            continue
-        html = filler.fill(mechanism, spec)
-        l1 = verify_l1(html, spec)
-        ok = mechanism_ok and title_ok and l1.passed
+    for i, requirement in enumerate(CASES):
+        code, playlist = await generator.generate(requirement)
+        html = inject_shell(code, playlist)
+        l0 = verify_l0(code, playlist)
+        l1 = verify_l1(html, playlist)
+        l2 = await runner.verify_l2(html)
+        l3 = await runner.run_playlist(html, playlist)
+        ok = l0.passed and l1.passed and l2.passed and l3.passed
         if ok:
-            (OUT_DIR / f"{expected_mechanism}-{title_keyword}.html").write_text(
-                html, encoding="utf-8"
-            )
+            (OUT_DIR / f"case-{i}.html").write_text(html, encoding="utf-8")
         print(
-            f"{'✓' if ok else '✗'} {requirement!r} → mechanism={spec.mechanism}"
-            f" title={spec.config.get('title')!r} L1={'通过' if l1.passed else l1.errors}"
+            f"{'✓' if ok else '✗'} {requirement!r} → title={playlist.title!r} "
+            f"L0={'过' if l0.passed else l0.errors} "
+            f"L1={'过' if l1.passed else l1.errors} "
+            f"L2={'过' if l2.passed else l2.console_errors} "
+            f"L3={'过' if l3.passed else [s.detail for s in l3.steps if not s.passed]}"
         )
         all_passed = all_passed and ok
     return all_passed

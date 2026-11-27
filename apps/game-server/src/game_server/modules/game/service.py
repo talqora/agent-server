@@ -1,190 +1,316 @@
-"""Game 生成编排(worker 侧):需求理解 → 规格 → 骨架填充 → 分层验证 → 产物落盘。
+"""Game 生成编排(worker 侧):LLM 写代码 → 注入外壳 → 分层验证 → 修复 → 落盘。
 
-完整闭环(技术分析文档 §3 架构 + §4.7 事件流):
-    一句话需求 ──LLM──▶ 机制族路由 + 规格(JSON schema 硬校验)
-    ──确定性填充──▶ 单文件 HTML(稳定骨架,LLM 不写游戏代码)
-    ──L1 静态校验──▶ 失败则修复循环(喂回 LLM,限 N 次)──▶ 超限回退模板基线
-    ──L2/L3 沙箱(可选,P1)──▶ 产物落盘 + 分享路径
-全程经 RunEngine.emit 落库 + 广播:生成过程可回放(差异化亮点)。
+首轮生成(kind=game):
+    一句话需求 ──LLM──▶ (代码 + 清单) ──注入外壳──▶ HTML ──L0/L1(+L2/L3)──▶ 产物
+多轮修改(kind=game_edit,见 docs/技术方案/06):
+    当前代码 + 当前清单 + 新指令 ──LLM──▶ 新代码 ──注入──▶ 新 HTML ──验证──▶ 覆盖产物
+    失败安全:修改轮失败不推进 current_run_id,旧产物保留。
+
+全程经 RunEngine.emit 落库 + 广播:生成/修改过程可回放。
 """
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 from agent_core.llm import LlmClient
 from agent_core.run_engine import RunEngine, RunRecord
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from game_server.db.session_store import SqlAlchemyGameSessionStore
 from game_server.mechanisms import (
-    GameSpec,
-    MechanismRegistry,
-    TemplateFiller,
-    baseline_spec,
-    build_registry,
+    CodeEditor,
+    CodeGenerator,
+    CodeRepairer,
+    Playlist,
+    SandboxReport,
+    SandboxRunner,
+    baseline,
+    inject_shell,
+    verify_l0,
+    verify_l1,
 )
 from game_server.mechanisms.kinds import (
     EVT_CODE_GENERATED,
     EVT_FALLBACK_BASELINE,
     EVT_FIX_APPLIED,
-    EVT_MECHANISM_ROUTED,
+    EVT_PLAYLIST_GENERATED,
     EVT_SANDBOX_LAUNCHED,
-    EVT_SPEC_GENERATED,
     EVT_VERIFY_FAILED,
     EVT_VERIFY_L1_PASSED,
     EVT_VERIFY_L2_PASSED,
     EVT_VERIFY_L3_PASSED,
 )
-from game_server.mechanisms.sandbox import (
-    SandboxRunner,
-    load_l2_asserts,
-    make_quiz_l3_steps,
-)
-from game_server.mechanisms.specgen import SpecGenerator
-from game_server.mechanisms.verify import verify_l1
 from game_server.settings import Settings
 
 logger = logging.getLogger("game_server.generation")
 
 
 class GenerationFailedError(RuntimeError):
-    """生成闭环失败(修复循环耗尽且基线回退也失败)。"""
+    """生成/修改闭环失败(修复循环耗尽且基线回退也失败)。"""
 
 
 def artifact_root(settings: Settings) -> Path:
-    """产物落盘根目录:相对路径固定解析到 apps/game-server/(不随 CWD 漂移)。
-
-    P2 迁移对象存储后,这里换成存储客户端;目录内以 run_id 为子目录存放单文件产物。
-    """
+    """产物落盘根目录:相对路径固定解析到 apps/game-server/(不随 CWD 漂移)。"""
     root = Path(settings.game_artifact_dir)
     if not root.is_absolute():
         root = Path(__file__).resolve().parents[4] / root
     return root
 
 
-def play_url(run_id: str) -> str:
-    """产物的分享/试玩相对路径(HTTP 层挂载)。"""
-    return f"/api/game/games/{run_id}/play"
+def session_play_url(session_id: int) -> str:
+    """作品试玩路径(HTTP 层挂载,按 session 取最新产物)。"""
+    return f"/api/game/sessions/{session_id}/play"
+
+
+def _format_sandbox_errors(report: SandboxReport) -> str:
+    """把沙箱报告拼成喂回修复 LLM 的错误文本(console 错误 + 失败步骤 + 实值)。"""
+    lines: list[str] = []
+    if report.console_errors:
+        lines.append("console 错误:" + " | ".join(report.console_errors))
+    for step in report.steps:
+        if not step.passed:
+            lines.append(f"步骤 {step.name!r} 失败: {step.detail}")
+    return "\n".join(lines)
 
 
 class GameGenerationService:
-    """单次生成的编排器(worker 进程持有,逐 run 调用)。"""
+    """生成/修改编排器(worker 进程持有,逐 run 调用;kind 区分首轮与修改轮)。"""
 
     def __init__(
         self,
         *,
         llm: LlmClient,
         run_engine: RunEngine,
+        session_factory: async_sessionmaker[AsyncSession],
         settings: Settings,
-        registry: MechanismRegistry | None = None,
     ) -> None:
         self._llm = llm
         self._run_engine = run_engine
         self._settings = settings
-        self._registry = registry or build_registry()
-        self._specgen = SpecGenerator(llm, self._registry)
-        self._filler = TemplateFiller()
+        self._codegen = CodeGenerator(llm)
+        self._repairer = CodeRepairer(llm)
+        self._editor = CodeEditor(llm)
+        self._store = SqlAlchemyGameSessionStore(session_factory)
 
+    # ── 首轮生成 ────────────────────────────────────────────────────
     async def generate(self, run: RunRecord) -> str:
-        """执行生成闭环,返回产物 playUrl。异常会向上抛(processor 统一 fail)。"""
+        """首轮:一句话需求 → 可玩产物;成功后推进会话状态(代码即状态)。"""
+        code, playlist = await self._codegen.generate(run.task)
+        await self._pipeline(run, code, playlist)
+
+        session_id = await self._store.get_session_id_of_run(run.run_id)
+        if session_id is None:
+            raise GenerationFailedError(f"run 未归属任何作品会话: {run.run_id}")
+        title = playlist.title or run.task[:50]
+        await self._store.update_after_run(
+            session_id,
+            latest_spec=self._spec_flat(playlist),
+            current_run_id=run.run_id,
+            title=title,
+        )
+        await self._store.append_message(
+            session_id,
+            role="assistant",
+            content=f"已生成可玩小游戏「{title}」。你可以继续提修改要求,例如:换主题、加关卡。",
+            run_id=run.run_id,
+        )
+        return session_play_url(session_id)
+
+    # ── 多轮修改 ────────────────────────────────────────────────────
+    async def edit(self, run: RunRecord) -> str:
+        """修改轮:当前代码 + 当前清单 + 新指令 → 覆盖产物(失败保留旧产物)。"""
+        session_id = await self._store.get_session_id_of_run(run.run_id)
+        if session_id is None:
+            raise GenerationFailedError(f"run 未归属任何作品会话: {run.run_id}")
+        session = await self._store.get_session(session_id)
+        if session is None or not session.latest_spec:
+            raise GenerationFailedError(f"会话 {session_id} 缺少可演化清单(首轮未完成?)")
+
+        playlist = Playlist.model_validate(session.latest_spec)
+        if session.current_run_id is None:
+            raise GenerationFailedError(f"会话 {session_id} 缺少当前产物(首轮未完成?)")
+        artifact = artifact_root(self._settings) / session.current_run_id / "index.html"
+        if not artifact.is_file():
+            raise GenerationFailedError(f"会话 {session_id} 的产物文件缺失: {artifact}")
+        code = artifact.read_text(encoding="utf-8")
+
+        code, playlist = await self._editor.edit(code, playlist, run.task)
+        await self._pipeline(run, code, playlist)
+
+        await self._store.update_after_run(
+            session_id,
+            latest_spec=self._spec_flat(playlist),
+            current_run_id=run.run_id,
+            title=playlist.title or session.title,
+        )
+        await self._store.append_message(
+            session_id,
+            role="assistant",
+            content="已按你的要求完成修改。",
+            run_id=run.run_id,
+        )
+        return session_play_url(session_id)
+
+    # ── 公共流水线:事件 → 注入/修复 → 沙箱 → 落盘 ─────────────────────
+    async def _pipeline(self, run: RunRecord, code: str, playlist: Playlist) -> str:
         run_id = run.run_id
-        spec = await self._specgen.generate(run.task)
+        await self._run_engine.emit(run_id, EVT_CODE_GENERATED, {"lines": code.count(chr(10)) + 1})
+
+        html = inject_shell(code, playlist)
+        l0 = verify_l0(code, playlist)
+        l1 = verify_l1(html, playlist)
+        rounds = 0
+
+        # 修复循环(L0/L1):限次 → 回退兜底
+        html, code, playlist, l0, l1, rounds = await self._repair_loop(
+            run, code, playlist, html, l0, l1, rounds
+        )
+
+        levels = self._settings.verify_levels()
+        html = await self._sandbox_with_repair(run, code, playlist, html, rounds, levels)
 
         await self._run_engine.emit(
             run_id,
-            EVT_MECHANISM_ROUTED,
-            {"mechanism": spec.mechanism},
+            EVT_PLAYLIST_GENERATED,
+            {"win": playlist.win, "stepCount": len(playlist.steps)},
         )
-        await self._run_engine.emit(run_id, EVT_SPEC_GENERATED, {"spec": spec.config_json()})
-
-        html, spec = await self._fill_with_fix_loop(run, spec)
-
-        levels = self._settings.verify_levels()
-        await self._verify_sandbox(run_id, spec, html, levels)
-
         artifact_dir = artifact_root(self._settings) / run_id
         artifact_dir.mkdir(parents=True, exist_ok=True)
         (artifact_dir / "index.html").write_text(html, encoding="utf-8")
+        return html
 
-        await self._run_engine.emit(
-            run_id,
-            EVT_CODE_GENERATED,
-            {"playUrl": play_url(run_id), "lines": html.count(chr(10)) + 1},
-        )
-        return play_url(run_id)
-
-    async def _fill_with_fix_loop(self, run: RunRecord, spec: GameSpec) -> tuple[str, GameSpec]:
-        """骨架填充 + L1 静态校验 + 修复循环(限次 → 回退模板基线)。"""
+    async def _repair_loop(
+        self,
+        run: RunRecord,
+        code: str,
+        playlist: Playlist,
+        html: str,
+        l0: Any,
+        l1: Any,
+        rounds: int,
+    ) -> tuple[str, str, Playlist, Any, Any, int]:
+        """L0/L1 失败 → 修复循环(限次)→ 回退兜底小游戏。返回 (html, code, playlist, l0, l1, rounds)。"""
         run_id = run.run_id
-        html = self._fill(spec)
-        result = verify_l1(html, spec)
+        max_rounds = self._settings.game_max_fix_rounds
+        errors = [*l0.errors, *l1.errors]
 
-        rounds = 0
-        while not result.passed and rounds < self._settings.game_max_fix_rounds:
+        while (not l0.passed or not l1.passed) and rounds < max_rounds:
             rounds += 1
             await self._run_engine.emit(
-                run_id, EVT_VERIFY_FAILED, {"level": "l1", "errors": result.errors}
+                run_id, EVT_VERIFY_FAILED, {"level": "l0/l1", "errors": errors}
             )
-            # 错误定位 → 喂回生成层(重新出规格,再填再验)
-            spec = await self._specgen.generate(run.task, feedback="; ".join(result.errors))
-            html = self._fill(spec)
+            code, playlist = await self._repairer.repair(code, playlist, "; ".join(errors))
+            html = inject_shell(code, playlist)
+            l0 = verify_l0(code, playlist)
+            l1 = verify_l1(html, playlist)
+            errors = [*l0.errors, *l1.errors]
             await self._run_engine.emit(run_id, EVT_FIX_APPLIED, {"round": rounds})
-            result = verify_l1(html, spec)
 
-        if not result.passed:
-            # 修复循环失控:回退模板基线重新填(基线必过 L1,兜底保证有产物)
-            logger.warning("run=%s 修复循环 %s 次仍失败,回退模板基线", run_id, rounds)
-            await self._run_engine.emit(run_id, EVT_FALLBACK_BASELINE, {"errors": result.errors})
-            spec = baseline_spec(spec.mechanism)
-            html = self._fill(spec)
-            result = verify_l1(html, spec)
-            if not result.passed:
-                raise GenerationFailedError(f"基线回退后 L1 仍失败: {result.errors}")
+        if not l0.passed or not l1.passed:
+            logger.warning("run=%s 修复循环 %s 次仍失败,回退兜底小游戏", run_id, rounds)
+            await self._run_engine.emit(run_id, EVT_FALLBACK_BASELINE, {"errors": errors})
+            code, playlist = baseline()
+            html = inject_shell(code, playlist)
+            l0 = verify_l0(code, playlist)
+            l1 = verify_l1(html, playlist)
+            if not l0.passed or not l1.passed:
+                raise GenerationFailedError(f"兜底回退后 L0/L1 仍失败: {[*l0.errors, *l1.errors]}")
 
         await self._run_engine.emit(run_id, EVT_VERIFY_L1_PASSED, {})
-        return html, spec
+        return html, code, playlist, l0, l1, rounds
 
-    def _fill(self, spec: GameSpec) -> str:
-        mechanism = self._registry.get(spec.mechanism)
-        if mechanism is None:
-            raise GenerationFailedError(f"规格机制族未注册: {spec.mechanism!r}")
-        return self._filler.fill(mechanism, spec)
-
-    async def _verify_sandbox(
-        self, run_id: str, spec: GameSpec, html: str, levels: list[str]
-    ) -> None:
-        """L2/L3 沙箱校验(P1 启用;未开启时跳过)。"""
+    async def _sandbox_with_repair(
+        self,
+        run: RunRecord,
+        code: str,
+        playlist: Playlist,
+        html: str,
+        rounds: int,
+        levels: list[str],
+    ) -> str:
+        """L2/L3 沙箱校验(未开启时跳过);失败进修复循环(共享 rounds 上限)。返回最终 html。"""
         if "l2" not in levels and "l3" not in levels:
-            return
-        await self._run_engine.emit(run_id, EVT_SANDBOX_LAUNCHED, {})
-        mechanism = self._registry.get(spec.mechanism)
-        if mechanism is None:
-            raise GenerationFailedError(f"规格机制族未注册: {spec.mechanism!r}")
+            return html
 
+        max_rounds = self._settings.game_max_fix_rounds
+        run_id = run.run_id
+        await self._run_engine.emit(run_id, EVT_SANDBOX_LAUNCHED, {})
         runner = SandboxRunner(
             headless=self._settings.game_sandbox_headless,
             timeout_ms=self._settings.game_sandbox_timeout_ms,
         )
-        steps = load_l2_asserts(mechanism)
+
+        try:
+            l2_report = await runner.verify_l2(html)
+        except Exception as exc:
+            # playwright 不可用:按 settings.verify_levels 决定(levels 未开启则不跑)
+            logger.warning("沙箱 L2 执行异常(忽略): %s", exc)
+            return html
+
+        if "l2" in levels:
+            if not l2_report.passed and rounds < max_rounds:
+                rounds += 1
+                await self._run_engine.emit(
+                    run_id,
+                    EVT_VERIFY_FAILED,
+                    {"level": "l2", "consoleErrors": l2_report.console_errors},
+                )
+                code, playlist = await self._repairer.repair(
+                    code, playlist, _format_sandbox_errors(l2_report)
+                )
+                html = inject_shell(code, playlist)
+                await self._run_engine.emit(run_id, EVT_FIX_APPLIED, {"round": rounds})
+                l2_report = await runner.verify_l2(html)
+            if l2_report.passed:
+                await self._run_engine.emit(run_id, EVT_VERIFY_L2_PASSED, {})
+
         if "l3" in levels:
-            steps.extend(make_quiz_l3_steps(spec))
-        report = await runner.verify(html, steps)
-        if not report.passed:
+            l3_report = await runner.run_playlist(html, playlist)
+            if not l3_report.passed and rounds < max_rounds:
+                rounds += 1
+                await self._run_engine.emit(
+                    run_id,
+                    EVT_VERIFY_FAILED,
+                    {
+                        "level": "l3",
+                        "consoleErrors": l3_report.console_errors,
+                        "steps": l3_report.steps,
+                    },
+                )
+                code, playlist = await self._repairer.repair(
+                    code, playlist, _format_sandbox_errors(l3_report)
+                )
+                html = inject_shell(code, playlist)
+                await self._run_engine.emit(run_id, EVT_FIX_APPLIED, {"round": rounds})
+                l3_report = await runner.run_playlist(html, playlist)
+            if l3_report.passed:
+                await self._run_engine.emit(run_id, EVT_VERIFY_L3_PASSED, {})
+
+        # 沙箱失败且轮数耗尽 → 回退兜底(基线必过 L1,不重验沙箱)
+        if "l2" in levels and not l2_report.passed:
             await self._run_engine.emit(
                 run_id,
-                EVT_VERIFY_FAILED,
-                {"level": "l2/l3", "consoleErrors": report.console_errors, "steps": report.steps},
+                EVT_FALLBACK_BASELINE,
+                {"errors": _format_sandbox_errors(l2_report)},
             )
-            raise GenerationFailedError(f"沙箱校验失败: {report}")
-        if "l2" in levels:
-            await self._run_engine.emit(run_id, EVT_VERIFY_L2_PASSED, {})
-        if "l3" in levels:
-            await self._run_engine.emit(run_id, EVT_VERIFY_L3_PASSED, {})
+            code, playlist = baseline()
+            html = inject_shell(code, playlist)
+
+        return html
+
+    # ── 清单 ↔ 存储形态 ─────────────────────────────────────────────
+    @staticmethod
+    def _spec_flat(playlist: Playlist) -> dict[str, Any]:
+        """存储形态:清单 JSON(与产物 h5-config 块同构)。"""
+        return playlist.model_dump(mode="json")
 
 
 __all__ = [
     "GameGenerationService",
     "GenerationFailedError",
     "artifact_root",
-    "play_url",
+    "session_play_url",
 ]

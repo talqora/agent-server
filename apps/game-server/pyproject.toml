@@ -35,8 +35,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/game_server"]
-# 机制族模板资产(skeleton.html / asserts.json)随包分发(核心资产,非 .py)
-artifacts = ["src/game_server/templates/**"]
+# R0 架构转向后无模板资产:观测外壳(30 行)内联在 mechanisms/shell.py,兜底游戏内联在 baseline.py
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -1,0 +1,85 @@
+"""作品会话存取:GameSession / GameMessage 的短事务操作(多轮交互的数据底座)。
+
+- 规格即状态:latest_spec 是多轮修改的演化锚点(每轮成功后覆盖);
+- 失败安全:修改轮失败不更新 current_run_id → 旧产物保留。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from game_server.db.models import GameMessage, GameSession, Run
+
+
+class SqlAlchemyGameSessionStore:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._sf = session_factory
+
+    async def create_session(self, *, user_id: int, title: str) -> GameSession:
+        async with self._sf() as session:
+            row = GameSession(user_id=user_id, title=title)
+            session.add(row)
+            await session.commit()
+            await session.refresh(row)
+            return row
+
+    async def get_session(self, session_id: int) -> GameSession | None:
+        async with self._sf() as session:
+            row: GameSession | None = await session.scalar(
+                select(GameSession).where(GameSession.id == session_id)
+            )
+            return row
+
+    async def list_sessions(self, user_id: int, *, limit: int = 50) -> list[GameSession]:
+        async with self._sf() as session:
+            rows = await session.scalars(
+                select(GameSession)
+                .where(GameSession.user_id == user_id)
+                .order_by(GameSession.updated_at.desc())
+                .limit(limit)
+            )
+            return list(rows)
+
+    async def append_message(
+        self, session_id: int, *, role: str, content: str, run_id: str | None = None
+    ) -> None:
+        async with self._sf() as session:
+            session.add(
+                GameMessage(session_id=session_id, role=role, content=content, run_id=run_id)
+            )
+            await session.commit()
+
+    async def list_messages(self, session_id: int) -> list[GameMessage]:
+        async with self._sf() as session:
+            rows = await session.scalars(
+                select(GameMessage)
+                .where(GameMessage.session_id == session_id)
+                .order_by(GameMessage.id)
+            )
+            return list(rows)
+
+    async def update_after_run(
+        self,
+        session_id: int,
+        *,
+        latest_spec: dict[str, Any],
+        current_run_id: str,
+        title: str | None = None,
+    ) -> None:
+        """一轮成功后的状态推进:当前规格 + 最新 run(多轮演化的落点)。"""
+        values: dict[str, Any] = {"latest_spec": latest_spec, "current_run_id": current_run_id}
+        if title is not None:
+            values["title"] = title
+        async with self._sf() as session:
+            await session.execute(
+                update(GameSession).where(GameSession.id == session_id).values(**values)
+            )
+            await session.commit()
+
+    async def get_session_id_of_run(self, run_id: str) -> int | None:
+        async with self._sf() as session:
+            value = await session.scalar(select(Run.game_session_id).where(Run.run_id == run_id))
+            return int(value) if value is not None else None

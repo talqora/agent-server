@@ -1,11 +1,8 @@
-"""L1 静态校验:零成本、秒级的确定性断言(不依赖浏览器/LLM)。
+"""L0/L1 结构门禁(确定性,无浏览器,无 LLM)。
 
-检查项:
-1. config 注入块存在且 JSON 可解析,机制族与参数和规格一致(契约一致性);
-2. 骨架关键锚点存在:沙箱状态契约 `window.__H5_STATE__`(L2/L3 读取入口);
-3. 单文件自包含:无外部资源引用(无外网权限的沙箱/静态托管都依赖这一点)。
-
-L1-L3 全部是确定性断言——这是"可验证"的基础(技术分析文档 §4.6)。
+- L0:代码含 <html>/<!DOCTYPE 且含 </html>;清单由 parse 保证(steps 数>0 复验);
+- L1:注入后产物 —— h5-config 可回读且 == 清单、__H5_STATE__ 赋值锚点、
+  单文件自包含(无外部 src/href,允许 data:/#/javascript:void)。
 """
 
 from __future__ import annotations
@@ -13,8 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from game_server.mechanisms.fill import decode_config_block
-from game_server.mechanisms.spec import GameSpec
+from game_server.mechanisms.playlist import Playlist
+from game_server.mechanisms.shell import decode_playlist_block
 
 # 沙箱状态锚点:L2 等待游戏就绪、L3 读状态断言都靠它
 _STATE_ANCHOR_RE = re.compile(r"window\.__H5_STATE__\s*=")
@@ -26,34 +23,51 @@ _EXTERNAL_REF_RE = re.compile(
 
 @dataclass(frozen=True)
 class L1Result:
-    """L1 静态校验结果。"""
+    """L0/L1 结构校验结果。"""
 
     passed: bool
     errors: list[str] = field(default_factory=list)
 
 
-def verify_l1(html: str, spec: GameSpec) -> L1Result:
-    """对填充产物做静态校验(确定性,不 import playwright)。"""
+def verify_l0(code: str, playlist: Playlist) -> L1Result:
+    """L0 结构门禁:代码非空 + 含 <html>/<!DOCTYPE 与 </html>;steps 数>0。"""
+    errors: list[str] = []
+    lowered = code.lower()
+    if not code.strip():
+        errors.append("代码为空")
+    else:
+        if "<html" not in lowered and "<!doctype" not in lowered:
+            errors.append("代码缺少 <html> 或 <!DOCTYPE 声明")
+        if "</html>" not in lowered:
+            errors.append("代码缺少 </html> 闭合标签")
+    if len(playlist.steps) == 0:
+        errors.append("试玩清单至少需要 1 步")
+    return L1Result(passed=not errors, errors=errors)
+
+
+def verify_l1(html: str, playlist: Playlist) -> L1Result:
+    """L1 外壳门禁:注入后产物确定性校验。"""
     errors: list[str] = []
 
-    # 1. config 块:存在 + 可解析 + 与规格一致
+    # 1. h5-config 块:可回读且 == 清单
     try:
-        decoded = decode_config_block(html)
+        decoded = decode_playlist_block(html)
     except ValueError as exc:
         errors.append(f"config 块非法: {exc}")
     else:
-        # 扁平结构:{"mechanism": ..., **config} —— 与规格整体比对(骨架不得丢字段/改值)
-        expected = {"mechanism": spec.mechanism, **spec.config}
-        if decoded != expected:
-            errors.append("config 块内容与规格不一致")
+        if decoded != playlist.model_dump(mode="json"):
+            errors.append("config 块内容与清单不一致")
 
-    # 2. 沙箱状态锚点(L2/L3 的读取契约)
+    # 2. 沙箱状态锚点
     if not _STATE_ANCHOR_RE.search(html):
         errors.append("缺少沙箱状态锚点 window.__H5_STATE__")
 
-    # 3. 单文件自包含(无外网权限沙箱的前置)
+    # 3. 单文件自包含
     external = _EXTERNAL_REF_RE.findall(html)
     if external:
         errors.append(f"存在外部资源引用(应单文件自包含): {external[:3]}")
 
     return L1Result(passed=not errors, errors=errors)
+
+
+__all__ = ["L1Result", "verify_l0", "verify_l1"]

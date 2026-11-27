@@ -108,13 +108,25 @@ def run() -> int:
             "   页面命中:",
             [w for w in ["My Games", "我的作品", "Describe the game"] if w in body_text],
         )
+        # 默认会话:新用户首次进入应自动创建并选中一个会话(列表出现"新游戏"/"New Game")
+        print("5b. 默认会话检查")
+        default_hit = "New Game" in body_text or "新游戏" in body_text
+        print("   默认会话存在:", default_hit)
         shot(page, "07-game")
 
-        # ── 输入需求生成 ──
-        print("6. 输入一句话需求并生成")
-        composer = page.get_by_placeholder("Describe the game you want").first
+        # ── 唯一输入框(右侧对话面板)发起首轮生成 ──
+        print("6. 右侧对话面板输入需求(唯一输入框)并生成")
+        composer = page.get_by_placeholder(
+            "Tell the AI what to build / change… (Enter to send, Shift+Enter for newline)"
+        ).first
         if composer.count() == 0:
-            composer = page.get_by_placeholder("描述你想做的小游戏").first
+            composer = page.get_by_placeholder(
+                "告诉 AI 想做什么/怎么改…(Enter 发送,Shift+Enter 换行)"
+            ).first
+        # 断言页面只有一个输入框
+        tas = page.locator("textarea:visible")
+        print("   可见输入框数量:", tas.count(), "(应为 1)")
+        assert tas.count() == 1, "页面应只有一个输入框(右侧对话面板)"
         composer.fill("做一个关于春节习俗的答题闯关小游戏")
         time.sleep(1)
         try:
@@ -148,21 +160,105 @@ def run() -> int:
         time.sleep(1)
         shot(page, "10-playing")
 
-        # ── 在 iframe 里实际游玩:与模型解耦——不断点击第一个可见选项,
-        #    直到结算页("再来一次"按钮)出现(上限 20 次点击,覆盖最多 20 题)。
-        print("9. 在 iframe 中实际游玩(逐题点选项直到结算)")
-        fl = page.frame_locator("iframe")
-        clicked = 0
-        for _ in range(20):
-            option = fl.locator("button.option").first
-            if option.count() == 0:
-                break  # 已到结算页(无选项按钮)
-            option.click()
-            clicked += 1
+        # ── 多轮交互:同一个输入框发修改指令 → 等完成 → 断言 assistant 回复 ──
+        print("10. 同一输入框多轮修改:把题目改成 2 道")
+        chatInput = page.get_by_placeholder(
+            "Tell the AI what to build / change… (Enter to send, Shift+Enter for newline)"
+        ).first
+        if chatInput.count() == 0:
+            chatInput = page.get_by_placeholder(
+                "告诉 AI 想做什么/怎么改…(Enter 发送,Shift+Enter 换行)"
+            ).first
+        chatInput.fill("把题目改成2道")
+        chatInput.press("Enter")
+        # 等 assistant 修改完成消息出现(消息由服务端落库,前端完成后刷新)
+        page.wait_for_selector("text=已按你的要求完成修改", timeout=180000)
+        print("   修改完成,对话面板出现 assistant 回复 ✓")
+        time.sleep(1)
+        shot(page, "10b-after-edit")
+
+        # ── 通用产物观测断言:观测外壳 + h5-config 清单注入 ──
+        # 不断言具体 DOM/玩法(LLM 生成的 DOM 不可预测,可玩性由后端沙箱按清单保证)。
+        print("11b. 通用产物观测断言(__H5_STATE__ / h5-config 注入)")
+        play_frame = next((f for f in page.frames if f != page.main_frame), None)
+        assert play_frame is not None, "未找到 iframe frame"
+        ready = play_frame.evaluate("window.__H5_STATE__ && window.__H5_STATE__.ready === true")
+        assert ready is True, f"__H5_STATE__.ready 应为 true,实际 {ready!r}"
+        has_config = play_frame.evaluate("document.getElementById('h5-config') !== null")
+        assert has_config is True, "应存在 h5-config 清单注入块"
+        print(f"   通用产物观测断言 ✓(ready={ready}, h5-config 注入={has_config})")
+
+        # ── 拖拽缩放:左栏 resizer 拖动后宽度变化 ──
+        print("12. 拖拽缩放检查(左栏 resizer)")
+        resizers = page.get_by_role("separator")
+        print("   resizer 数量:", resizers.count())
+        if resizers.count() >= 2:
+            first_resizer = resizers.nth(0)
+            before = first_resizer.bounding_box()
+            if before:
+                page.mouse.move(before["x"] + 2, before["y"] + 200)
+                page.mouse.down()
+                page.mouse.move(before["x"] + 80, before["y"] + 200, steps=8)
+                page.mouse.up()
+                time.sleep(0.5)
+                after = first_resizer.bounding_box()
+                delta = (after["x"] - before["x"]) if after else 0
+                print(
+                    f"   resizer 位移: {delta:.0f}px({'✓ 拖拽生效' if abs(delta) > 20 else '✗ 未生效'})"
+                )
+                shot(page, "13-after-resize")
+            else:
+                print("   resizer 不可见")
+        else:
+            print("   未找到拖拽手柄(role=separator)")
+
+        # ── 对话历史记录:刷新页面后历史消息应完整显示 ──
+        print("13. 对话历史记录检查(刷新页面)")
+        page.reload(wait_until="networkidle")
+        time.sleep(4)
+        body_after_reload = page.inner_text("body")
+        hist1 = "已生成可玩小游戏" in body_after_reload
+        hist2 = "已按你的要求完成修改" in body_after_reload
+        print(f"   历史消息(生成回复: {hist1} / 修改回复: {hist2})")
+        shot(page, "14-history-after-reload")
+
+        # ── 底部终端面板:存在 + 可展开 + 拖拽调高 ──
+        print("14. 底部终端面板检查与拖拽")
+        term = page.get_by_text("Terminal")
+        if term.count() == 0:
+            term = page.get_by_text("终端")
+        print("   终端面板存在:", term.count() > 0)
+        if term.count() > 0:
+            term.first.click()
             time.sleep(0.5)
-        fl.get_by_role("button", name="再来一次").wait_for(timeout=8000)
-        print(f"   通关,结算页出现 ✓(点击 {clicked} 次)")
-        shot(page, "11-quiz-result")
+            shot(page, "15-terminal")
+            print("   终端面板可展开 ✓")
+            # 横向拖拽手柄(aria-orientation=horizontal)向上拖 → 高度增加
+            hresizer = page.get_by_role("separator").filter(
+                has=page.locator("[aria-orientation=horizontal]")
+            )
+            if hresizer.count() == 0:
+                hresizer = page.locator("[aria-orientation=horizontal]")
+            if hresizer.count() > 0:
+                box = hresizer.first.bounding_box()
+                if box:
+                    page.mouse.move(box["x"] + 200, box["y"] + 2)
+                    page.mouse.down()
+                    page.mouse.move(box["x"] + 200, box["y"] - 120, steps=8)
+                    page.mouse.up()
+                    time.sleep(0.5)
+                    box2 = hresizer.first.bounding_box()
+                    delta = box["y"] - (box2["y"] if box2 else 0)
+                    print(
+                        f"   终端高度变化: {delta:.0f}px({'✓ 拖拽生效' if delta > 40 else '✗ 未生效'})"
+                    )
+                    shot(page, "16-terminal-resized")
+                else:
+                    print("   终端拖拽手柄不可见")
+            else:
+                print("   未找到终端拖拽手柄")
+        tas = page.locator("textarea:visible")
+        print("   可见输入框数量:", tas.count(), "(应只有右侧对话面板 1 个)")
 
         browser.close()
         print("✅ 全流程通过")

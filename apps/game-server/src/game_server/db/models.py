@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from agent_core.db import Base
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,13 +48,58 @@ class Run(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     run_id: Mapped[str] = mapped_column(String(64), unique=True)
     user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(32))  # game(生成任务;后续可扩展 game_edit)
-    ref_id: Mapped[str | None] = mapped_column(String(64))  # 预留:关联游戏作品 id
-    task: Mapped[str] = mapped_column(String(255))  # 用户的一句话需求
+    kind: Mapped[str] = mapped_column(String(32))  # game(首轮生成)/ game_edit(多轮修改)
+    ref_id: Mapped[str | None] = mapped_column(String(64))  # 预留:关联外部资源
+    # 多轮交互:每轮修改都是一次 run,归属同一个作品会话
+    game_session_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.game_sessions.id", ondelete="SET NULL"), nullable=True
+    )
+    task: Mapped[str] = mapped_column(String(255))  # 该轮的用户输入(需求/修改指令)
     status: Mapped[str] = mapped_column(String(32))  # queued/running/completed/failed
     progress_msg: Mapped[str | None] = mapped_column(String(255))
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class GameSession(Base):
+    """作品会话:一个可玩游戏 + 多轮修改的对话历史(规格即状态,latest_spec 是演化锚点)。"""
+
+    __tablename__ = "game_sessions"
+    __table_args__ = (
+        Index("ix_game_sessions_user_updated", "user_id", "updated_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(255))
+    # 当前规格(扁平 JSON:mechanism + 参数)——多轮修改的输入锚点,产物生成后的最终形态
+    latest_spec: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # 最新一轮 run(其产物即当前可玩版本);修改轮失败时不动它 → 旧产物保留
+    current_run_id: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class GameMessage(Base):
+    """作品会话的消息(多轮交互对话历史;assistant 消息关联触发它的 run)。"""
+
+    __tablename__ = "game_messages"
+    __table_args__ = (
+        Index("ix_game_messages_session", "session_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.game_sessions.id", ondelete="CASCADE")
+    )
+    role: Mapped[str] = mapped_column(String(16))  # user / assistant
+    content: Mapped[str] = mapped_column(Text)
+    run_id: Mapped[str | None] = mapped_column(String(64))  # assistant 消息:该轮 run
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
