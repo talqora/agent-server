@@ -160,33 +160,124 @@ def run() -> int:
         time.sleep(1)
         shot(page, "10-playing")
 
-        # ── 多轮交互:同一个输入框发修改指令 → 等完成 → 断言 assistant 回复 ──
-        print("10. 同一输入框多轮修改:把题目改成 2 道")
-        chatInput = page.get_by_placeholder(
-            "Tell the AI what to build / change… (Enter to send, Shift+Enter for newline)"
-        ).first
-        if chatInput.count() == 0:
-            chatInput = page.get_by_placeholder(
-                "告诉 AI 想做什么/怎么改…(Enter 发送,Shift+Enter 换行)"
-            ).first
-        chatInput.fill("把题目改成2道")
-        chatInput.press("Enter")
-        # 等 assistant 修改完成消息出现(消息由服务端落库,前端完成后刷新)
-        page.wait_for_selector("text=已按你的要求完成修改", timeout=180000)
-        print("   修改完成,对话面板出现 assistant 回复 ✓")
-        time.sleep(1)
-        shot(page, "10b-after-edit")
-
-        # ── 通用产物观测断言:观测外壳 + h5-config 清单注入 ──
+        # ── 通用产物观测断言:观测外壳 + h5-config 清单注入(核心回归:无双注入) ──
         # 不断言具体 DOM/玩法(LLM 生成的 DOM 不可预测,可玩性由后端沙箱按清单保证)。
-        print("11b. 通用产物观测断言(__H5_STATE__ / h5-config 注入)")
+        print("10. 首轮产物观测断言(双注入数量 / __H5_STATE__ / h5-config)")
         play_frame = next((f for f in page.frames if f != page.main_frame), None)
         assert play_frame is not None, "未找到 iframe frame"
-        ready = play_frame.evaluate("window.__H5_STATE__ && window.__H5_STATE__.ready === true")
-        assert ready is True, f"__H5_STATE__.ready 应为 true,实际 {ready!r}"
-        has_config = play_frame.evaluate("document.getElementById('h5-config') !== null")
-        assert has_config is True, "应存在 h5-config 清单注入块"
-        print(f"   通用产物观测断言 ✓(ready={ready}, h5-config 注入={has_config})")
+
+        def snapshot_game() -> dict:
+            """对 iframe 产物做一次观测快照(与 LLM 输出无关的机制性指标)。"""
+            return play_frame.evaluate(
+                """() => ({
+                    observer: document.querySelectorAll('#h5-observer').length,
+                    config: document.querySelectorAll('#h5-config').length,
+                    title: document.title,
+                    bodyLen: (document.body && document.body.innerText || '').length,
+                    htmlLen: document.documentElement.outerHTML.length,
+                })"""
+            )
+
+        def assert_no_double_injection(label: str) -> dict:
+            snap = snapshot_game()
+            # Bug 1 回归核心:注入外壳与清单各只应出现一次(编辑轮若把注入结构
+            # 一并输出再二次注入,这里会变成 2)。
+            assert snap["observer"] == 1, f"{label}: #h5-observer 应为 1,实际 {snap['observer']}"
+            assert snap["config"] == 1, f"{label}: #h5-config 应为 1,实际 {snap['config']}"
+            ready = play_frame.evaluate("window.__H5_STATE__ && window.__H5_STATE__.ready === true")
+            assert ready is True, f"{label}: __H5_STATE__.ready 应为 true,实际 {ready!r}"
+            return snap
+
+        first_snap = assert_no_double_injection("首轮")
+        print(
+            f"   首轮观测 ✓(observer=1, config=1, title={first_snap['title']!r}, "
+            f"bodyLen={first_snap['bodyLen']})"
+        )
+
+        # ── 多轮交互:同输入框发通用修改指令(不依赖具体玩法)→ 等完成 → 断言无双注入 ──
+        def get_composer():
+            c = page.get_by_placeholder(
+                "Tell the AI what to build / change… (Enter to send, Shift+Enter for newline)"
+            ).first
+            if c.count() == 0:
+                c = page.get_by_placeholder(
+                    "告诉 AI 想做什么/怎么改…(Enter 发送,Shift+Enter 换行)"
+                ).first
+            return c
+
+        def _frame_src() -> str:
+            try:
+                return play_frame.evaluate("location.href") or ""
+            except Exception:
+                return ""
+
+        def wait_iframe_refreshed(prev_src: str, timeout_ms: int = 30000) -> None:
+            """等待 iframe 真正重新加载新产物(前端 setRefreshAt 改 ?t= 触发刷新)。
+
+            修改完成后前端延迟 600ms 才刷新 iframe,且新产物网络加载需要时间;
+            固定 sleep 可能读到旧产物,故轮询:iframe src 变化 + 新文档 readyState 就绪。
+            """
+            deadline = time.time() + timeout_ms / 1000
+            refreshed = False
+            while time.time() < deadline:
+                src = _frame_src()
+                if src != prev_src:
+                    try:
+                        ready_state = play_frame.evaluate("document.readyState")
+                        if ready_state == "complete":
+                            refreshed = True
+                            break
+                    except Exception:
+                        pass  # 加载中 evaluate 可能短暂失败,继续轮询
+                time.sleep(0.5)
+            if not refreshed:
+                # 兜底:src 未变(前端未刷新?)则强制刷新一次
+                print("   [warn] iframe 未在预期时间内刷新,强制 reload")
+                play_frame.evaluate("location.reload()")
+                time.sleep(3)
+
+        def send_edit(instruction: str, label: str) -> None:
+            print(f"   多轮修改[{label}]: {instruction}")
+            prev_src = _frame_src()
+            composer = get_composer()
+            composer.fill(instruction)
+            composer.press("Enter")
+            # 等 assistant 修改完成消息出现(消息由服务端落库,前端完成后 600ms 刷新 iframe)
+            page.wait_for_selector("text=已按你的要求完成修改", timeout=240000)
+            print(f"   修改完成[{label}],assistant 回复出现 ✓")
+            wait_iframe_refreshed(prev_src)
+
+        # 第一轮修改:改标题(标题是确定性可观测的产物属性)
+        print("11. 多轮修改第一轮:把游戏标题改成幸运小游戏")
+        send_edit("把游戏标题改成幸运小游戏", "round-1")
+        shot(page, "11-after-edit-1")
+        snap1 = assert_no_double_injection("修改轮1")
+        changed1 = (
+            snap1["title"] != first_snap["title"]
+            or snap1["bodyLen"] != first_snap["bodyLen"]
+            or snap1["htmlLen"] != first_snap["htmlLen"]
+        )
+        assert changed1, "修改轮1:iframe 内容应与修改前有变化(title/body/html 任一不同)"
+        print(
+            f"   修改轮1 观测 ✓(observer=1, config=1, title={snap1['title']!r}, "
+            f"bodyLen={snap1['bodyLen']}, 内容变化={changed1})"
+        )
+
+        # 第二轮修改:换主题色(持续迭代——用户"持续修改迭代"的验收)
+        print("12. 多轮修改第二轮:把主题色换成紫色")
+        send_edit("把主题色换成紫色", "round-2")
+        shot(page, "12-after-edit-2")
+        snap2 = assert_no_double_injection("修改轮2")
+        changed2 = (
+            snap2["title"] != snap1["title"]
+            or snap2["bodyLen"] != snap1["bodyLen"]
+            or snap2["htmlLen"] != snap1["htmlLen"]
+        )
+        assert changed2, "修改轮2:iframe 内容应与上一轮有变化(title/body/html 任一不同)"
+        print(
+            f"   修改轮2 观测 ✓(observer=1, config=1, title={snap2['title']!r}, "
+            f"bodyLen={snap2['bodyLen']}, 内容变化={changed2})"
+        )
 
         # ── 拖拽缩放:左栏 resizer 拖动后宽度变化 ──
         print("12. 拖拽缩放检查(左栏 resizer)")

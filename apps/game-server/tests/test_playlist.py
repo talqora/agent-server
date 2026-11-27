@@ -77,3 +77,35 @@ def test_parse_error_is_chinese() -> None:
     with pytest.raises(ValueError) as exc:
         parse_playlist(raw)
     assert any("\u4e00" <= ch <= "\u9fff" for ch in str(exc.value))
+
+
+def test_missing_step_name_is_autofilled() -> None:
+    """LLM 偶尔漏写 step.name:诊断字段自动补全,不拒整份清单(op/参数仍严格)。"""
+    pl = parse_playlist(
+        {
+            "title": "贪吃蛇",
+            "win": "吃到食物",
+            "steps": [
+                {"op": "wait", "ms": 500, "expect": "window.__H5_STATE__.ready === true"},
+                {"op": "key", "key": "ArrowRight"},
+            ],
+            "final": "window.__H5_STATE__.finished === true",
+            "expect": "误放到顶层的字段应被忽略",
+        }
+    )
+    assert [s.name for s in pl.steps] == ["步骤1", "步骤2"]
+
+
+def test_step_missing_functional_param_still_rejected() -> None:
+    """宽容只限诊断字段:功能性参数缺失(click 缺 selector)仍然拒绝。"""
+    import pytest
+
+    with pytest.raises(ValueError):
+        parse_playlist(
+            {
+                "title": "x",
+                "win": "w",
+                "steps": [{"name": "点击", "op": "click"}],
+                "final": "window.__H5_STATE__.finished === true",
+            }
+        )

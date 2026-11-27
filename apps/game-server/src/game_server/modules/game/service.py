@@ -90,16 +90,16 @@ class GameGenerationService:
         self._llm = llm
         self._run_engine = run_engine
         self._settings = settings
-        self._codegen = CodeGenerator(llm)
-        self._repairer = CodeRepairer(llm)
-        self._editor = CodeEditor(llm)
+        self._codegen = CodeGenerator(llm, max_attempts=settings.game_max_gen_attempts)
+        self._repairer = CodeRepairer(llm, max_attempts=settings.game_max_gen_attempts)
+        self._editor = CodeEditor(llm, max_attempts=settings.game_max_gen_attempts)
         self._store = SqlAlchemyGameSessionStore(session_factory)
 
     # ── 首轮生成 ────────────────────────────────────────────────────
     async def generate(self, run: RunRecord) -> str:
         """首轮:一句话需求 → 可玩产物;成功后推进会话状态(代码即状态)。"""
         code, playlist = await self._codegen.generate(run.task)
-        await self._pipeline(run, code, playlist)
+        await self._pipeline(run, code, playlist, allow_baseline=True)
 
         session_id = await self._store.get_session_id_of_run(run.run_id)
         if session_id is None:
@@ -132,13 +132,16 @@ class GameGenerationService:
         playlist = Playlist.model_validate(session.latest_spec)
         if session.current_run_id is None:
             raise GenerationFailedError(f"会话 {session_id} 缺少当前产物(首轮未完成?)")
-        artifact = artifact_root(self._settings) / session.current_run_id / "index.html"
-        if not artifact.is_file():
-            raise GenerationFailedError(f"会话 {session_id} 的产物文件缺失: {artifact}")
-        code = artifact.read_text(encoding="utf-8")
+        # 编辑输入必须读 LLM 原始代码(source.html),而非注入外壳后的 index.html——
+        # 否则 LLM 会把 h5-observer 外壳 + h5-config 清单一并输出,再经 inject_shell
+        # 二次注入 → 双重外壳/双清单,多轮迭代后产物必然损坏(debug/11 教训)。
+        source = artifact_root(self._settings) / session.current_run_id / "source.html"
+        if not source.is_file():
+            raise GenerationFailedError(f"会话 {session_id} 产物缺少源文件 source.html")
+        code = source.read_text(encoding="utf-8")
 
         code, playlist = await self._editor.edit(code, playlist, run.task)
-        await self._pipeline(run, code, playlist)
+        await self._pipeline(run, code, playlist, allow_baseline=False)
 
         await self._store.update_after_run(
             session_id,
@@ -155,7 +158,9 @@ class GameGenerationService:
         return session_play_url(session_id)
 
     # ── 公共流水线:事件 → 注入/修复 → 沙箱 → 落盘 ─────────────────────
-    async def _pipeline(self, run: RunRecord, code: str, playlist: Playlist) -> str:
+    async def _pipeline(
+        self, run: RunRecord, code: str, playlist: Playlist, *, allow_baseline: bool
+    ) -> str:
         run_id = run.run_id
         await self._run_engine.emit(run_id, EVT_CODE_GENERATED, {"lines": code.count(chr(10)) + 1})
 
@@ -164,22 +169,26 @@ class GameGenerationService:
         l1 = verify_l1(html, playlist)
         rounds = 0
 
-        # 修复循环(L0/L1):限次 → 回退兜底
+        # 修复循环(L0/L1):限次 → 首轮回退兜底;修改轮(kind=game_edit)不回退,直接失败保留旧产物
         html, code, playlist, l0, l1, rounds = await self._repair_loop(
-            run, code, playlist, html, l0, l1, rounds
+            run, code, playlist, html, l0, l1, rounds, allow_baseline=allow_baseline
         )
 
         levels = self._settings.verify_levels()
-        html = await self._sandbox_with_repair(run, code, playlist, html, rounds, levels)
+        html = await self._sandbox_with_repair(
+            run, code, playlist, html, rounds, levels, allow_baseline=allow_baseline
+        )
 
         await self._run_engine.emit(
             run_id,
             EVT_PLAYLIST_GENERATED,
             {"win": playlist.win, "stepCount": len(playlist.steps)},
         )
+        # 双落盘:index.html(注入外壳后,供 play 路由试玩)+ source.html(LLM 原始代码,供编辑轮回读)
         artifact_dir = artifact_root(self._settings) / run_id
         artifact_dir.mkdir(parents=True, exist_ok=True)
         (artifact_dir / "index.html").write_text(html, encoding="utf-8")
+        (artifact_dir / "source.html").write_text(code, encoding="utf-8")
         return html
 
     async def _repair_loop(
@@ -191,6 +200,8 @@ class GameGenerationService:
         l0: Any,
         l1: Any,
         rounds: int,
+        *,
+        allow_baseline: bool,
     ) -> tuple[str, str, Playlist, Any, Any, int]:
         """L0/L1 失败 → 修复循环(限次)→ 回退兜底小游戏。返回 (html, code, playlist, l0, l1, rounds)。"""
         run_id = run.run_id
@@ -210,6 +221,12 @@ class GameGenerationService:
             await self._run_engine.emit(run_id, EVT_FIX_APPLIED, {"round": rounds})
 
         if not l0.passed or not l1.passed:
+            if not allow_baseline:
+                # 修改轮失败:不回退 baseline,直接抛错 → processor 捕获 → run_engine.fail
+                # → 旧产物与旧 current_run_id 保留(docs/06 契约「失败保留旧产物」)。
+                raise GenerationFailedError(
+                    f"修改失败(修复循环 {rounds} 次仍无法通过 L0/L1): {errors}"
+                )
             logger.warning("run=%s 修复循环 %s 次仍失败,回退兜底小游戏", run_id, rounds)
             await self._run_engine.emit(run_id, EVT_FALLBACK_BASELINE, {"errors": errors})
             code, playlist = baseline()
@@ -230,6 +247,8 @@ class GameGenerationService:
         html: str,
         rounds: int,
         levels: list[str],
+        *,
+        allow_baseline: bool,
     ) -> str:
         """L2/L3 沙箱校验(未开启时跳过);失败进修复循环(共享 rounds 上限)。返回最终 html。"""
         if "l2" not in levels and "l3" not in levels:
@@ -291,6 +310,11 @@ class GameGenerationService:
 
         # 沙箱失败且轮数耗尽 → 回退兜底(基线必过 L1,不重验沙箱)
         if "l2" in levels and not l2_report.passed:
+            if not allow_baseline:
+                # 修改轮失败:不回退 baseline,直接抛错保留旧产物(docs/06 契约)
+                raise GenerationFailedError(
+                    f"修改失败(沙箱 L2 校验未通过): {_format_sandbox_errors(l2_report)}"
+                )
             await self._run_engine.emit(
                 run_id,
                 EVT_FALLBACK_BASELINE,

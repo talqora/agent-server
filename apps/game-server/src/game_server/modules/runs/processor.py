@@ -13,6 +13,7 @@ import logging
 from agent_core.queue import RunJob
 
 from game_server.context import CoreContext
+from game_server.db.session_store import SqlAlchemyGameSessionStore
 from game_server.mechanisms.kinds import RUN_JOB_KIND_GAME, RUN_JOB_KIND_GAME_EDIT
 from game_server.modules.game.service import GameGenerationService
 
@@ -46,4 +47,22 @@ class RunProcessor:
         except Exception as exc:
             message = str(exc) or exc.__class__.__name__
             await self._ctx.run_engine.fail(job.run_id, message)
+            await self._notify_failure(job, message)
             raise
+
+    async def _notify_failure(self, job: RunJob, reason: str) -> None:
+        """生成/修改失败时在会话里落一条 assistant 说明:失败原因在对话面板可见,
+        而不是只有前端 toast;同时明确「旧作品已保留」(修改轮失败安全)。"""
+        try:
+            store = SqlAlchemyGameSessionStore(self._ctx.session_factory)
+            session_id = await store.get_session_id_of_run(job.run_id)
+            if session_id is None:
+                return
+            await store.append_message(
+                session_id,
+                role="assistant",
+                content=f"这一轮没能通过自测,已保留你当前的作品。原因:{reason[:200]}",
+                run_id=job.run_id,
+            )
+        except Exception:
+            logger.warning("失败说明消息落库失败 run=%s", job.run_id, exc_info=True)

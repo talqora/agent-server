@@ -45,10 +45,12 @@ class Settings(BaseServiceSettings):
     pulsar_subscription: str = "game-worker"
 
     # ── 生成 / 验证 ──
-    # 验证层级:l1(静态) / l2(运行时) / l3(交互);P0 只开 l1,Playwright 就绪后逐级打开
+    # 验证层级:l1(静态) / l2(运行时) / l3(按清单实测)
     game_verify_levels: str = "l1"
-    # L1 失败修复循环上限;超过则回退模板基线 config(对齐文档 §5 修复循环失控对策)
+    # 修复循环上限(沙箱/L1 验证失败 → 喂回 LLM 修复的轮数;耗尽回退兜底小游戏)
     game_max_fix_rounds: int = 3
+    # 单次生成/修复/编辑任务的 LLM 输出解析重试上限(解析失败/L0 失败喂回重试)
+    game_max_gen_attempts: int = 3
     # 产物落盘目录(单文件 HTML;P2 换对象存储)
     game_artifact_dir: str = "./storage/artifacts"
 

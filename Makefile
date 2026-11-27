@@ -18,7 +18,7 @@ GAME_APP_DIR := apps/game-server
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
 .PHONY: dev middleware down env deps migrate llm-stub test lint e2e scaling proto proto-sync start stop restart \
-        game-env game-dev game-start game-stop game-smoke game-e2e
+        game-env game-dev game-start game-stop game-restart game-smoke game-e2e
 
 # 一键起全部:env/依赖就绪 → 起中间件 → 等 PG → 迁移 → 并发跑 http + worker(Ctrl-C 一起退出)
 dev: env deps middleware
@@ -143,6 +143,21 @@ game-stop:
 	@-pkill -f 'game-http' 2>/dev/null || true
 	@-pkill -f 'game-worker' 2>/dev/null || true
 	@echo '✓ 已停止'
+
+# 一键重启更新 game 双角色(改代码/改 .env 后使用):停 → 迁移 → 后台起
+# 不重跑 deps/middleware/等 PG(适合中间件已在跑的日常更新)
+game-restart: game-stop
+	@sleep 1
+	@echo '⏩ 应用数据库迁移'; cd $(GAME_APP_DIR) && uv run alembic upgrade head
+	@echo '▶ 后台重启 game-http:3102 + game-worker'
+	@( cd $(GAME_APP_DIR) && nohup uv run game-http >> /tmp/game-http.log 2>&1 & echo $$! > /tmp/game-http.pid )
+	@( cd $(GAME_APP_DIR) && nohup uv run game-worker >> /tmp/game-worker.log 2>&1 & echo $$! > /tmp/game-worker.pid )
+	@sleep 3
+	@if lsof -nP -iTCP:3102 -sTCP:LISTEN >/dev/null 2>&1; then \
+		echo '✓ 已重启,game-http:3102 就绪,日志 /tmp/game-{http,worker}.log'; \
+	else \
+		echo '✗ 3102 未监听,请查看 /tmp/game-http.log'; \
+	fi
 
 # game-server 核心链路冒烟(不依赖中间件,自起 llm-stub)
 game-smoke:

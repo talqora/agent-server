@@ -33,17 +33,31 @@ _CONTRACT_GUIDE = """## 产物契约(必须遵守)
 - DOM 随意:用什么元素、画布、动画、结构,框架一概不管。
 """
 
-# 试玩清单教学(op 受控集合 + 断言规范)
+# 试玩清单教学(op 受控集合 + 断言规范 + 精确字段示例)
 _PLAYLIST_GUIDE = """## 试玩清单(JSON)教学
-清单是你游戏的可玩性测试用例,框架会按清单在浏览器里逐步实测:
-- steps:步骤数组,每条 op 只允许四种:
-  - click:点击,需 selector(CSS 选择器);
-  - key:按键,需 key(如 "ArrowRight" / " ");
-  - wait:等待,需 ms(毫秒,50..10000);
-  - eval:执行 JS,需 js(表达式);
-- expect(可选)与 final(必填)是 JS 表达式,可引用 window.__H5_STATE__ 与 document,沙盒求值真值即通过;
-- final 是通关断言(必填),例如 "window.__H5_STATE__.finished === true";
-- 别写恒真断言(如 "1===1");别在 expect 里做"未来才会发生"的强假设(如瞬移),用 wait 铺路。
+清单是你游戏的可玩性测试用例,框架会按清单在浏览器里逐步实测。
+**字段名必须与下例完全一致**(每个 step 都要有 name 字段,取值随意):
+- 顶层只有 4 个键:title / win / steps / final;
+- steps 是步骤数组,每条 = {"name": 步骤名, "op": ..., ...参数},op 只允许四种:
+  - click:需 selector(CSS 选择器);
+  - key:需 key(如 "ArrowRight" / " ");
+  - wait:需 ms(毫秒,50..10000);
+  - eval:需 js(要执行的 JS 表达式);
+- expect(可选)写在 step 里(不是顶层),与 final(必填,顶层)都是 JS 表达式,
+  可引用 window.__H5_STATE__ 与 document,沙盒求值真值即通过;
+- 别写恒真断言(如 "1===1");别在 expect 里做"未来才会发生"的强假设,用 wait 铺路。
+
+完整示例(结构与字段名照此,内容换成你的游戏):
+    {
+      "title": "贪吃蛇",
+      "win": "蛇吃到食物得分",
+      "steps": [
+        { "name": "开局就绪", "op": "wait", "ms": 800, "expect": "window.__H5_STATE__.ready === true" },
+        { "name": "向右移动", "op": "key", "key": "ArrowRight" },
+        { "name": "吃到食物", "op": "wait", "ms": 2500, "expect": "window.__H5_STATE__.score > 0" }
+      ],
+      "final": "window.__H5_STATE__.finished === true"
+    }
 """
 
 # 常见自检清单
@@ -146,8 +160,14 @@ class _CodeLLMBase:
                 return code, playlist
             except (ValueError, KeyError, json.JSONDecodeError) as exc:
                 last_error = f"{exc.__class__.__name__}: {exc}"
+                # 诊断:失败时记录原始输出摘要(定位提取/解析问题,不含敏感信息)
                 logger.warning(
-                    "%s 第 %s/%s 次失败: %s", tag, attempt, self._max_attempts, last_error
+                    "%s 第 %s/%s 次失败: %s; raw 前 300 字符=%r",
+                    tag,
+                    attempt,
+                    self._max_attempts,
+                    last_error,
+                    raw[:300],
                 )
                 messages.append({"role": "assistant", "content": raw})
                 messages.append(

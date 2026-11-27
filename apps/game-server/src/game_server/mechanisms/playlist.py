@@ -52,14 +52,31 @@ class PlaylistStep(BaseModel):
 
 
 class Playlist(BaseModel):
-    """一份完整试玩清单(标题 + 通关描述 + 步骤 + 通关断言)。"""
+    """一份完整试玩清单(标题 + 通关描述 + 步骤 + 通关断言)。
 
-    model_config = ConfigDict(extra="forbid")
+    顶层 extra=ignore:LLM 偶尔把 expect 等字段误放到顶层,宽容忽略(无语义歧义);
+    功能字段(steps 的 op/参数、final)仍强校验,结构漂移照样被 L0 拒。
+    """
+
+    model_config = ConfigDict(extra="ignore")
 
     title: str = Field(min_length=1, max_length=100)
     win: str = Field(min_length=1, max_length=200)  # 通关条件描述
     steps: list[PlaylistStep] = Field(min_length=1, max_length=30)
     final: str = Field(min_length=1, max_length=300)  # 通关断言(必填)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_step_names(cls, data: Any) -> Any:
+        """LLM 偶尔漏写 step 的 name——它是错误报告定位用的诊断字段,缺失时自动补全,
+        不因这类无害漂移拒掉整份清单(op/参数等功能字段仍严格)。"""
+        if isinstance(data, dict):
+            steps = data.get("steps")
+            if isinstance(steps, list):
+                for i, step in enumerate(steps, start=1):
+                    if isinstance(step, dict) and not step.get("name"):
+                        step["name"] = f"步骤{i}"
+        return data
 
 
 def parse_playlist(raw: dict[str, Any]) -> Playlist:
