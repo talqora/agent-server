@@ -81,10 +81,14 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-          LLM_CHAT_MODEL: ${{ secrets.LLM_CHAT_MODEL }}
-          LLM_EMBED_MODEL: ${{ secrets.LLM_EMBED_MODEL }}
-          MILVUS_VECTOR_SIZE: ${{ secrets.MILVUS_VECTOR_SIZE }}
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER || '' }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || '' }}
+          LLM_CHAT_MODEL: ${{ secrets.LLM_CHAT_MODEL || '' }}
+          LLM_EMBED_MODEL: ${{ secrets.LLM_EMBED_MODEL || '' }}
+          # embedding 分离(chat=DeepSeek、向量=千问 DashScope)
+          LLM_EMBED_BASE_URL: ${{ secrets.LLM_EMBED_BASE_URL || '' }}
+          LLM_EMBED_API_KEY: ${{ secrets.LLM_EMBED_API_KEY || '' }}
+          MILVUS_VECTOR_SIZE: ${{ secrets.MILVUS_VECTOR_SIZE || '' }}
           # game-server(DeepSeek 等;与 rag 的 LLM_* 分开,可各用各的厂商账号)
           # 可选项用 || '' 兜底:未配置时传空串,ci-deploy.sh 的 -n 判断会跳过写入
           GAME_LLM_API_KEY: ${{ secrets.GAME_LLM_API_KEY }}
@@ -102,7 +106,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          envs: GIT_SHA,DEPLOY_PATH,POSTGRES_USER,POSTGRES_DB,POSTGRES_PASSWORD,JWT_SECRET,LLM_API_KEY,LLM_BASE_URL,LLM_CHAT_MODEL,LLM_EMBED_MODEL,MILVUS_VECTOR_SIZE,GAME_LLM_API_KEY,GAME_LLM_PROVIDER,GAME_LLM_CHAT_MODEL,GAME_VERIFY_LEVELS,OAUTH_ISSUER,MILVUS_COS_ENDPOINT,MILVUS_COS_ACCESS_KEY,MILVUS_COS_SECRET_KEY,MILVUS_COS_BUCKET,MILVUS_COS_REGION
+          envs: GIT_SHA,DEPLOY_PATH,POSTGRES_USER,POSTGRES_DB,POSTGRES_PASSWORD,JWT_SECRET,LLM_API_KEY,LLM_PROVIDER,LLM_BASE_URL,LLM_CHAT_MODEL,LLM_EMBED_MODEL,LLM_EMBED_BASE_URL,LLM_EMBED_API_KEY,MILVUS_VECTOR_SIZE,GAME_LLM_API_KEY,GAME_LLM_PROVIDER,GAME_LLM_CHAT_MODEL,GAME_VERIFY_LEVELS,OAUTH_ISSUER,MILVUS_COS_ENDPOINT,MILVUS_COS_ACCESS_KEY,MILVUS_COS_SECRET_KEY,MILVUS_COS_BUCKET,MILVUS_COS_REGION
           # ssh-action 内是轮询(每 10s tail 一次,顺便给 SSH 通道喂流量防弱网空闲被重置),
           # 实际 build+up 由 ci-deploy.sh 用 setsid 脱离本会话后台跑(断连也跑完)。放宽到 35m 覆盖轮询上限。
           command_timeout: 35m

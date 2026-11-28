@@ -32,9 +32,13 @@ docker network inspect oc-shared >/dev/null 2>&1 || docker network create oc-sha
   echo "MILVUS_COS_BUCKET=${MILVUS_COS_BUCKET}"
   [ -n "${MILVUS_COS_REGION:-}" ]  && echo "MILVUS_COS_REGION=${MILVUS_COS_REGION}"
   [ -n "${MILVUS_VECTOR_SIZE:-}" ] && echo "MILVUS_VECTOR_SIZE=${MILVUS_VECTOR_SIZE}"
+  [ -n "${LLM_PROVIDER:-}" ]       && echo "LLM_PROVIDER=${LLM_PROVIDER}"
   [ -n "${LLM_BASE_URL:-}" ]       && echo "LLM_BASE_URL=${LLM_BASE_URL}"
   [ -n "${LLM_CHAT_MODEL:-}" ]     && echo "LLM_CHAT_MODEL=${LLM_CHAT_MODEL}"
   [ -n "${LLM_EMBED_MODEL:-}" ]    && echo "LLM_EMBED_MODEL=${LLM_EMBED_MODEL}"
+  # embedding 端点/密钥分离(chat 用 DeepSeek、向量用通义千问 DashScope 时必填)
+  [ -n "${LLM_EMBED_BASE_URL:-}" ] && echo "LLM_EMBED_BASE_URL=${LLM_EMBED_BASE_URL}"
+  [ -n "${LLM_EMBED_API_KEY:-}" ]  && echo "LLM_EMBED_API_KEY=${LLM_EMBED_API_KEY}"
 } > .env
 chmod 600 .env
 
