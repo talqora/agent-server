@@ -3,7 +3,8 @@
 与 Node 版对齐(apps/node-server/src/shared/llm/llm.service.ts):
 - 只走 OpenAI 兼容协议(千问 DashScope / Ollama / DeepSeek 等),业务代码不感知厂商;
 - chat 默认非流式;需要流式时用 chat_stream(AsyncIterator 逐 token);
-- embed 批处理(减少 HTTP 往返)。
+- embed 批处理(减少 HTTP 往返);embed 可配独立端点/密钥——部分厂商(如 DeepSeek)
+  不提供 embedding API,embed 可单独走本地 Ollama,缺省复用 chat 端点(向后兼容)。
 """
 
 from __future__ import annotations
@@ -27,8 +28,16 @@ class LlmClient:
         chat_model: str,
         embed_model: str,
         timeout_s: float = 120.0,
+        embed_base_url: str | None = None,
+        embed_api_key: str | None = None,
     ) -> None:
         self._client = AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout_s)
+        # embedding 独立端点(缺省复用 chat 端点,行为与旧版一致)
+        self._embed_client = AsyncOpenAI(
+            base_url=embed_base_url or base_url,
+            api_key=embed_api_key or api_key,
+            timeout=timeout_s,
+        )
         self.chat_model = chat_model
         self.embed_model = embed_model
 
@@ -69,13 +78,14 @@ class LlmClient:
         return resp.choices[0].message
 
     async def embed(self, input: str | list[str]) -> list[list[float]]:
-        """批量 embedding;单字符串自动包成列表。"""
+        """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。"""
         batch = [input] if isinstance(input, str) else input
-        resp = await self._client.embeddings.create(model=self.embed_model, input=batch)
+        resp = await self._embed_client.embeddings.create(model=self.embed_model, input=batch)
         return [list(d.embedding) for d in resp.data]
 
     async def close(self) -> None:
         await self._client.close()
+        await self._embed_client.close()
 
 
 __all__: list[str] = [

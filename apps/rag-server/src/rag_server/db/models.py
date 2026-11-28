@@ -14,6 +14,7 @@ from typing import Any
 from agent_core.db import Base
 from sqlalchemy import (
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -118,6 +119,13 @@ class Conversation(Base):
         lazy="selectin",
         order_by="Message.created_at",
     )
+    # 统一入口 agent path 归组的 run(仅详情接口使用;旧 /agent/tasks 的 run 走 task_session)
+    runs: Mapped[list[Run]] = relationship(
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        order_by="Run.created_at",
+    )
 
 
 class Message(Base):
@@ -170,6 +178,7 @@ class Run(Base):
     __table_args__ = (
         Index("ix_runs_user_created", "user_id", "created_at"),
         Index("ix_runs_task_session", "task_session_id"),
+        Index("ix_runs_conversation", "conversation_id"),
         {"schema": SCHEMA},
     )
 
@@ -181,6 +190,10 @@ class Run(Base):
     task_session_id: Mapped[int | None] = mapped_column(
         ForeignKey(f"{SCHEMA}.task_sessions.id", ondelete="CASCADE")
     )
+    # 统一入口(Phase 1)agent path 归组;旧 /agent/tasks 走 task_session_id 不受影响
+    conversation_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.conversations.id", ondelete="CASCADE")
+    )
     task: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32))  # queued/running/completed/failed
     progress_msg: Mapped[str | None] = mapped_column(String(255))
@@ -189,6 +202,7 @@ class Run(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     task_session: Mapped[TaskSession | None] = relationship(back_populates="runs")
+    conversation: Mapped[Conversation | None] = relationship(back_populates="runs")
     events: Mapped[list[RunEvent]] = relationship(
         back_populates="run",
         cascade="all, delete-orphan",
@@ -214,3 +228,27 @@ class RunEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     run: Mapped[Run] = relationship(back_populates="events")
+
+
+# ============ 统一入口路由决策(路由准确率评测留痕)============
+class RouteDecision(Base):
+    __tablename__ = "route_decisions"
+    __table_args__ = (
+        Index("ix_route_decisions_user_created", "user_id", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.conversations.id", ondelete="CASCADE")
+    )
+    query: Mapped[str] = mapped_column(String(512))
+    intent: Mapped[str] = mapped_column(String(32))
+    path: Mapped[str] = mapped_column(String(16))  # fast | agent
+    confidence: Mapped[float] = mapped_column(Float)
+    reason: Mapped[str] = mapped_column(String(255))
+    layer: Mapped[str] = mapped_column(String(16))  # llm | llm_fallback
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    run_id: Mapped[str | None] = mapped_column(String(64))  # agent path 关联 run
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

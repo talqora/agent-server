@@ -31,6 +31,7 @@ from rag_server.contracts.gen.ourchat.agent.v1 import (
     AgentUser,
     AuthResp,
     ChatDoneEvent,
+    ChatRunCreatedEvent,
     ChatTokenEvent,
     Citation,
     CreateConversationReq,
@@ -43,6 +44,7 @@ from rag_server.contracts.gen.ourchat.agent.v1 import (
     RunIdResp,
     RunSnapshotResp,
     SendMessageReq,
+    UnifiedChatReq,
     UploadDocResp,
 )
 
@@ -58,6 +60,7 @@ __all__ = [
     "AgentUser",
     "AuthResp",
     "ChatDoneEvent",
+    "ChatRunCreatedEvent",
     "ChatTokenEvent",
     "Citation",
     "CreateConversationReq",
@@ -70,6 +73,7 @@ __all__ = [
     "RunIdResp",
     "RunSnapshotResp",
     "SendMessageReq",
+    "UnifiedChatReq",
     "UploadDocResp",
     "apply_camel_aliases",
     "wire",

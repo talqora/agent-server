@@ -2,6 +2,8 @@
 
 与 Node 版对齐:发消息用**手写 SSE 帧**(POST 带 body,EventSource 不可用;
 前端用 fetch + ReadableStream 读)。事件:token(逐字)、done(messageId + 引用)、error(出错收尾)。
+统一智能体后,该路由退化为"统一会话(Conversation)的 CRUD":详情额外带 runs
+(统一入口 agent path 归组的 run,前端用于刷新后续播)。
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from rag_server.contracts import (
     AgentConversation,
+    AgentRunDetail,
     CreateConversationReq,
     SendMessageReq,
     wire,
@@ -25,6 +28,7 @@ from rag_server.errors import BadRequestError
 from rag_server.modules.conversations.chat import ChatService
 from rag_server.modules.conversations.service import ConversationsService
 from rag_server.shared.retrieval import RagRetriever
+from rag_server.shared.run_wire import run_detail_wire
 from rag_server.shared.sse import sse_frame
 
 router = APIRouter(tags=["conversations"])
@@ -43,7 +47,9 @@ def _message_wire(m: Message) -> dict[str, Any]:
     return data
 
 
-def _conversation_wire(conv: Conversation, *, with_messages: bool) -> dict[str, Any]:
+def _conversation_wire(
+    conv: Conversation, *, with_messages: bool, with_runs: bool = False
+) -> dict[str, Any]:
     data: dict[str, Any] = {
         "id": conv.id,
         "title": conv.title,
@@ -52,6 +58,8 @@ def _conversation_wire(conv: Conversation, *, with_messages: bool) -> dict[str, 
     }
     if with_messages:
         data["messages"] = [_message_wire(m) for m in conv.messages]
+    if with_runs:
+        data["runs"] = [wire(AgentRunDetail.from_dict(run_detail_wire(run))) for run in conv.runs]
     return wire(AgentConversation.from_dict(data))
 
 
@@ -86,7 +94,7 @@ async def get_conversation(
     conversation_id: int, user_id: CurrentUserId, ctx: CtxDep
 ) -> JSONResponse:
     conv = await _service(ctx).get(user_id, conversation_id)
-    return JSONResponse(content=_conversation_wire(conv, with_messages=True))
+    return JSONResponse(content=_conversation_wire(conv, with_messages=True, with_runs=True))
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204)

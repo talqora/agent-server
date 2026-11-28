@@ -61,11 +61,13 @@ async def build_core(settings: Settings) -> CoreContext:
     await vector.ensure_collection()
 
     llm = LlmClient(
-        base_url=settings.llm_base_url,
+        base_url=settings.resolved_llm_base_url,
         api_key=settings.llm_api_key,
         chat_model=settings.llm_chat_model,
         embed_model=settings.llm_embed_model,
         timeout_s=settings.llm_timeout_seconds,
+        embed_base_url=settings.llm_embed_base_url,
+        embed_api_key=settings.llm_embed_api_key,
     )
 
     jwt_verifier = JwtVerifier(

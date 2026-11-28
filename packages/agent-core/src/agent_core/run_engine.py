@@ -38,6 +38,8 @@ class RunRecord:
     status: str
     ref_id: str | None
     task_session_id: int | None
+    # 统一入口(Phase 1)agent path 归组到 Conversation;旧 /agent/tasks 为 None
+    conversation_id: int | None
     progress_msg: str | None
     created_at: datetime
     started_at: datetime | None
@@ -68,6 +70,7 @@ class RunRepository(Protocol):
         task: str,
         ref_id: str | None,
         task_session_id: int | None,
+        conversation_id: int | None,
     ) -> RunRecord: ...
 
     async def get(self, run_id: str) -> RunRecord | None: ...
@@ -132,6 +135,7 @@ class RunEngine:
         task: str,
         ref_id: str | None = None,
         task_session_id: int | None = None,
+        conversation_id: int | None = None,
     ) -> RunRecord:
         return await self._repo.create(
             run_id=f"run-{uuid4()}",
@@ -140,6 +144,7 @@ class RunEngine:
             task=task,
             ref_id=ref_id,
             task_session_id=task_session_id,
+            conversation_id=conversation_id,
         )
 
     async def start(self, run_id: str, progress_msg: str | None = None) -> None:

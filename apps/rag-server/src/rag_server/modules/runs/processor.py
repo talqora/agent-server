@@ -15,8 +15,11 @@ from agent_core.queue import (
     RUN_JOB_KIND_INGESTION,
     RunJob,
 )
+from agent_core.run_engine import RunRecord
+from sqlalchemy import func, update
 
 from rag_server.context import CoreContext
+from rag_server.db.models import Conversation, Message
 from rag_server.modules.agent.runner import AgentRunnerService
 from rag_server.modules.documents.ingestion import IngestionService
 
@@ -55,6 +58,7 @@ class RunProcessor:
             elif job.kind == RUN_JOB_KIND_AGENT:
                 await self._agent.run(run)
                 await self._ctx.run_engine.complete(job.run_id, "done")
+                await self._persist_agent_answer(run)
             else:
                 await self._run_demo(job.run_id)
                 await self._ctx.run_engine.complete(job.run_id, "done")
@@ -62,6 +66,33 @@ class RunProcessor:
             message = str(exc) or exc.__class__.__name__
             await self._ctx.run_engine.fail(job.run_id, message)
             raise
+
+    async def _persist_agent_answer(self, run: RunRecord) -> None:
+        """统一入口 agent path:把 final_answer 回写为会话的 assistant 消息。
+
+        仅当 run 挂在 Conversation 下(conversation_id 非空)时回写——旧 /agent/tasks
+        的 run 无 conversation_id 不受影响。回写失败只记日志:run 事件流仍是权威,
+        消息回写是可重建的视图。
+        """
+        if run.conversation_id is None:
+            return
+        try:
+            events = await self._ctx.run_engine.get_events_since(run.run_id, 0)
+            final = next((e for e in reversed(events) if e.event_type == "final_answer"), None)
+            content = str(final.payload.get("content", "")) if final is not None else ""
+            async with self._ctx.session_factory() as session:
+                session.add(
+                    Message(conversation_id=run.conversation_id, role="assistant", content=content)
+                )
+                await session.execute(
+                    update(Conversation)
+                    .where(Conversation.id == run.conversation_id)
+                    .values(updated_at=func.now())
+                )
+                await session.commit()
+            self._logger.info("agent 答案已回写会话=%s run=%s", run.conversation_id, run.run_id)
+        except Exception:
+            self._logger.exception("agent 答案回写失败 run=%s", run.run_id)
 
     async def _run_demo(self, run_id: str) -> None:
         """演示作业的假步骤,仅供 run-engine 链路自检。"""

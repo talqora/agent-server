@@ -88,6 +88,11 @@ export interface AgentConversation {
   createdAt: string;
   updatedAt: string;
   messages: AgentMessage[];
+  /**
+   * 统一入口 agent path 的 run(按 conversation_id 归组;仅"取会话详情"时填充,
+   * 列表接口不带)。前端用其中的未终态 run 做刷新后续播;终态答案已回写 messages。
+   */
+  runs: AgentRunDetail[];
 }
 
 /** 新建会话请求(POST /api/conversations)。 */
@@ -113,6 +118,21 @@ export interface ChatTokenEvent {
 export interface ChatDoneEvent {
   messageId: number;
   citations: Citation[];
+}
+
+/** 统一智能体入口请求(POST /api/chat;Phase 1 意图路由收敛)。 */
+export interface UnifiedChatReq {
+  /** 非空 */
+  query: string;
+  /** 统一会话 id(Conversation.id),必须归属当前用户 */
+  sessionId: number;
+  /** fast path 检索条数 1-20,缺省 6 */
+  topK?: number | undefined;
+}
+
+/** 统一入口 agent path 首帧事件:告知前端 runId(也可经 /runs/:runId/stream 订阅)。 */
+export interface ChatRunCreatedEvent {
+  runId: string;
 }
 
 /**
