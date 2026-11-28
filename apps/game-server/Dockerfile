@@ -17,13 +17,14 @@
 # ========== 阶段一:依赖构建(uv workspace,非可编辑安装 → 运行期与源码路径无关) ==========
 FROM python:3.12-slim AS builder
 
-# 国内服务器构建:默认 pypi.org 直连极慢,清华镜像加速(构建在南京服务器,不走 runner)。
+# 国内服务器构建:默认 pypi.org 直连极慢。腾讯云镜像(服务器在腾讯云,内网加速最快最稳;
+# 曾踩坑:清华 TUNA 对该服务器 IP 返回 403 限流)。
 ARG UV_VERSION=0.12.0
-RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple "uv==${UV_VERSION}"
+RUN pip install --no-cache-dir -i https://mirrors.tencent.com/pypi/simple/ "uv==${UV_VERSION}"
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=0 \
-    UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple
+    UV_DEFAULT_INDEX=https://mirrors.tencent.com/pypi/simple/
 
 # 与运行阶段同路径(venv shebang 兼容)
 WORKDIR /app
