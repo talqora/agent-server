@@ -48,8 +48,8 @@ setsid bash -c 'bash deploy-build.sh >deploy.log 2>&1; echo $? >deploy.rc' </dev
 echo "build+up 已后台启动(脱离 SSH 会话,断连也会跑完);轮询结果中…"
 
 rc=""
-# 180 * 10s = 30min 上限(基础镜像/依赖层已缓存时通常几分钟内完成;首跑拉 milvus 等基础镜像偏久)
-for _ in $(seq 1 180); do
+# 240 * 10s = 40min 上限(基础镜像/依赖层已缓存时通常几分钟内完成;首跑拉 milvus 等基础镜像偏久)
+for _ in $(seq 1 240); do
   if [ -f deploy.rc ]; then rc="$(cat deploy.rc)"; break; fi
   sleep 10
   tail -n 3 deploy.log 2>/dev/null || true

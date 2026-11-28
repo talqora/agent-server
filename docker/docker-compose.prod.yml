@@ -200,7 +200,8 @@ services:
     volumes:
       - rag_storage:/app/storage
     healthcheck:
-      test: ['CMD-SHELL', 'curl -fsS http://localhost:3101/api/health || exit 1']
+      # 用基础镜像自带 python 探活(不装 curl:国内 apt 直连 deb.debian.org 极慢,曾拖垮构建)
+      test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3101/api/health')\" || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -254,7 +255,8 @@ services:
     volumes:
       - game_storage:/app/storage
     healthcheck:
-      test: ['CMD-SHELL', 'curl -fsS http://localhost:3102/api/health || exit 1']
+      # 同 rag-http:python 探活,免 curl(避免 apt 慢源)
+      test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3102/api/health')\" || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
