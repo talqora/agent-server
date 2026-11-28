@@ -31,6 +31,7 @@ class LlmClient:
         timeout_s: float = 120.0,
         embed_base_url: str | None = None,
         embed_api_key: str | None = None,
+        embed_batch_limit: int = 10,
     ) -> None:
         self._client = AsyncOpenAI(base_url=base_url, api_key=api_key, timeout=timeout_s)
         # embedding 独立端点(缺省复用 chat 端点,行为与旧版一致)
@@ -41,6 +42,9 @@ class LlmClient:
         )
         self.chat_model = chat_model
         self.embed_model = embed_model
+        # 厂商批量 embedding 上限(DashScope 限制单次 input ≤ 10 条,超限 400):
+        # client 内部按此上限自动子分批,调用方给多大 batch 都安全。
+        self._embed_batch_limit = max(1, embed_batch_limit)
 
     async def chat(
         self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
@@ -89,10 +93,18 @@ class LlmClient:
         return cast(ChatCompletionMessage, resp.choices[0].message)
 
     async def embed(self, input: str | list[str]) -> list[list[float]]:
-        """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。"""
+        """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。
+
+        超过厂商批量上限(embed_batch_limit,如 DashScope 10 条)时自动子分批
+        顺序调用,并按响应 index 保序合并,调用方无需感知厂商差异。
+        """
         batch = [input] if isinstance(input, str) else input
-        resp = await self._embed_client.embeddings.create(model=self.embed_model, input=batch)
-        return [list(d.embedding) for d in resp.data]
+        vectors: list[list[float]] = []
+        for start in range(0, len(batch), self._embed_batch_limit):
+            sub = batch[start : start + self._embed_batch_limit]
+            resp = await self._embed_client.embeddings.create(model=self.embed_model, input=sub)
+            vectors.extend([list(d.embedding) for d in sorted(resp.data, key=lambda d: d.index)])
+        return vectors
 
     async def close(self) -> None:
         await self._client.close()

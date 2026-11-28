@@ -31,7 +31,9 @@ class Settings(BaseServiceSettings):
     document_storage_dir: str = "./storage/documents"
     chunk_size: int = 800
     chunk_overlap: int = 100
-    embed_batch: int = 16
+    # 注意:DashScope 批量 embedding 单次 input ≤ 10 条(超限直接 400);
+    # LlmClient.embed 还会按 embed_batch_limit 兜底子分批,这里保持 ≤10 即可。
+    embed_batch: int = 10
 
     # ── Milvus(向量库)──
     milvus_address: str = "localhost:19530"
