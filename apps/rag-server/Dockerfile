@@ -1,38 +1,35 @@
-# rag-server 镜像:python:3.12-slim + uv(与开发环境同款依赖解析)。
+# rag-server 镜像:python:3.12-slim + venv + pip。
 #
-# 构建上下文 = **仓库根**(需要 pyproject.toml / uv.lock / packages/agent-core / apps/rag-server):
+# 构建上下文 = **仓库根**(需要 requirements.lock.txt / packages/agent-core / apps/rag-server):
 #   docker build -f apps/rag-server/Dockerfile -t rag-server:local .
-# 角色由入口决定(同镜像双角色,对齐"双进程单镜像"):
+# 角色由入口决定(同镜像双角色):
 #   HTTP   → 默认 CMD(先 alembic upgrade head 再起 rag-http)
 #   worker → compose 覆盖 command 为 rag-worker(不迁移)
 #
-# 注意:两阶段的 venv 路径必须一致(/app/.venv)——venv 内 console script 的 shebang 写死绝对路径,
-# 路径不一致会导致 "alembic: not found"(踩过)。
+# 注意:
+# - 两阶段 venv 路径必须一致(/app/.venv)——console script 的 shebang 写死绝对路径;
+# - 依赖安装用 pip(曾踩坑:uv 0.12/0.13 在 Linux x86_64 上 uv sync 于 Built 后死锁卡死,
+#   下载停、进程 S 态,数小时不恢复;pip 无此问题);
+# - PyPI 走阿里云镜像(南京服务器直连 pypi.org 极慢;清华 TUNA 对该服务器 IP 403 限流)。
 
-# ========== 阶段一:依赖构建(uv workspace,非可编辑安装 → 运行期与源码路径无关) ==========
+# ========== 阶段一:依赖构建 ==========
 FROM python:3.12-slim AS builder
 
-# uv 从 PyPI 安装(避免依赖 ghcr.io;版本与本地开发钉一致)。构建期不下载 Python,用镜像自带 3.12。
-# 国内服务器构建:默认 pypi.org 直连极慢。腾讯云镜像(服务器在腾讯云,内网加速最快最稳;
-# 曾踩坑:清华 TUNA 对该服务器 IP 返回 403 限流)。
-ARG UV_VERSION=0.12.0
-RUN pip install --no-cache-dir -i https://mirrors.tencent.com/pypi/simple/ "uv==${UV_VERSION}"
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0 \
-    UV_DEFAULT_INDEX=https://mirrors.tencent.com/pypi/simple/
-
-# 与运行阶段同路径(venv shebang 兼容)
 WORKDIR /app
-COPY pyproject.toml uv.lock ./
+# venv 路径与运行阶段一致(console script shebang 兼容)
+RUN python -m venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+
+COPY requirements.lock.txt ./
 COPY packages/agent-core ./packages/agent-core
 COPY apps/rag-server ./apps/rag-server
-# uv workspace 的 members 必须齐全(根 pyproject 声明了 rag-server + game-server),
-# 否则 `uv sync --all-packages` 报 "Distribution not found at .../apps/game-server"。
+# workspace 依赖齐全性:requirements 含 ./apps/game-server 路径引用,需同上下文
 COPY apps/game-server ./apps/game-server
 
-# --frozen:锁文件即真相;--no-dev:不带测试/类型检查工具;--no-editable:装成 wheel
-RUN uv sync --frozen --no-dev --all-packages --no-editable
+# 锁文件即真相(含 hash 校验);本地包经 PEP 517 构建(hatchling 自动拉取)
+RUN pip install --no-cache-dir -r requirements.lock.txt
 
 # ========== 阶段二:运行 ==========
 FROM python:3.12-slim

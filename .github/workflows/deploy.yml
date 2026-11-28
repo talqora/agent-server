@@ -67,7 +67,7 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           # .dockerignore 必须一起同步：服务器侧没有它，本地残留的 .env / storage / __pycache__
           # 会被 COPY 进镜像(体积与泄密风险同时上升)。
-          source: 'apps/rag-server,apps/game-server,packages/agent-core,pyproject.toml,uv.lock,.dockerignore,docker'
+          source: 'apps/rag-server,apps/game-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
           target: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
           overwrite: true
 
