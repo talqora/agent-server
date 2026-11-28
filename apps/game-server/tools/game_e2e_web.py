@@ -174,9 +174,9 @@ def run() -> int:
         if items.count() >= 1:
             items.first.click()
             time.sleep(2)
-            resumed_after_switch = (
-                "Generating…" in page.inner_text("body") or "Generation started" in page.inner_text("body")
-            )
+            resumed_after_switch = "Generating…" in page.inner_text(
+                "body"
+            ) or "Generation started" in page.inner_text("body")
             print(f"   ③ 切会话后 thinking/时间线恢复: {resumed_after_switch}")
             shot(page, "09c-after-reselect")
         else:
@@ -188,9 +188,7 @@ def run() -> int:
         time.sleep(4)
         body = page.inner_text("body")
         assert prompt_text in body, "刷新后对话区应保留刚发送的用户消息(服务端已落库)"
-        resumed_after_reload = (
-            "Generating…" in body or "Generation started" in body
-        )
+        resumed_after_reload = "Generating…" in body or "Generation started" in body
         print(f"   ④ 刷新后用户消息保留: True / 续播状态: {resumed_after_reload}")
         shot(page, "09d-after-reload-midrun")
 
