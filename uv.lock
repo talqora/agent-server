@@ -26,6 +26,7 @@ name = "agent-core"
 version = "0.1.0"
 source = { editable = "packages/agent-core" }
 dependencies = [
+    { name = "httpx" },
     { name = "openai" },
     { name = "prometheus-fastapi-instrumentator" },
     { name = "pulsar-client" },
@@ -39,6 +40,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "httpx", specifier = ">=0.27" },
     { name = "openai", specifier = ">=1.40" },
     { name = "prometheus-fastapi-instrumentator", specifier = ">=7.0" },
     { name = "pulsar-client", specifier = ">=3.5.0" },

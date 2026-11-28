@@ -57,6 +57,14 @@ class SqlAlchemyUserStore:
             )
             return int(value) if value is not None else None
 
+    async def find_subject_by_id(self, user_id: int) -> str | None:
+        """计费用:本地用户 id → 外部 IdP subject(biz 用户 id)。非联合用户(本地注册)返回 None。"""
+        async with self._sf() as session:
+            value = await session.scalar(
+                select(User.subject).where(User.id == user_id, User.subject.is_not(None))
+            )
+            return str(value) if value is not None else None
+
     async def create_federated_user(
         self,
         *,

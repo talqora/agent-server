@@ -69,6 +69,14 @@ class Settings(BaseServiceSettings):
     history_limit: int = 10
     agent_max_iterations: int = 8
 
+    # ── Token 计费(与 talqora biz 互通)──
+    # 关闭后 LLM 调用不再查额度/上报(billing_enabled=false)
+    billing_enabled: bool = True
+    # biz 计费内部端点地址(本地 dev:biz 在 3007)
+    biz_billing_base_url: str = "http://localhost:3007"
+    # 与 biz 共享的内部令牌(BILLING_INTERNAL_TOKEN)
+    billing_internal_token: str = "dev-billing-token"
+
 
 @lru_cache
 def get_settings() -> Settings:

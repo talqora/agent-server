@@ -10,6 +10,7 @@ dependencies = [
   "redis>=5.0",
   "PyJWT[crypto]>=2.8",
   "openai>=1.40",
+  "httpx>=0.27",
   "pymilvus>=2.4.4",
   "pulsar-client>=3.5.0",
   "prometheus-fastapi-instrumentator>=7.0",

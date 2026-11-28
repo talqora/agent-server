@@ -62,6 +62,11 @@ class Settings(BaseServiceSettings):
     # 匿名访问分享链接的 IP 限流:每分钟最大请求数(Redis 固定窗口,超限 429)
     game_share_rate_limit_per_min: int = 60
 
+    # ── Token 计费(与 talqora biz 互通)──
+    billing_enabled: bool = True
+    biz_billing_base_url: str = "http://localhost:3007"
+    billing_internal_token: str = "dev-billing-token"
+
     def verify_levels(self) -> list[str]:
         """解析验证层级配置,例如 'l1' → ['l1'],'l1,l2,l3' → ['l1','l2','l3']。"""
         return [

@@ -48,6 +48,10 @@ x-rag-app-env: &rag-app-env
   CORS_ORIGINS: ${CORS_ORIGINS:-}
   DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-10485760}
   DOCUMENT_STORAGE_DIR: /app/storage/documents
+  # Token 计费:上报/查询走 biz 内部端点(经 oc-shared 直连 our-chat-biz 容器,跨仓契约)
+  BILLING_ENABLED: ${BILLING_ENABLED:-true}
+  BIZ_BILLING_BASE_URL: ${BIZ_BILLING_BASE_URL:-http://our-chat-biz:3007}
+  BILLING_INTERNAL_TOKEN: ${BILLING_INTERNAL_TOKEN:-}
 
 # ── game-server(互动 H5 小游戏)通用环境：game-http / game-worker 共享 ──
 # 与 rag 共用 postgres/redis/pulsar,但 PG 落在独立 schema=game、topic=game-runs,互不串台。
@@ -72,6 +76,10 @@ x-game-app-env: &game-app-env
   GAME_VERIFY_LEVELS: ${GAME_VERIFY_LEVELS:-l1}
   GAME_MAX_FIX_ROUNDS: ${GAME_MAX_FIX_ROUNDS:-3}
   GAME_ARTIFACT_DIR: /app/storage/artifacts
+  # Token 计费:同 rag(经 oc-shared 直连 our-chat-biz)
+  BILLING_ENABLED: ${BILLING_ENABLED:-true}
+  BIZ_BILLING_BASE_URL: ${BIZ_BILLING_BASE_URL:-http://our-chat-biz:3007}
+  BILLING_INTERNAL_TOKEN: ${BILLING_INTERNAL_TOKEN:-}
 
 services:
   postgres:

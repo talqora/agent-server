@@ -9,6 +9,7 @@ import logging
 from dataclasses import dataclass
 
 from agent_core.auth import JwtVerifier
+from agent_core.billing import BillingClient, UsageReporter
 from agent_core.db import make_engine, make_session_factory
 from agent_core.events import EventBus
 from agent_core.federated import FederatedIdentity
@@ -38,6 +39,9 @@ class CoreContext:
     run_engine: RunEngine
     llm: LlmClient
     vector: MilvusVectorStore
+    # token 计费:调用前查额度/调用后上报(billing_enabled=false 时为 None)
+    usage_reporter: UsageReporter | None
+    billing_client: BillingClient | None
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -60,6 +64,24 @@ async def build_core(settings: Settings) -> CoreContext:
     # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败(同 Node 版)
     await vector.ensure_collection()
 
+    user_store = SqlAlchemyUserStore(session_factory)
+    jwt_verifier = JwtVerifier(
+        jwks_uri=settings.oauth_jwks_uri,
+        issuer=settings.oauth_issuer,
+        hs_secret=settings.jwt_secret,
+    )
+    federated = FederatedIdentity(user_store)
+
+    # token 计费装配:HTTP 路径直接用 JWT 的 sub(biz 用户 id);
+    # worker 路径把本地 user id 经 resolver 反查成 biz subject。
+    billing_client: BillingClient | None = None
+    usage_reporter: UsageReporter | None = None
+    if settings.billing_enabled:
+        billing_client = BillingClient(
+            settings.biz_billing_base_url, settings.billing_internal_token
+        )
+        usage_reporter = UsageReporter(billing_client, subject_resolver=user_store.find_subject_by_id)
+
     llm = LlmClient(
         base_url=settings.resolved_llm_base_url,
         api_key=settings.llm_api_key,
@@ -68,21 +90,16 @@ async def build_core(settings: Settings) -> CoreContext:
         timeout_s=settings.llm_timeout_seconds,
         embed_base_url=settings.llm_embed_base_url,
         embed_api_key=settings.llm_embed_api_key,
+        usage_reporter=usage_reporter,
     )
-
-    jwt_verifier = JwtVerifier(
-        jwks_uri=settings.oauth_jwks_uri,
-        issuer=settings.oauth_issuer,
-        hs_secret=settings.jwt_secret,
-    )
-    federated = FederatedIdentity(SqlAlchemyUserStore(session_factory))
 
     logger.info(
-        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s)",
+        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, billing=%s)",
         settings.env,
         engine.url.render_as_string(hide_password=True),
         settings.milvus_address,
         settings.milvus_collection,
+        "on" if usage_reporter is not None else "off",
     )
     return CoreContext(
         settings=settings,
@@ -95,12 +112,16 @@ async def build_core(settings: Settings) -> CoreContext:
         run_engine=run_engine,
         llm=llm,
         vector=vector,
+        usage_reporter=usage_reporter,
+        billing_client=billing_client,
     )
 
 
 async def close_core(ctx: CoreContext) -> None:
     """释放核心上下文资源(顺序与建立相反)。"""
     await ctx.llm.close()
+    if ctx.billing_client is not None:
+        await ctx.billing_client.close()
     await ctx.redis.close()
     await ctx.engine.dispose()
     logger.info("核心上下文已释放")

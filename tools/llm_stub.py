@@ -172,6 +172,8 @@ async def chat_completions(request: Request) -> JSONResponse | StreamingResponse
                 "created": created,
                 "model": model,
                 "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                # stream_options.include_usage 语义:末 chunk 带 usage(计费上报用)
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
             }
             yield f"data: {json.dumps(stop, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"

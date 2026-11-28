@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from agent_core.auth import TokenClaims, UnauthorizedError
+from agent_core.billing import billing_subject
 from agent_core.queue import RunJobProducer
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,16 +56,20 @@ async def get_current_user(request: Request, ctx: CtxDep) -> int:
     """验签并解析本地用户 id(RS256/JWKS 或 HS256 兜底)。
 
     外部 IdP token(带 iss)走联合身份零接触映射;本地 token 直接用 sub。
+    计费身份:外部 token 把 sub(biz 用户 id)放进 billing_subject contextvar,
+    本请求内的 LLM 调用据此查额度/上报;本地 token 无 biz 映射,不参与计费。
     """
     token = _extract_token(request)
     claims: TokenClaims = ctx.jwt_verifier.verify(token)
 
     if claims.iss:
+        billing_subject.set(str(claims.sub))
         return await ctx.federated.resolve_local_user_id(
             issuer=claims.iss,
             subject=claims.sub,
             username_hint=claims.username or None,
         )
+    billing_subject.set(None)
     try:
         return int(claims.sub)
     except ValueError as e:
