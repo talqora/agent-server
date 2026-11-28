@@ -13,11 +13,13 @@
 FROM python:3.12-slim AS builder
 
 # uv 从 PyPI 安装(避免依赖 ghcr.io;版本与本地开发钉一致)。构建期不下载 Python,用镜像自带 3.12。
+# 国内服务器构建:默认 pypi.org 直连极慢,阿里云镜像加速(构建在南京服务器,不走 runner)。
 ARG UV_VERSION=0.12.0
-RUN pip install --no-cache-dir "uv==${UV_VERSION}"
+RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple "uv==${UV_VERSION}"
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0
+    UV_PYTHON_DOWNLOADS=0 \
+    UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple
 
 # 与运行阶段同路径(venv shebang 兼容)
 WORKDIR /app

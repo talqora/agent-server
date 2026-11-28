@@ -17,11 +17,13 @@
 # ========== 阶段一:依赖构建(uv workspace,非可编辑安装 → 运行期与源码路径无关) ==========
 FROM python:3.12-slim AS builder
 
+# 国内服务器构建:默认 pypi.org 直连极慢,阿里云镜像加速(构建在南京服务器,不走 runner)。
 ARG UV_VERSION=0.12.0
-RUN pip install --no-cache-dir "uv==${UV_VERSION}"
+RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple "uv==${UV_VERSION}"
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PYTHON_DOWNLOADS=0
+    UV_PYTHON_DOWNLOADS=0 \
+    UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple
 
 # 与运行阶段同路径(venv shebang 兼容)
 WORKDIR /app
