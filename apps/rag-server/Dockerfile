@@ -28,8 +28,10 @@ COPY apps/rag-server ./apps/rag-server
 # workspace 依赖齐全性:requirements 含 ./apps/game-server 路径引用,需同上下文
 COPY apps/game-server ./apps/game-server
 
-# 锁文件即真相(含 hash 校验);本地包经 PEP 517 构建(hatchling 自动拉取)
-RUN pip install --no-cache-dir -r requirements.lock.txt
+# 锁文件即真相(含 hash 校验);本地包不能进 requirements(pip 对目录路径无法验 hash),
+# 故单独装:--no-deps 依赖已在 requirements 里,按 agent-core → 业务包顺序
+RUN pip install --no-cache-dir -r requirements.lock.txt \
+    && pip install --no-cache-dir --no-deps ./packages/agent-core ./apps/rag-server ./apps/game-server
 
 # ========== 阶段二:运行 ==========
 FROM python:3.12-slim
