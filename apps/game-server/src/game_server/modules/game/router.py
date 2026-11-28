@@ -1,4 +1,4 @@
-"""game 路由:作品会话(多轮交互)/ 生成提交 / SSE 进度流 / 产物试玩。
+"""game 路由:作品会话(多轮交互)/ 生成提交 / SSE 进度流 / 产物试玩 / 分享。
 
 路径设计(前缀 /api/game,见 docs/技术方案/06):
 - POST /api/game/generate                    创建作品会话 + 首轮生成 → 202 {sessionId, runId};
@@ -6,6 +6,9 @@
 - GET  /api/game/sessions                    我的作品列表(会话维度,按更新时间倒序);
 - GET  /api/game/sessions/:id                会话详情:消息历史 + 最新 run 快照;
 - GET  /api/game/sessions/:id/play           最新产物试玩(取 current_run_id 的产物);
+- POST /api/game/sessions/:id/share          生成/复用分享令牌 → {shareUrl}(鉴权);
+- DELETE /api/game/sessions/:id/share        撤销分享,旧链接立即失效(鉴权);
+- GET  /api/game/share/:token/play           公开试玩(无鉴权,凭令牌;IP 限流);
 - GET  /api/game/runs/:id/stream | /runs/:id 生成/修改轮的事件流与快照(与首轮协议一致)。
 """
 
@@ -22,15 +25,16 @@ from agent_core.run_engine import (
     event_to_wire,
     isoformat_ms,
 )
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import update
 from sse_starlette.sse import EventSourceResponse
 
+from game_server.context import CoreContext
 from game_server.db.models import Run
 from game_server.db.session_store import SqlAlchemyGameSessionStore
 from game_server.deps import CtxDep, CurrentUserId, ProducerDep
-from game_server.errors import NotFoundError
+from game_server.errors import NotFoundError, TooManyRequestsError
 from game_server.mechanisms.kinds import RUN_JOB_KIND_GAME, RUN_JOB_KIND_GAME_EDIT
 from game_server.modules.game.schemas import EditMessageRequest, GenerateRequest
 from game_server.modules.game.service import artifact_root, session_play_url
@@ -181,7 +185,7 @@ async def get_session_detail(session_id: int, user_id: CurrentUserId, ctx: CtxDe
 
 @router.get("/game/sessions/{session_id}/play", response_class=HTMLResponse)
 async def play(session_id: int, user_id: CurrentUserId, ctx: CtxDep) -> HTMLResponse:
-    """最新产物试玩:取 current_run_id 的产物(修改轮失败时旧产物仍可玩)。"""
+    """最新产物试玩(本人):取 current_run_id 的产物(修改轮失败时旧产物仍可玩)。"""
     store = _store(ctx)
     gs = await store.get_session(session_id)
     if gs is None or gs.user_id != user_id:
@@ -192,6 +196,95 @@ async def play(session_id: int, user_id: CurrentUserId, ctx: CtxDep) -> HTMLResp
     if not artifact.is_file():
         raise NotFoundError("产物不存在(生成未完成或已清理)")
     return HTMLResponse(content=artifact.read_text(encoding="utf-8"))
+
+
+# ── 分享(公开试玩链接,不带 access_token)─────────────────────────────
+def share_url(token: str) -> str:
+    """分享链接路径(**不含 /api 前缀**——前缀由 include_router 统一加,
+    与 session_play_url 同源;前端拿 GAME_BASE(已含 /api)直接拼接)。"""
+    return f"/game/share/{token}/play"
+
+
+@router.post("/game/sessions/{session_id}/share")
+async def create_share(session_id: int, user_id: CurrentUserId, ctx: CtxDep) -> JSONResponse:
+    """开启/复用分享:生成高熵令牌(幂等),返回公开试玩链接。
+
+    链接不带 access_token,任何人可打开试玩;服务端按 IP 限流(见 play_shared)。
+    """
+    store = _store(ctx)
+    gs = await store.get_session(session_id)
+    if gs is None or gs.user_id != user_id:
+        raise NotFoundError("作品不存在或无权访问")
+    if not gs.current_run_id:
+        raise NotFoundError("产物不存在(生成未完成)")
+    token = await store.get_or_create_share_token(session_id)
+    return JSONResponse(content={"shareUrl": share_url(token)})
+
+
+@router.delete("/game/sessions/{session_id}/share", status_code=204)
+async def revoke_share(session_id: int, user_id: CurrentUserId, ctx: CtxDep) -> Response:
+    """撤销分享:清空令牌,已发出的链接立即失效。"""
+    store = _store(ctx)
+    gs = await store.get_session(session_id)
+    if gs is None or gs.user_id != user_id:
+        raise NotFoundError("作品不存在或无权访问")
+    await store.revoke_share_token(session_id)
+    return Response(status_code=204)
+
+
+def _client_ip(request: Request) -> str:
+    """客户端 IP:优先 X-Forwarded-For 首跳,回退直连地址。
+
+    注:XFF 可伪造——本地开发直连无代理;生产应在可信网关层清洗 XFF 后再做限流。
+    """
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+async def _check_share_rate_limit(ctx: CoreContext, ip: str) -> None:
+    """分享链接的 IP 限流:Redis 固定窗口(60s),超限抛 429。
+
+    用 pipeline 保证 INCR+EXPIRE 原子:首次 INCR 创建 key 后 nx 设置过期,
+    后续请求不重置窗口。
+    """
+    limit = ctx.settings.game_share_rate_limit_per_min
+    key = f"{ctx.settings.service_name}:share:rl:{ip}"
+    pipe = ctx.redis.client.pipeline()
+    pipe.incr(key)
+    pipe.expire(key, 60, nx=True)
+    count, _ = await pipe.execute()
+    if int(count) > limit:
+        raise TooManyRequestsError("访问过于频繁,请稍后再试")
+
+
+@router.get("/game/share/{token}/play", response_class=HTMLResponse)
+async def play_shared(token: str, request: Request, ctx: CtxDep) -> HTMLResponse:
+    """公开试玩:免登录,凭分享令牌取产物。安全措施:
+
+    - 令牌 192 bit 熵(secrets.token_urlsafe),不可枚举;无效令牌与不存在同 404(防探测);
+    - 按客户端 IP 限流(Redis 固定窗口,超限 429);
+    - 仅返回产物 HTML,不暴露会话/作者等任何元信息;
+    - 安全响应头:nosniff / no-referrer / 短缓存。
+    """
+    await _check_share_rate_limit(ctx, _client_ip(request))
+
+    store = _store(ctx)
+    gs = await store.get_session_by_share_token(token)
+    if gs is None or not gs.current_run_id:
+        raise NotFoundError("分享不存在或已失效")
+    artifact = artifact_root(ctx.settings) / gs.current_run_id / _ARTIFACT_FILE
+    if not artifact.is_file():
+        raise NotFoundError("分享不存在或已失效")
+    return HTMLResponse(
+        content=artifact.read_text(encoding="utf-8"),
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Cache-Control": "public, max-age=300",
+        },
+    )
 
 
 # ── run 事件流与快照(首轮/修改轮共用,协议一致)───────────────────────

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Any
 
 from sqlalchemy import select, update
@@ -81,9 +82,7 @@ class SqlAlchemyGameSessionStore:
 
     async def get_session_id_of_run(self, run_id: str) -> int | None:
         async with self._sf() as session:
-            value = await session.scalar(
-                select(Run.game_session_id).where(Run.run_id == run_id)
-            )
+            value = await session.scalar(select(Run.game_session_id).where(Run.run_id == run_id))
             return int(value) if value is not None else None
 
     async def get_active_run_id(self, session_id: int) -> str | None:
@@ -104,3 +103,34 @@ class SqlAlchemyGameSessionStore:
                 .limit(1)
             )
             return value
+
+    # ── 分享令牌(公开试玩链接凭据)────────────────────────────────────
+    async def get_or_create_share_token(self, session_id: int) -> str:
+        """取会话的分享令牌,没有则生成一个落库(幂等:同一会话令牌稳定)。
+
+        令牌用 secrets.token_urlsafe(24)(192 bit 熵),不可枚举;
+        公开链接只暴露 token,不携带任何用户凭据。
+        """
+        async with self._sf() as session:
+            row = await session.scalar(select(GameSession).where(GameSession.id == session_id))
+            if row is None:
+                raise ValueError(f"会话不存在: {session_id}")
+            if row.share_token:
+                return row.share_token
+            token = secrets.token_urlsafe(24)
+            row.share_token = token
+            await session.commit()
+            return token
+
+    async def revoke_share_token(self, session_id: int) -> None:
+        """撤销分享:清空令牌,旧链接立即失效。"""
+        async with self._sf() as session:
+            row = await session.scalar(select(GameSession).where(GameSession.id == session_id))
+            if row is not None:
+                row.share_token = None
+                await session.commit()
+
+    async def get_session_by_share_token(self, token: str) -> GameSession | None:
+        """按分享令牌取会话(公开端点用,不校验归属)。"""
+        async with self._sf() as session:
+            return await session.scalar(select(GameSession).where(GameSession.share_token == token))

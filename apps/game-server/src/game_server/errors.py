@@ -45,6 +45,11 @@ class ConflictError(ApiError):
         super().__init__(409, message, code)
 
 
+class TooManyRequestsError(ApiError):
+    def __init__(self, message: str) -> None:
+        super().__init__(429, message, "RATE_LIMITED")
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, exc: ApiError) -> JSONResponse:

@@ -56,9 +56,12 @@ migrate:
 llm-stub:
 	uv run python tools/llm_stub.py
 
-# 测试(单测/集成;全链路端到端见 e2e)
+# 测试(单测/集成;全链路端到端见 e2e)。
+# 分服务隔离跑:rag/game 的 ORM 模型同名(共用 agent-core Base 的 registry),
+# 同一 pytest 进程同时 import 两侧会冲突,服务边界本就该分开测。
 test:
-	uv run pytest
+	uv run pytest apps/rag-server
+	uv run pytest apps/game-server
 
 # 质量门禁:lint + 格式 + 严格类型
 lint:

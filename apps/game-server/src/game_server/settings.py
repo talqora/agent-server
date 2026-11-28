@@ -58,6 +58,10 @@ class Settings(BaseServiceSettings):
     game_sandbox_headless: bool = True
     game_sandbox_timeout_ms: int = 15000
 
+    # ── 分享(公开试玩链接)──
+    # 匿名访问分享链接的 IP 限流:每分钟最大请求数(Redis 固定窗口,超限 429)
+    game_share_rate_limit_per_min: int = 60
+
     def verify_levels(self) -> list[str]:
         """解析验证层级配置,例如 'l1' → ['l1'],'l1,l2,l3' → ['l1','l2','l3']。"""
         return [

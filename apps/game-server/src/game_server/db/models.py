@@ -78,6 +78,9 @@ class GameSession(Base):
     latest_spec: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # 最新一轮 run(其产物即当前可玩版本);修改轮失败时不动它 → 旧产物保留
     current_run_id: Mapped[str | None] = mapped_column(String(64))
+    # 分享令牌:公开试玩链接的凭据(secrets.token_urlsafe(24),高熵);
+    # None = 未开启分享。链接不带 access_token,匿名可玩,服务端按 IP 限流。
+    share_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
