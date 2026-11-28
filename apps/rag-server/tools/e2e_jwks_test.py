@@ -8,7 +8,7 @@
   5. 联邦用户可正常建会话(归属链路打通);
   6. 反例:aud 不匹配 401、过期 401。
 
-用法:``uv run python tools/e2e_jwks_test.py``(自起自停 :3104 实例与 JWKS 服务)
+用法:``uv run python apps/rag-server/tools/e2e_jwks_test.py``(自起自停 :3104 实例与 JWKS 服务)
 """
 
 from __future__ import annotations

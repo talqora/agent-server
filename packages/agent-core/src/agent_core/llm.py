@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Iterable
+from typing import Any, cast
 
 from openai import AsyncOpenAI
 from openai.types.chat import (
@@ -41,10 +42,15 @@ class LlmClient:
         self.chat_model = chat_model
         self.embed_model = embed_model
 
-    async def chat(self, messages: Iterable[ChatCompletionMessageParam]) -> str:
-        """非流式 chat,返回 assistant 文本。"""
+    async def chat(
+        self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
+    ) -> str:
+        """非流式 chat,返回 assistant 文本。temperature 不传则由模型侧默认(0-2)。"""
+        kwargs: dict[str, Any] = {}
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         resp = await self._client.chat.completions.create(
-            model=self.chat_model, messages=list(messages), stream=False
+            model=self.chat_model, messages=list(messages), stream=False, **kwargs
         )
         return resp.choices[0].message.content or ""
 
@@ -70,12 +76,17 @@ class LlmClient:
         self,
         messages: Iterable[ChatCompletionMessageParam],
         tools: list[ChatCompletionToolParam],
+        *,
+        temperature: float | None = None,
     ) -> ChatCompletionMessage:
         """带工具的非流式 chat:返回原始 assistant 消息(可能带 tool_calls 或 content)。"""
+        kwargs: dict[str, Any] = {}
+        if temperature is not None:
+            kwargs["temperature"] = temperature
         resp = await self._client.chat.completions.create(
-            model=self.chat_model, messages=list(messages), tools=tools, stream=False
+            model=self.chat_model, messages=list(messages), tools=tools, stream=False, **kwargs
         )
-        return resp.choices[0].message
+        return cast(ChatCompletionMessage, resp.choices[0].message)
 
     async def embed(self, input: str | list[str]) -> list[list[float]]:
         """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。"""
