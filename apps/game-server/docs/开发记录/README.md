@@ -17,6 +17,7 @@
 | [03-规格生成重试的变量作用域](debug/03-规格生成重试的变量作用域.md) | 重试分支引用 try 内 `raw`,首次失败即 NameError 掩盖原始错误 |
 | [04-mypy-strict下agent-core未类型化](debug/04-mypy-strict下agent-core未类型化.md) | 单跑服务目录报 33 个 import-untyped,正确跑法要连 agent-core 源码 |
 | [05-LLM输出线格式的嵌套与扁平不一致](debug/05-LLM输出线格式的嵌套与扁平不一致.md) | stub 按产物格式臆测 LLM 输出格式,端到端必挂;契约要三方对齐 + 假件测试钉住 |
+| [11-南京服务器首次部署的五连坑](debug/11-南京服务器首次部署的五连坑.md) | 跨仓库私有包 403 / 契约包版本没 bump / uv 在 Linux 卡死改 pip / AppleDouble 污染 / milvus endpoint 格式 |
 | [06-前端接入联调问题清单](debug/06-前端接入联调问题清单.md) | Playwright 实测抓出 4 个 API 层测不到的问题(JWKS 缺配/worker 被杀/终态时序/环境噪音) |
 | [07-右侧对话输入框被感知为不可用](debug/07-右侧对话输入框被感知为不可用.md) | disabled 态最易被感知为 bug:输入框永远可用,约束放发送时机(toast 引导) |
 | [08-camelCase与snake_case契约不匹配](debug/08-camelCase与snake_case契约不匹配静默丢字段.md) | 前端 sessionId/后端 session_id 静默丢字段;请求侧 camelCase 必须加 pydantic alias |
