@@ -24,6 +24,9 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY packages/agent-core ./packages/agent-core
 COPY apps/rag-server ./apps/rag-server
+# uv workspace 的 members 必须齐全(根 pyproject 声明了 rag-server + game-server),
+# 否则 `uv sync --all-packages` 报 "Distribution not found at .../apps/game-server"。
+COPY apps/game-server ./apps/game-server
 
 # --frozen:锁文件即真相;--no-dev:不带测试/类型检查工具;--no-editable:装成 wheel
 RUN uv sync --frozen --no-dev --all-packages --no-editable

@@ -21,6 +21,10 @@ docker network inspect oc-shared >/dev/null 2>&1 || docker network create oc-sha
   # JWT_SECRET 与 our-chat 共享:空值会让生产退回到 dev-secret 默认,必须硬失败。
   echo "JWT_SECRET=${JWT_SECRET:?JWT_SECRET 未设置}"
   echo "LLM_API_KEY=${LLM_API_KEY:?LLM_API_KEY 未设置}"
+  # game-server 的 LLM key(DeepSeek);与 rag 的 LLM_API_KEY 分开,便于各用各的厂商账号
+  echo "GAME_LLM_API_KEY=${GAME_LLM_API_KEY:?GAME_LLM_API_KEY 未设置}"
+  [ -n "${GAME_LLM_PROVIDER:-}" ] && echo "GAME_LLM_PROVIDER=${GAME_LLM_PROVIDER}"
+  [ -n "${GAME_LLM_CHAT_MODEL:-}" ] && echo "GAME_LLM_CHAT_MODEL=${GAME_LLM_CHAT_MODEL}"
   echo "OAUTH_ISSUER=${OAUTH_ISSUER}"
   echo "MILVUS_COS_ENDPOINT=${MILVUS_COS_ENDPOINT}"
   echo "MILVUS_COS_ACCESS_KEY=${MILVUS_COS_ACCESS_KEY}"

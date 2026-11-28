@@ -106,6 +106,29 @@ apps/game-server/
 | HTTP 端口 | `3102`(路由前缀 `/api/game/*`,P1 加 nginx location) |
 | 队列 kind | `game`(game_server/mechanisms/kinds.py) |
 
+## Docker 部署(与 rag-server 同机)
+
+| 文件 | 作用 |
+|---|---|
+| `apps/game-server/Dockerfile` | 双角色单镜像(默认 CMD 迁移+game-http;worker 覆盖 command) |
+| `docker/docker-compose.prod.yml` | `game-http`(:3102, healthcheck) + `game-worker`;共用 postgres/redis/pulsar(独立 schema=game、topic=game-runs);产物落 `game_storage` 卷 |
+| `docker/ci-deploy.sh` | .env 生成需注入 **`GAME_LLM_API_KEY`**(必填,DeepSeek key;与 rag 的 `LLM_API_KEY` 分开) |
+| `.github/workflows/deploy.yml` | scp 源已含 `apps/game-server` |
+| talqora `docker/nginx/conf.d/default.conf` | 新增 `location = /game`(SPA)+ `location /game/` 反代到 `agent-game-http:3102`(SSE 关缓冲) |
+
+**构建/启动**(服务器):
+```bash
+cd /opt/agent-server/docker
+docker compose -f docker-compose.prod.yml build game-http   # 本地构建,不跨墙
+docker compose -f docker-compose.prod.yml up -d game-http game-worker
+```
+
+**生产环境变量**(compose 锚点 `x-game-app-env`,均可经 .env 覆盖):
+`GAME_LLM_API_KEY`(必填)/ `GAME_LLM_PROVIDER`(默认 deepseek)/ `GAME_LLM_CHAT_MODEL`(默认 deepseek-chat)/
+`GAME_VERIFY_LEVELS`(默认 l1;L2/L3 需镜像内装浏览器,见 Dockerfile 注释)/ `OAUTH_JWKS_URI`(默认经 oc-shared 直连 our-chat-biz)。
+
+**跨仓契约**:nginx 的 upstream 容器名 `agent-game-http` 与 compose 的 `container_name` 必须一致;前端生产 `VITE_GAME_API_BASE={origin}/game/api`。
+
 ## 本地开发
 
 ```bash

@@ -49,6 +49,30 @@ x-rag-app-env: &rag-app-env
   DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-10485760}
   DOCUMENT_STORAGE_DIR: /app/storage/documents
 
+# ── game-server(互动 H5 小游戏)通用环境：game-http / game-worker 共享 ──
+# 与 rag 共用 postgres/redis/pulsar,但 PG 落在独立 schema=game、topic=game-runs,互不串台。
+x-game-app-env: &game-app-env
+  ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agent}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agent_server}
+  REDIS_URL: redis://redis:6379
+  PULSAR_URL: pulsar://pulsar:6650
+  PULSAR_TOPIC: game-runs
+  PULSAR_SUBSCRIPTION: game-worker
+  # LLM:DeepSeek(OpenAI 兼容,LLM_PROVIDER 预设解析 base_url);KEY 由 .env 注入。
+  # 换厂商只改 GAME_LLM_PROVIDER/CHAT_MODEL(如 dashscope + qwen-plus),见 agent-core/llm_providers.py
+  LLM_PROVIDER: ${GAME_LLM_PROVIDER:-deepseek}
+  LLM_CHAT_MODEL: ${GAME_LLM_CHAT_MODEL:-deepseek-chat}
+  LLM_API_KEY: ${GAME_LLM_API_KEY:?GAME_LLM_API_KEY 未设置（应由 CI 写入 .env）}
+  JWT_EXPIRE_SECONDS: ${JWT_EXPIRE_SECONDS:-7200}
+  # JWKS 验签:同 rag,经 oc-shared 直连 our-chat 业务层容器(跨仓契约,改名需同步)
+  OAUTH_JWKS_URI: ${OAUTH_JWKS_URI:-http://our-chat-biz:3007/.well-known/jwks.json}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  # 生产默认只开 L1(静态);L2/L3 需要浏览器二进制,见 game-server/Dockerfile 注释
+  GAME_VERIFY_LEVELS: ${GAME_VERIFY_LEVELS:-l1}
+  GAME_MAX_FIX_ROUNDS: ${GAME_MAX_FIX_ROUNDS:-3}
+  GAME_ARTIFACT_DIR: /app/storage/artifacts
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -211,6 +235,57 @@ services:
         condition: service_healthy
     networks: [agent-server]
 
+  # ── game-server:game-http(HTTP/SSE) + game-worker(Pulsar 消费者),同镜像不同入口 ──
+  # 只依赖 postgres/redis/pulsar(无 Milvus);产物落 game_storage 卷(HTTP 读、worker 写)。
+  game-http:
+    build:
+      context: ..
+      dockerfile: apps/game-server/Dockerfile
+    image: agent-server-game:local
+    container_name: agent-game-http
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      <<: *game-app-env
+      PORT: '3102'
+    ports:
+      - '${GAME_HTTP_PORT:-3102}:3102'
+    volumes:
+      - game_storage:/app/storage
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:3102/api/health || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      pulsar:
+        condition: service_healthy
+    # agent-server: 自身中间件；oc-shared: 被 our-chat nginx 反代 + 访问其 JWKS
+    networks: [agent-server, oc-shared]
+
+  game-worker:
+    image: agent-server-game:local
+    container_name: agent-game-worker
+    restart: unless-stopped
+    command: ['game-worker']
+    env_file:
+      - .env
+    environment:
+      <<: *game-app-env
+    volumes:
+      - game_storage:/app/storage
+    depends_on:
+      # 等 game-http 健康（game schema 迁移已 apply）再起
+      game-http:
+        condition: service_healthy
+    networks: [agent-server]
+
 volumes:
   postgres_data:
     name: agent-server-postgres-data
@@ -224,6 +299,9 @@ volumes:
     name: agent-server-milvus-data
   rag_storage:
     name: agent-server-rag-storage
+  # 游戏产物目录(单文件 HTML):game-http 读 / game-worker 写,必须同卷
+  game_storage:
+    name: agent-server-game-storage
 
 networks:
   agent-server:
