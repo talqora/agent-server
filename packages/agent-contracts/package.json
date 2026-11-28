@@ -1,6 +1,6 @@
 {
   "name": "@talqora/agent-contracts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "agent-server 客户端契约 TS 类型(由 proto/ourchat/agent 生成的产物;权威是 proto)",
   "license": "UNLICENSED",
   "type": "module",
