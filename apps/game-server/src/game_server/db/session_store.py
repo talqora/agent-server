@@ -81,5 +81,26 @@ class SqlAlchemyGameSessionStore:
 
     async def get_session_id_of_run(self, run_id: str) -> int | None:
         async with self._sf() as session:
-            value = await session.scalar(select(Run.game_session_id).where(Run.run_id == run_id))
+            value = await session.scalar(
+                select(Run.game_session_id).where(Run.run_id == run_id)
+            )
             return int(value) if value is not None else None
+
+    async def get_active_run_id(self, session_id: int) -> str | None:
+        """该会话进行中的 run(queued/running),按创建时间取最新。
+
+        current_run_id 只在 run 成功后写入(产物锚点):首轮生成中它还是空,
+        多轮修改中它指向上一轮旧产物——所以"正在生成"必须从 runs 表按状态
+        动态查(前端凭它在刷新/切会话后续播事件流,恢复生成中状态)。
+        """
+        async with self._sf() as session:
+            value = await session.scalar(
+                select(Run.run_id)
+                .where(
+                    Run.game_session_id == session_id,
+                    Run.status.in_(("queued", "running")),
+                )
+                .order_by(Run.created_at.desc())
+                .limit(1)
+            )
+            return value

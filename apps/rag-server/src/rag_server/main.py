@@ -12,6 +12,7 @@ from typing import Any
 
 import uvicorn
 from agent_core.logging import setup_logging
+from agent_core.metrics import install_metrics
 from agent_core.queue import RunJobProducer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="rag-server", version=__version__, lifespan=lifespan)
     _install_cors(app, settings.env, settings.cors_origin_list())
     install_error_handlers(app)
+    install_metrics(app)
 
     # 路由:与 Node 版路径逐一对应(全局前缀 /api)
     api_prefix = "/api"

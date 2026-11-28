@@ -127,7 +127,8 @@ def run() -> int:
         tas = page.locator("textarea:visible")
         print("   可见输入框数量:", tas.count(), "(应为 1)")
         assert tas.count() == 1, "页面应只有一个输入框(右侧对话面板)"
-        composer.fill("做一个关于春节习俗的答题闯关小游戏")
+        prompt_text = "做一个关于春节习俗的答题闯关小游戏"
+        composer.fill(prompt_text)
         time.sleep(1)
         try:
             print("   textarea value:", repr(composer.input_value()))
@@ -147,11 +148,51 @@ def run() -> int:
         composer.press("Enter")
         time.sleep(3)
         shot(page, "09b-after-enter")
-        # 元素消失时不再断言 value,直接看页面整体状态
+
+        # ── 修复验证 1:发送后对话区立即显示用户消息(不等生成完成)──
         body = page.inner_text("body")
-        print("   Enter 后页面片段:", " | ".join(body.splitlines()[:8]))
-        print("   已提交,等待生成…")
-        shot(page, "09-submitted")
+        prompt_hit = prompt_text in body
+        print(f"   ① 对话区立即显示用户消息: {prompt_hit}")
+        assert prompt_hit, "发送后对话区应立即显示刚发送的用户消息(历史 bug:等到完成才出现)"
+
+        # ── 修复验证 2:生成期间 busy 保持(thinking 气泡 + 输入入口禁用)──
+        # 本地 7b 生成数十秒,thinking 应持续可见;若 LLM 意外秒回则软跳过
+        thinking_hit = "Generating…" in body or "生成中" in body
+        print(f"   ② 生成中 thinking 气泡可见: {thinking_hit}")
+        send_btn = page.get_by_role("button", name="Send").first
+        print("   ② 生成中 Send 按钮禁用:", send_btn.is_disabled())
+        assert send_btn.is_disabled(), "生成期间发送按钮应禁用(历史 bug:busy 秒复位可连发)"
+        new_btn = page.get_by_role("button", name="New Game").first
+        print("   ② 生成中 New Game 按钮禁用:", new_btn.is_disabled())
+        assert new_btn.is_disabled(), "生成期间新建会话按钮应禁用"
+
+        # ── 修复验证 3:生成中切会话(点当前会话项)→ 续播事件流不丢状态 ──
+        print("   ③ 生成中点击会话项(重挂续播)")
+        # 列表项标题由服务端硬编码中文"新游戏"(不受界面语言影响);按钮才是 i18n "New Game"
+        items = page.get_by_text("新游戏")
+        print(f"   '新游戏' 会话列表项数量: {items.count()}")
+        if items.count() >= 1:
+            items.first.click()
+            time.sleep(2)
+            resumed_after_switch = (
+                "Generating…" in page.inner_text("body") or "Generation started" in page.inner_text("body")
+            )
+            print(f"   ③ 切会话后 thinking/时间线恢复: {resumed_after_switch}")
+            shot(page, "09c-after-reselect")
+        else:
+            print("   ③ 未找到会话列表项,跳过(结构变化?)")
+
+        # ── 修复验证 4:生成中刷新页面 → 历史消息保留 + 续播/完成态恢复 ──
+        print("   ④ 生成中刷新页面(状态恢复)")
+        page.reload(wait_until="networkidle")
+        time.sleep(4)
+        body = page.inner_text("body")
+        assert prompt_text in body, "刷新后对话区应保留刚发送的用户消息(服务端已落库)"
+        resumed_after_reload = (
+            "Generating…" in body or "Generation started" in body
+        )
+        print(f"   ④ 刷新后用户消息保留: True / 续播状态: {resumed_after_reload}")
+        shot(page, "09d-after-reload-midrun")
 
         # ── 等生成完成:完成态 UI 自动切到 iframe 试玩。
         # 真实 LLM 生成较慢(本地 7b 数十秒),超时放宽到 3 分钟。

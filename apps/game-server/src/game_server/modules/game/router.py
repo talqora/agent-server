@@ -143,8 +143,12 @@ async def get_session_detail(session_id: int, user_id: CurrentUserId, ctx: CtxDe
     messages = await store.list_messages(gs.id)
 
     latest_run: dict[str, Any] | None = None
-    if gs.current_run_id:
-        run = await ctx.run_engine.get_run(gs.current_run_id)
+    # 优先取进行中的 run(queued/running):前端凭它刷新/切会话后继续订阅事件流,
+    # 恢复"生成中"状态;没有进行中的才回落到产物锚点 current_run_id(已完成)。
+    active_run_id = await store.get_active_run_id(gs.id)
+    run_id_for_snapshot = active_run_id or gs.current_run_id
+    if run_id_for_snapshot:
+        run = await ctx.run_engine.get_run(run_id_for_snapshot)
         if run is not None:
             latest_run = {
                 "runId": run.run_id,
