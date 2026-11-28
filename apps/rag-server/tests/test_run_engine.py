@@ -29,6 +29,7 @@ class FakeRepo:
         task: str,
         ref_id: str | None,
         task_session_id: int | None,
+        conversation_id: int | None,
     ) -> RunRecord:
         record = RunRecord(
             run_id=run_id,
@@ -38,6 +39,7 @@ class FakeRepo:
             status="queued",
             ref_id=ref_id,
             task_session_id=task_session_id,
+            conversation_id=conversation_id,
             progress_msg=None,
             created_at=datetime.now(UTC),
             started_at=None,

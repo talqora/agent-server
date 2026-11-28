@@ -21,10 +21,15 @@ betterproto2.check_compiler_version(_COMPILER_VERSION)
 
 class NullValue(betterproto2.Enum):
     """
-    `NullValue` is a singleton enumeration to represent the null value for the
-    `Value` type union.
+    Represents a JSON `null`.
 
-    The JSON representation for `NullValue` is JSON `null`.
+    `NullValue` is a sentinel, using an enum with only one value to represent
+    the null value for the `Value` type union.
+
+    A field of type `NullValue` with any value other than `0` is considered
+    invalid. Most ProtoJSON serializers will emit a Value with a `null_value` set
+    as a JSON `null` regardless of the integer value, and so will round trip to
+    a `0` value.
     """
 
     NULL_VALUE = 0
@@ -36,14 +41,10 @@ class NullValue(betterproto2.Enum):
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
 class ListValue(betterproto2.Message):
     """
-    `ListValue` is a wrapper around a repeated field of values.
-
-    The JSON representation for `ListValue` is JSON array.
+    Represents a JSON array.
     """
 
-    values: "list[Value]" = betterproto2.field(
-        1, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    values: "list[Value]" = betterproto2.field(1, betterproto2.TYPE_MESSAGE, repeated=True)
     """
     Repeated field of dynamically typed values.
     """
@@ -71,22 +72,25 @@ default_message_pool.register_message("google.protobuf", "ListValue", ListValue)
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
 class Struct(betterproto2.Message):
     """
-    `Struct` represents a structured data value, consisting of fields
-    which map to dynamically typed values. In some languages, `Struct`
-    might be supported by a native representation. For example, in
-    scripting languages like JS a struct is represented as an
-    object. The details of that representation are described together
-    with the proto support for the language.
+    Represents a JSON object.
 
-    The JSON representation for `Struct` is JSON object.
+    An unordered key-value map, intending to perfectly capture the semantics of a
+    JSON object. This enables parsing any arbitrary JSON payload as a message
+    field in ProtoJSON format.
+
+    This follows RFC 8259 guidelines for interoperable JSON: notably this type
+    cannot represent large Int64 values or `NaN`/`Infinity` numbers,
+    since the JSON format generally does not support those values in its number
+    type.
+
+    If you do not intend to parse arbitrary JSON into your message, a custom
+    typed message should be preferred instead of using this type.
     """
 
     fields: "dict[str, Value]" = betterproto2.field(
         1,
         betterproto2.TYPE_MAP,
-        map_meta=betterproto2.map_meta(
-            betterproto2.TYPE_STRING, betterproto2.TYPE_MESSAGE
-        ),
+        map_meta=betterproto2.map_meta(betterproto2.TYPE_STRING, betterproto2.TYPE_MESSAGE),
     )
     """
     Unordered map of dynamically typed values.
@@ -129,12 +133,12 @@ default_message_pool.register_message("google.protobuf", "Struct", Struct)
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
 class Value(betterproto2.Message):
     """
+    Represents a JSON value.
+
     `Value` represents a dynamically typed value which can be either
     null, a number, a string, a boolean, a recursive struct value, or a
     list of values. A producer of value is expected to set one of these
-    variants. Absence of any variant indicates an error.
-
-    The JSON representation for `Value` is JSON value.
+    variants. Absence of any variant is an invalid state.
 
     Oneofs:
         - kind: The kind of value.
@@ -144,42 +148,45 @@ class Value(betterproto2.Message):
         1, betterproto2.TYPE_ENUM, optional=True, group="kind"
     )
     """
-    Represents a null value.
+    Represents a JSON `null`.
     """
 
     number_value: "float | None" = betterproto2.field(
         2, betterproto2.TYPE_DOUBLE, optional=True, group="kind"
     )
     """
-    Represents a double value.
+    Represents a JSON number. Must not be `NaN`, `Infinity` or
+    `-Infinity`, since those are not supported in JSON. This also cannot
+    represent large Int64 values, since JSON format generally does not
+    support them in its number type.
     """
 
     string_value: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)] | None" = betterproto2.field(
         3, betterproto2.TYPE_STRING, optional=True, group="kind"
     )
     """
-    Represents a string value.
+    Represents a JSON string.
     """
 
     bool_value: "bool | None" = betterproto2.field(
         4, betterproto2.TYPE_BOOL, optional=True, group="kind"
     )
     """
-    Represents a boolean value.
+    Represents a JSON boolean (`true` or `false` literal in JSON).
     """
 
     struct_value: "Struct | None" = betterproto2.field(
         5, betterproto2.TYPE_MESSAGE, optional=True, group="kind"
     )
     """
-    Represents a structured value.
+    Represents a JSON object.
     """
 
     list_value: "ListValue | None" = betterproto2.field(
         6, betterproto2.TYPE_MESSAGE, optional=True, group="kind"
     )
     """
-    Represents a repeated `Value`.
+    Represents a JSON array.
     """
 
     @model_validator(mode="after")

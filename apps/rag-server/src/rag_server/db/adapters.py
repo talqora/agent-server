@@ -25,6 +25,7 @@ def _run_record(row: Run) -> RunRecord:
         status=row.status,
         ref_id=row.ref_id,
         task_session_id=row.task_session_id,
+        conversation_id=row.conversation_id,
         progress_msg=row.progress_msg,
         created_at=row.created_at,
         started_at=row.started_at,
@@ -95,6 +96,7 @@ class SqlAlchemyRunRepository:
         task: str,
         ref_id: str | None,
         task_session_id: int | None,
+        conversation_id: int | None,
     ) -> RunRecord:
         async with self._sf() as session:
             run = Run(
@@ -104,6 +106,7 @@ class SqlAlchemyRunRepository:
                 task=task,
                 ref_id=ref_id,
                 task_session_id=task_session_id,
+                conversation_id=conversation_id,
                 status="queued",
             )
             session.add(run)

@@ -55,6 +55,15 @@ flowchart TD
 
 架构与决策文档在 **`docs/架构设计/`**:多服务评估 → 队列/实时评审 → 多服务架构与独立扩缩容 → 契约生成与 FastAPI 整合。
 
+## 统一智能体入口(Phase 1)
+
+`POST /api/chat`(`UnifiedChatReq{query, sessionId, topK?}`)把「知识对话」与「agent 任务」
+收敛为一个入口:意图路由(分级漏斗 L1 规则 → L2 LLM 分类兜底)→ 简单任务走 fast path
+(复用 `ChatService` 流式直答,无 Pulsar)/ 复杂任务走 agent path(`create_run` + 入队 +
+SSE 桥接 run 事件流)。路由决策落库 `route_decisions` 供准确率评测;旧接口
+`/api/conversations/*`、`/api/agent/tasks` 保持兼容。详见
+`apps/rag-server/docs/技术方案/统一智能体Phase1-意图路由收敛.md`。
+
 ## 本地启动
 
 ```bash

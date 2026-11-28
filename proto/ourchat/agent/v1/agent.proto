@@ -88,6 +88,9 @@ message AgentConversation {
   string created_at = 3;
   string updated_at = 4;
   repeated AgentMessage messages = 5;
+  // 统一入口 agent path 的 run(按 conversation_id 归组;仅"取会话详情"时填充,
+  // 列表接口不带)。前端用其中的未终态 run 做刷新后续播;终态答案已回写 messages。
+  repeated AgentRunDetail runs = 6;
 }
 
 // 新建会话请求(POST /api/conversations)。
@@ -110,6 +113,18 @@ message ChatTokenEvent {
 message ChatDoneEvent {
   int32 message_id = 1;
   repeated Citation citations = 2;
+}
+
+// 统一智能体入口请求(POST /api/chat;Phase 1 意图路由收敛)。
+message UnifiedChatReq {
+  string query = 1;          // 非空
+  int32 session_id = 2;      // 统一会话 id(Conversation.id),必须归属当前用户
+  optional int32 top_k = 3;  // fast path 检索条数 1-20,缺省 6
+}
+
+// 统一入口 agent path 首帧事件:告知前端 runId(也可经 /runs/:runId/stream 订阅)。
+message ChatRunCreatedEvent {
+  string run_id = 1;
 }
 
 // ============ 运行与事件 ============

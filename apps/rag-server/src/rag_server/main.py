@@ -26,6 +26,7 @@ from rag_server.modules.documents.router import router as documents_router
 from rag_server.modules.health.router import router as health_router
 from rag_server.modules.runs.router import router as runs_router
 from rag_server.modules.task_sessions.router import router as task_sessions_router
+from rag_server.modules.unified.router import router as unified_router
 from rag_server.settings import get_settings
 
 logger = logging.getLogger("rag_server.main")
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     app.include_router(conversations_router, prefix=api_prefix)
     app.include_router(task_sessions_router, prefix=api_prefix)
     app.include_router(agent_router, prefix=api_prefix)
+    app.include_router(unified_router, prefix=api_prefix)
     return app
 
 

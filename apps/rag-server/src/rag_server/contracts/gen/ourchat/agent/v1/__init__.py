@@ -15,6 +15,7 @@ __all__ = (
     "AgentUser",
     "AuthResp",
     "ChatDoneEvent",
+    "ChatRunCreatedEvent",
     "ChatTokenEvent",
     "Citation",
     "CreateConversationReq",
@@ -27,6 +28,7 @@ __all__ = (
     "RunIdResp",
     "RunSnapshotResp",
     "SendMessageReq",
+    "UnifiedChatReq",
     "UploadDocResp",
 )
 
@@ -48,8 +50,8 @@ class AgentConversation(betterproto2.Message):
     会话(含可选消息历史)。
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     title: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -64,14 +66,16 @@ class AgentConversation(betterproto2.Message):
         4, betterproto2.TYPE_STRING
     )
 
-    messages: "list[AgentMessage]" = betterproto2.field(
-        5, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    messages: "list[AgentMessage]" = betterproto2.field(5, betterproto2.TYPE_MESSAGE, repeated=True)
+
+    runs: "list[AgentRunDetail]" = betterproto2.field(6, betterproto2.TYPE_MESSAGE, repeated=True)
+    """
+    统一入口 agent path 的 run(按 conversation_id 归组;仅"取会话详情"时填充,
+    列表接口不带)。前端用其中的未终态 run 做刷新后续播;终态答案已回写 messages。
+    """
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "AgentConversation", AgentConversation
-)
+default_message_pool.register_message("ourchat.agent.v1", "AgentConversation", AgentConversation)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -82,8 +86,8 @@ class AgentDocument(betterproto2.Message):
     用户上传的文档。status: queued(已上传) → processing(摄取中) → ready | failed
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     filename: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -122,9 +126,7 @@ class AgentDocument(betterproto2.Message):
     )
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "AgentDocument", AgentDocument
-)
+default_message_pool.register_message("ourchat.agent.v1", "AgentDocument", AgentDocument)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -133,12 +135,12 @@ class AgentMessage(betterproto2.Message):
     对话消息。role: user | assistant | system
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
-    conversation_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
-        2, betterproto2.TYPE_INT32
+    conversation_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
+        betterproto2.field(2, betterproto2.TYPE_INT32)
     )
 
     role: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -149,9 +151,7 @@ class AgentMessage(betterproto2.Message):
         4, betterproto2.TYPE_STRING
     )
 
-    citations: "list[Citation]" = betterproto2.field(
-        5, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    citations: "list[Citation]" = betterproto2.field(5, betterproto2.TYPE_MESSAGE, repeated=True)
 
     created_at: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
         6, betterproto2.TYPE_STRING
@@ -188,9 +188,7 @@ class AgentRun(betterproto2.Message):
         5, betterproto2.TYPE_STRING
     )
 
-    events: "list[RunEvent]" = betterproto2.field(
-        6, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    events: "list[RunEvent]" = betterproto2.field(6, betterproto2.TYPE_MESSAGE, repeated=True)
 
     task: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)] | None" = betterproto2.field(
         7, betterproto2.TYPE_STRING, optional=True
@@ -231,18 +229,14 @@ class AgentRunDetail(betterproto2.Message):
         5, betterproto2.TYPE_STRING
     )
 
-    events: "list[RunEventRow]" = betterproto2.field(
-        6, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    events: "list[RunEventRow]" = betterproto2.field(6, betterproto2.TYPE_MESSAGE, repeated=True)
 
     task: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)] | None" = betterproto2.field(
         7, betterproto2.TYPE_STRING, optional=True
     )
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "AgentRunDetail", AgentRunDetail
-)
+default_message_pool.register_message("ourchat.agent.v1", "AgentRunDetail", AgentRunDetail)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -256,9 +250,7 @@ class AgentTaskResp(betterproto2.Message):
     )
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "AgentTaskResp", AgentTaskResp
-)
+default_message_pool.register_message("ourchat.agent.v1", "AgentTaskResp", AgentTaskResp)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -270,8 +262,8 @@ class AgentTaskSession(betterproto2.Message):
     runs 仅在"取会话详情"时填充,列表接口不带(避免拉全量 transcript)。
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     title: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -286,14 +278,10 @@ class AgentTaskSession(betterproto2.Message):
         4, betterproto2.TYPE_STRING
     )
 
-    runs: "list[AgentRun]" = betterproto2.field(
-        5, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    runs: "list[AgentRun]" = betterproto2.field(5, betterproto2.TYPE_MESSAGE, repeated=True)
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "AgentTaskSession", AgentTaskSession
-)
+default_message_pool.register_message("ourchat.agent.v1", "AgentTaskSession", AgentTaskSession)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -302,8 +290,8 @@ class AgentTaskSessionDetail(betterproto2.Message):
     任务会话详情形状:会话字段 + **带落库行事件的** runs(GET /api/agent/sessions/:id 用本形状)。
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     title: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -318,9 +306,7 @@ class AgentTaskSessionDetail(betterproto2.Message):
         4, betterproto2.TYPE_STRING
     )
 
-    runs: "list[AgentRunDetail]" = betterproto2.field(
-        5, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    runs: "list[AgentRunDetail]" = betterproto2.field(5, betterproto2.TYPE_MESSAGE, repeated=True)
 
 
 default_message_pool.register_message(
@@ -343,8 +329,8 @@ class AgentUser(betterproto2.Message):
     token 铸造/续期不在本契约里(走 our-chat BFF /oauth/agent-token)。
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     username: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -373,9 +359,7 @@ class AuthResp(betterproto2.Message):
         1, betterproto2.TYPE_STRING
     )
 
-    user: "AgentUser | None" = betterproto2.field(
-        2, betterproto2.TYPE_MESSAGE, optional=True
-    )
+    user: "AgentUser | None" = betterproto2.field(2, betterproto2.TYPE_MESSAGE, optional=True)
 
 
 default_message_pool.register_message("ourchat.agent.v1", "AuthResp", AuthResp)
@@ -391,13 +375,25 @@ class ChatDoneEvent(betterproto2.Message):
         betterproto2.field(1, betterproto2.TYPE_INT32)
     )
 
-    citations: "list[Citation]" = betterproto2.field(
-        2, betterproto2.TYPE_MESSAGE, repeated=True
+    citations: "list[Citation]" = betterproto2.field(2, betterproto2.TYPE_MESSAGE, repeated=True)
+
+
+default_message_pool.register_message("ourchat.agent.v1", "ChatDoneEvent", ChatDoneEvent)
+
+
+@dataclass(eq=False, repr=False, config={"extra": "forbid"})
+class ChatRunCreatedEvent(betterproto2.Message):
+    """
+    统一入口 agent path 首帧事件:告知前端 runId(也可经 /runs/:runId/stream 订阅)。
+    """
+
+    run_id: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
+        1, betterproto2.TYPE_STRING
     )
 
 
 default_message_pool.register_message(
-    "ourchat.agent.v1", "ChatDoneEvent", ChatDoneEvent
+    "ourchat.agent.v1", "ChatRunCreatedEvent", ChatRunCreatedEvent
 )
 
 
@@ -412,9 +408,7 @@ class ChatTokenEvent(betterproto2.Message):
     )
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "ChatTokenEvent", ChatTokenEvent
-)
+default_message_pool.register_message("ourchat.agent.v1", "ChatTokenEvent", ChatTokenEvent)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -425,8 +419,8 @@ class Citation(betterproto2.Message):
     RAG 引用:该回答引用了哪些 chunk。
     """
 
-    chunk_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    chunk_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     document_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
@@ -483,9 +477,7 @@ class CreateTaskReq(betterproto2.Message):
     """
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "CreateTaskReq", CreateTaskReq
-)
+default_message_pool.register_message("ourchat.agent.v1", "CreateTaskReq", CreateTaskReq)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -590,8 +582,8 @@ class RunEventRow(betterproto2.Message):
     该归一形状不是服务端字段(见下方 RunEvent)。
     """
 
-    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
-        betterproto2.field(1, betterproto2.TYPE_INT32)
+    id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = betterproto2.field(
+        1, betterproto2.TYPE_INT32
     )
 
     run_id: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
@@ -638,18 +630,12 @@ class RunSnapshotResp(betterproto2.Message):
     运行快照(GET /api/runs/:runId):状态 + 全量事件(落库行形状)。
     """
 
-    run: "AgentRun | None" = betterproto2.field(
-        1, betterproto2.TYPE_MESSAGE, optional=True
-    )
+    run: "AgentRun | None" = betterproto2.field(1, betterproto2.TYPE_MESSAGE, optional=True)
 
-    events: "list[RunEventRow]" = betterproto2.field(
-        2, betterproto2.TYPE_MESSAGE, repeated=True
-    )
+    events: "list[RunEventRow]" = betterproto2.field(2, betterproto2.TYPE_MESSAGE, repeated=True)
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "RunSnapshotResp", RunSnapshotResp
-)
+default_message_pool.register_message("ourchat.agent.v1", "RunSnapshotResp", RunSnapshotResp)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -673,9 +659,38 @@ class SendMessageReq(betterproto2.Message):
     """
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "SendMessageReq", SendMessageReq
-)
+default_message_pool.register_message("ourchat.agent.v1", "SendMessageReq", SendMessageReq)
+
+
+@dataclass(eq=False, repr=False, config={"extra": "forbid"})
+class UnifiedChatReq(betterproto2.Message):
+    """
+    统一智能体入口请求(POST /api/chat;Phase 1 意图路由收敛)。
+    """
+
+    query: "typing.Annotated[str, pydantic.AfterValidator(betterproto2.validators.validate_string)]" = betterproto2.field(
+        1, betterproto2.TYPE_STRING
+    )
+    """
+    非空
+    """
+
+    session_id: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)]" = (
+        betterproto2.field(2, betterproto2.TYPE_INT32)
+    )
+    """
+    统一会话 id(Conversation.id),必须归属当前用户
+    """
+
+    top_k: "typing.Annotated[int, pydantic.Field(ge=-2**31, le=2**31 - 1)] | None" = (
+        betterproto2.field(3, betterproto2.TYPE_INT32, optional=True)
+    )
+    """
+    fast path 检索条数 1-20,缺省 6
+    """
+
+
+default_message_pool.register_message("ourchat.agent.v1", "UnifiedChatReq", UnifiedChatReq)
 
 
 @dataclass(eq=False, repr=False, config={"extra": "forbid"})
@@ -693,9 +708,7 @@ class UploadDocResp(betterproto2.Message):
     )
 
 
-default_message_pool.register_message(
-    "ourchat.agent.v1", "UploadDocResp", UploadDocResp
-)
+default_message_pool.register_message("ourchat.agent.v1", "UploadDocResp", UploadDocResp)
 
 
 from ....google import protobuf as ___google__protobuf__
