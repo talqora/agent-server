@@ -43,6 +43,13 @@ class BillingClient:
     """与 biz 计费内部端点的 HTTP 客户端。"""
 
     def __init__(self, base_url: str, token: str, timeout_s: float = 5.0) -> None:
+        if not token:
+            # 空令牌会让 biz 的 /api/internal/billing/* 全部 401,check/report 走 fail-open,
+            # 表现为「AI 正常用、计费面板恒为 0」——必须启动时就显式告警。
+            logger.warning(
+                "BILLING_INTERNAL_TOKEN 为空:计费上报会被 biz 拒绝(401),用量不会入库;"
+                "请核对部署 .env 与 biz 的 BILLING_INTERNAL_TOKEN"
+            )
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             timeout=timeout_s,

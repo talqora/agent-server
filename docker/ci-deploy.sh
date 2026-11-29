@@ -39,6 +39,10 @@ docker network inspect oc-shared >/dev/null 2>&1 || docker network create oc-sha
   # embedding 端点/密钥分离(chat 用 DeepSeek、向量用通义千问 DashScope 时必填)
   [ -n "${LLM_EMBED_BASE_URL:-}" ] && echo "LLM_EMBED_BASE_URL=${LLM_EMBED_BASE_URL}"
   [ -n "${LLM_EMBED_API_KEY:-}" ]  && echo "LLM_EMBED_API_KEY=${LLM_EMBED_API_KEY}"
+  # token 计费:与 talqora biz 共享的内部令牌。空值会让 agent-server 调 biz 的
+  # /api/internal/billing/* 全量 401 → fail-open 放行、用量永远不落库(计费恒为 0),
+  # 故必须硬失败。BIZ_BILLING_BASE_URL 默认走 compose(http://our-chat-biz:3007)。
+  echo "BILLING_INTERNAL_TOKEN=${BILLING_INTERNAL_TOKEN:?BILLING_INTERNAL_TOKEN 未设置(需与 talqora biz 一致)}"
 } > .env
 chmod 600 .env
 

@@ -242,7 +242,9 @@ services:
       # 等 rag-http 健康（迁移已 apply）再起，避免 worker 打到未迁移的库
       rag-http:
         condition: service_healthy
-    networks: [agent-server]
+    # oc-shared: worker 内的 LLM 调用要上报 token 用量到 our-chat-biz(计费)，
+    # 只接 agent-server 网络时解析不到 our-chat-biz → 上报静默失败、计费恒为 0。
+    networks: [agent-server, oc-shared]
 
   # ── game-server:game-http(HTTP/SSE) + game-worker(Pulsar 消费者),同镜像不同入口 ──
   # 只依赖 postgres/redis/pulsar(无 Milvus);产物落 game_storage 卷(HTTP 读、worker 写)。
@@ -294,7 +296,8 @@ services:
       # 等 game-http 健康（game schema 迁移已 apply）再起
       game-http:
         condition: service_healthy
-    networks: [agent-server]
+    # oc-shared: 游戏生成在 worker 内调 LLM，需上报 token 用量到 our-chat-biz(计费)
+    networks: [agent-server, oc-shared]
 
 volumes:
   postgres_data:
