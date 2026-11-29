@@ -11,8 +11,7 @@ name: deploy
 #   ② 由本工作流在部署时注入、在服务器生成 .env，服务器零手工维护。
 # 想用 dev 触发，把 branches 改成 [dev]；workflow_dispatch 支持手动触发。
 on:
-  push:
-    branches: [master]
+  # 只手动触发(workflow_dispatch):push 不自动部署(同 talqora 仓库,避免镜像拉取波动拖垮 CI)。
   workflow_dispatch:
 
 permissions:

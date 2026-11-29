@@ -14,12 +14,7 @@ name: publish-contracts
 #            talqora,须配一枚对 talqora 有 write:packages 的 PAT 作仓库 Secret「PACKAGES_TOKEN」。
 # 下面的 token 优先用 PACKAGES_TOKEN,缺省回退 GITHUB_TOKEN——两种方案都能直接工作。
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'proto/**'
-      - 'buf.gen.yaml'
-      - 'packages/agent-contracts/**'
+  # 只手动触发:bump 版本后人工到 Actions 页跑一次(与 deploy.yml 保持手动部署一致)。
   workflow_dispatch:
 
 permissions:
