@@ -250,10 +250,11 @@ def main() -> int:
         # ══ 阶段 9:额度拦截(超限后 AI 拒绝且不再计费)══
         print("== 阶段 9:额度拦截 ==")
         # 变更类请求 cookie 会话需双提交 CSRF 头(浏览器端由拦截器自动带)
+        # 限额列 NUMERIC(18,6):最小有效正数是 0.000001(小于它会被四舍五入成 0 = 不限)
         admin_csrf = admin.cookies.get("csrfToken", "")
         r = admin.put(
             f"/api/admin/users/{uid}/quota",
-            json={"dailyCostLimit": 0.0000000001},
+            json={"dailyCostLimit": 0.000001},
             headers={"X-CSRF-Token": admin_csrf},
         )
         ok("限额收紧为极小值", r.status_code == 200, r.text[:120])
