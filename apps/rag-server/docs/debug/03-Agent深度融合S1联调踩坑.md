@@ -81,3 +81,21 @@
 - **修复**:agent-server 的 `AgentEventReq` 对全部可选字段给
   `default_factory=list` / `default=None`,未知字段 `extra="ignore"`;
   落库用 `model_dump(by_alias=True, exclude_none=True)` 保留 camelCase 线格式。
+
+## 8. 开助手后 @ 候选面板没有 bot——chatView 的群信息不随成员变化刷新
+
+- **现象**:S2 联调时群主开助手后,群资料面板成员网格已出现 bot,但聊天页输入
+  `@` 弹出的候选面板里没有「群助手」,e2e 点选超时。
+- **根因**:候选数据源是 chatView 自己的 `groupInfo` state,只在会话切换时拉一次;
+  全局 `useGlobalMessageListener` 收到 `groupMembersChanged` 只重拉会话列表
+  (refreshConversations),不刷新聊天页的群信息;而群资料面板是独立组件自己 reload。
+- **修复**:chatView 自己监听 `groupMembersChanged`(按 payload.groupId 过滤当前群),
+  刷新 groupInfo + botUserId 缓存——开/停助手、拉人进群后 @ 候选与消息徽标即时生效。
+
+## 9. bot 群内展示名落到 `agent_bot_<gid>` 用户名——nickname 写错了表
+
+- **现象**:S2 修复 8 后 e2e 点选回填的是 `@agent_bot_100` 而不是「@群助手」。
+- **根因**:前端成员渲染口径是 `group_members.nickname || username`;建 bot 时只在
+  `users.nickname` 写了「群助手」,`group_members` 行没写 nickname。
+- **修复**:`EnableGroupAgent` 入群 INSERT 显式带 `nickname='群助手'`
+  (ON CONFLICT DO UPDATE 同步),users upsert 的 DO UPDATE 也重置 nickname——两处一致。
