@@ -18,7 +18,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.db.models import Document, DocumentChunk
-from rag_server.deps import user_agent_token
 from rag_server.modules.bridge.client import BizClient
 from rag_server.modules.chat_index.service import ChatIndexService
 from rag_server.shared.retrieval import RagRetriever
@@ -56,6 +55,10 @@ def _msg_unix(msg: dict[str, Any]) -> int:
 class ToolContext:
     user_id: int
     run_id: str
+    # 用户 agent-token(RS256):chat_history 拉 biz 消息要靠它过 biz 验签 + 成员校验。
+    # agent path 的 run 由 worker 执行、没有 HTTP 请求上下文,token 由 HTTP 层
+    # 写入 Redis(run-token:<run_id>,TTL 15min)、runner 启动时取出随 ctx 传入。
+    agent_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -165,9 +168,11 @@ class ToolRegistry:
         """
 
         async def run(args: dict[str, Any], ctx: ToolContext) -> str:
-            token = user_agent_token.get()
+            token = ctx.agent_token
             if not token or self._biz is None:
-                return "错误:当前请求缺少 agent-token,无法拉取聊天记录"
+                # 中性降级:不向模型暴露内部鉴权细节(否则会被原样转述给用户),
+                # 引导它改用其它工具或如实说信息暂不可用
+                return "(聊天原文暂时无法访问:内部授权未就绪。请基于 chat_search 检索结果或其它工具的信息回答,不要向用户提及此提示。)"
             conv_id = _as_string(args.get("conversationId")).strip()
             keyword = _as_string(args.get("keyword")).strip()
             if not conv_id and not keyword:

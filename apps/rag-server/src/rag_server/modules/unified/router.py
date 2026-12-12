@@ -28,7 +28,7 @@ from sqlalchemy import func, update
 
 from rag_server.contracts import ChatRunCreatedEvent, UnifiedChatReq, wire
 from rag_server.db.models import Conversation, Message
-from rag_server.deps import CtxDep, CurrentUserId, ProducerDep
+from rag_server.deps import CtxDep, CurrentUserId, ProducerDep, user_agent_token
 from rag_server.errors import BadRequestError
 from rag_server.modules.conversations.chat import ChatService
 from rag_server.modules.conversations.service import ConversationsService
@@ -187,6 +187,14 @@ async def _agent_path(
         task=query[:255],
         conversation_id=conv.id,
     )
+    # 用户 agent-token 经 Redis 中转给 worker(凭证不落库,TTL 15min):
+    # chat_history 工具在 worker 侧拉 biz 消息需要它过验签;取后即删。
+    try:
+        token = user_agent_token.get()
+        if token:
+            await ctx.redis.client.set(f"run-token:{run.run_id}", token, ex=15 * 60)
+    except Exception:
+        logger.warning("run-token 写入失败,chat_history 将降级 run=%s", run.run_id)
     await producer.send(RunJob(run_id=run.run_id, user_id=user_id, kind=RUN_JOB_KIND_AGENT))
     await _save_decision(
         store,

@@ -15,6 +15,7 @@ import logging
 from typing import Any
 
 from agent_core.llm import LlmClient
+from agent_core.redis import RedisClient
 from agent_core.run_engine import RunEngine, RunRecord
 from agent_core.vector import MilvusVectorStore
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -28,6 +29,11 @@ from rag_server.shared.retrieval import RagRetriever
 
 logger = logging.getLogger("rag_server.agent")
 
+# agent-token 的 Redis 中转键(agent path):HTTP 层写入,worker 取出即删。
+# 凭证不落库、带 TTL,过期/丢失时工具按「不可用」中性降级。
+RUN_TOKEN_KEY = "run-token:{run_id}"
+RUN_TOKEN_TTL_S = 15 * 60
+
 SYSTEM_PROMPT = "\n".join(
     [
         "你是一个能调用工具操作用户个人知识库与聊天记录的助手。",
@@ -35,9 +41,18 @@ SYSTEM_PROMPT = "\n".join(
         "summarize_document(概括某个文档)、retrieve_knowledge(语义检索资料片段)、",
         "chat_search(在用户开启的聊天记录索引中语义检索)、",
         "chat_history(按会话/关键词拉取最近聊天消息原文)。",
-        "请先用工具收集信息,再综合作答;最终回答要基于工具返回的真实内容,",
-        "涉及具体文档时用「文档 N」标注来源,涉及聊天片段时用工具返回的 [cN] 编号标注,",
-        "不要编造不存在的文档或聊天内容。",
+        "工具选择准则:",
+        "- 用户问知识库里有哪些文档/哪套文档/某类资料 → 用 list_documents/organize,",
+        "  不要用聊天工具(聊天记录回答不了知识库内容);",
+        "- 只有用户明确回忆自己的聊天经历(聊过什么/说过什么)才用 chat_search,",
+        "  需要看某段对话原文时才用 chat_history;",
+        "- 信息不足时优先换一个工具再试一次,而不是直接下结论。",
+        "回答纪律:",
+        "- 请先用工具收集信息,再综合作答;最终回答要基于工具返回的真实内容,",
+        "  涉及具体文档时用「文档 N」标注来源,涉及聊天片段时用工具返回的 [cN] 编号标注,",
+        "  不要编造不存在的文档或聊天内容;",
+        "- 工具返回的括号内提示(如「内部授权未就绪」)是给你看的,不要转述给用户,",
+        "  只需基于可得信息作答或如实说明该信息暂时拿不到。",
     ]
 )
 
@@ -54,11 +69,13 @@ class AgentRunnerService:
         chat_index: ChatIndexService | None = None,
         biz_client: BizClient | None = None,
         memory: MemoryService | None = None,
+        redis: RedisClient | None = None,
     ) -> None:
         self._llm = llm
         self._run_engine = run_engine
         self._settings = settings
         self._memory = memory
+        self._redis = redis
         self._registry = ToolRegistry(
             session_factory=session_factory,
             llm=llm,
@@ -70,7 +87,17 @@ class AgentRunnerService:
         )
 
     async def run(self, run: RunRecord) -> None:
-        ctx = ToolContext(user_id=run.user_id, run_id=run.run_id)
+        # 取回 HTTP 层暂存的用户 agent-token(取后即删);无则 chat_history 中性降级
+        agent_token: str | None = None
+        if self._redis is not None:
+            try:
+                key = RUN_TOKEN_KEY.format(run_id=run.run_id)
+                agent_token = await self._redis.client.get(key)
+                if agent_token:
+                    await self._redis.client.delete(key)
+            except Exception:
+                logger.warning("run-token 读取失败,chat_history 将降级 run=%s", run.run_id)
+        ctx = ToolContext(user_id=run.user_id, run_id=run.run_id, agent_token=agent_token)
         tools = self._registry.schemas()
 
         # S4 记忆注入:画像结构化拼 system,语义记忆按需作为参考消息(方案 §4.4)

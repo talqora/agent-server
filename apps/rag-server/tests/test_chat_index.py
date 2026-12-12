@@ -380,5 +380,27 @@ async def test_chat_search_renders_citations() -> None:
 async def test_chat_history_no_token_hint() -> None:
     reg = make_registry(FakeStore(), FakeBiz(), FakeSessionFactory())
     tool = reg.get("chat_history")
+    # 无 token:中性降级(不暴露内部鉴权细节,引导模型改用其它信息源)
     out = await tool.run({"conversationId": "single_1_2"}, ToolContext(user_id=7, run_id="r"))
-    assert "agent-token" in out
+    assert "暂时无法访问" in out
+    assert "不要向用户提及" in out
+
+
+@pytest.mark.asyncio
+async def test_chat_history_uses_ctx_token() -> None:
+    """token 经 ToolContext 传入(agent path:HTTP 层写 Redis,worker 取出)。"""
+    calls: list[dict[str, Any]] = []
+
+    class TokenBiz(FakeBiz):
+        async def pull_messages_user(self, conversation_id, limit, before_seq, agent_token):
+            calls.append({"token": agent_token, "conv": conversation_id})
+            return {"success": True, "data": [{"id": 1, "content": "hi", "type": "text"}]}
+
+    reg = make_registry(FakeStore(), TokenBiz(), FakeSessionFactory())
+    tool = reg.get("chat_history")
+    out = await tool.run(
+        {"conversationId": "single_1_2"},
+        ToolContext(user_id=7, run_id="r", agent_token="tok-123"),
+    )
+    assert calls and calls[0]["token"] == "tok-123"
+    assert "hi" in out

@@ -49,6 +49,7 @@ class RunProcessor:
             chat_index=ctx.chat_index,
             biz_client=ctx.biz_client,
             memory=ctx.memories,
+            redis=ctx.redis,
         )
         # 群化身编排(需求 2):仅当 biz 通道已装配且开关打开;否则事件只标记不编排
         self._group_agent: GroupAgentOrchestrator | None = None
