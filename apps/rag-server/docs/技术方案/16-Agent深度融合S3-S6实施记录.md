@@ -84,7 +84,18 @@ settings)最初用 `session.add + commit`,前端 StrictMode/重复保存的并�
 
 ## 4. 遗留与后续(S7 打磨)
 
-- 多副本限流/限额仍是进程内(群应答限流、主动日限额),生产需换 Redis 计数;
-- 群名/成员昵称未进群应答 prompt(拉取端点只有消息原文),需要时扩展契约;
-- 移动端 @ 补全未实现(桌面端可用);
-- T1 提示注入对抗用例与全链路回归、T2 文档质检在 S7 统一收口。
+S7 打磨期已收口的事项:
+
+- **批量索引增量游标**:`user_agent_settings.chat_index_cursor`(JSONB,{conv: last_seq}),重开开关只索引游标之后的消息(避免全量重拉重复 embed);关闭开关清空索引时同步清零游标。
+- **群名/成员昵称进群应答 prompt**:biz 新增内部端点 `GET /api/internal/agent/group-info`(bot 模式),应答编排拉取群名与成员昵称,发言人以昵称替代匿名编号;拉取失败降级不带,不阻塞应答。注意昵称是群成员可控字符串,按原文同等级别防注入(截断 + 「仅用于区分发言人」声明)。
+- **V-K1 提醒带结构化跳转**:remind 消息 `extra.agentRemind={conversationId,seq}`,前端助手单聊渲染「查看原文」按钮跳回群消息。
+- **V-K2 代答标注用昵称**:`(由 @昵称 的助手代答)`(拉群资料解析昵称,失败降级数字 id)。
+- **事件原文丢失修复**:bridge 的 `AgentEventReq` 补 `content/msgType` 字段(biz 早已携带,模型未定义被 `extra=ignore` 丢弃,导致增量索引实为空、决策退化成保守 remind)。
+- **草稿发送一致性**:先 wsClient 发出消息成功再标记 sent(避免「草稿已 sent 但消息未发」);agentView 挂载建立 ws 连接。
+- **验收缺口补单测**:V-E1 纠正闭环(record_feedback→correction→retrieve 注入)、V-K4 群应答 LLM 异常静默、V-S2 日限额超限降级 ignore(仍留痕)。
+- e2e 21(提示注入对抗)/ 22(草稿发送丢弃)/ 23(综合验收:V-G2/V-P2/V-P3/V-K1/V-E1)全部通过。
+
+仍未做(明确不做或留生产):
+
+- 多副本限流/限额仍是进程内(群应答限流、主动日限额),生产多副本需换 Redis 计数(方案 S6 护栏阶段已注明);
+- 移动端 @ 补全未实现(移动端不开发,桌面端可用);
