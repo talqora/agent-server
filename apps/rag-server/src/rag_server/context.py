@@ -25,6 +25,7 @@ from rag_server.modules.chat_index.service import ChatIndexService
 from rag_server.modules.chat_index.store import ChatIndexStore
 from rag_server.modules.memory.service import MemoryService
 from rag_server.modules.memory.store import MemoryStore
+from rag_server.modules.proactive.service import ProactiveService
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -53,6 +54,8 @@ class CoreContext:
     chat_index: ChatIndexService
     # 记忆体系(S4:画像 + 长期记忆提取/检索,worker 与 HTTP 共用)
     memories: MemoryService
+    # 主动引擎(S6:感知事件决策 + 提醒/起草/受控代答)
+    proactive: ProactiveService
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -141,6 +144,19 @@ async def build_core(settings: Settings) -> CoreContext:
         llm=llm,
         settings=settings,
         store=memory_store,
+        federated=federated,
+        federated_issuer=settings.oauth_issuer,
+    )
+
+    # 主动引擎装配(S6):决策与行动依赖 biz 通道、记忆与联合身份。
+    proactive = ProactiveService(
+        session_factory=session_factory,
+        llm=llm,
+        settings=settings,
+        biz=biz_client,
+        memories=memories,
+        federated=federated,
+        federated_issuer=settings.oauth_issuer,
     )
 
     logger.info(
@@ -167,6 +183,7 @@ async def build_core(settings: Settings) -> CoreContext:
         biz_client=biz_client,
         chat_index=chat_index,
         memories=memories,
+        proactive=proactive,
     )
 
 

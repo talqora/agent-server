@@ -45,11 +45,16 @@ class MemoryService:
         llm: Any,
         settings: Settings,
         store: MemoryStore,
+        federated: Any = None,
+        federated_issuer: str = "",
     ) -> None:
         self._sf = session_factory
         self._llm = llm
         self._settings = settings
         self._store = store
+        # S5 群纠正:biz 群主 id → 本地联合身份 id
+        self._federated = federated
+        self._federated_issuer = federated_issuer
 
     # ── 离线提取(worker 调用,面板 run 收敛后) ──
 
@@ -120,6 +125,67 @@ class MemoryService:
         except Exception:
             logger.exception("记忆向量写入失败(行已落库,检索暂缺) id=%s", memory_id)
         return memory_id
+
+    # ── 反馈与纠正(S5 自进化,方案 §4.5) ──
+
+    async def record_feedback(
+        self,
+        user_id: int,
+        *,
+        task: str,
+        answer: str,
+        rating: str | None = None,
+        edited: str | None = None,
+    ) -> int:
+        """面板反馈:踩/编辑 → 纠正案例(kind=correction),供下次相似场景检索注入。"""
+        count = 0
+        if rating == "down" and answer.strip():
+            await self.add_memory(
+                user_id,
+                "correction",
+                f"场景「{task[:120]}」中,助手回复「{answer[:150]}」被用户点了踩",
+                0.9,
+                {"kind": "feedback"},
+            )
+            count += 1
+        if edited and edited.strip() and answer.strip() and edited.strip() != answer.strip():
+            await self.add_memory(
+                user_id,
+                "correction",
+                f"场景「{task[:120]}」中,助手回复「{answer[:120]}」被用户改为「{edited[:120]}」,"
+                "应学习修改后的表达方式",
+                0.9,
+                {"kind": "edited"},
+            )
+            count += 1
+        return count
+
+    async def record_group_correction(
+        self, owner_biz_id: int, *, question: str, bot_reply: str, correction: str
+    ) -> None:
+        """群纠正:群里用户纠正 bot 回复 → 存群主的纠正案例(跨群不串)。
+
+        owner_biz_id 是 biz 侧群主 id,经联合身份映射到本地 id;映射失败
+        (从未见过该用户)直接跳过——纠正案例是锦上添花,不阻塞应答。
+        """
+        if self._federated is None or not self._federated_issuer:
+            return
+        try:
+            local_id = await self._federated.resolve_local_user_id(
+                issuer=self._federated_issuer, subject=str(owner_biz_id)
+            )
+        except Exception:
+            logger.warning("群纠正:群主 %s 映射失败,跳过", owner_biz_id)
+            return
+        if local_id is None:
+            return
+        await self.add_memory(
+            local_id,
+            "correction",
+            f"群聊场景「{question[:120]}」助手回复「{bot_reply[:120]}」被纠正为「{correction[:120]}」",
+            0.85,
+            {"kind": "group_correction"},
+        )
 
     # ── 管理 CRUD(面板) ──
 

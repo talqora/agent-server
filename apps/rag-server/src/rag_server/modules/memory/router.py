@@ -69,6 +69,27 @@ async def get_profile(user_id: CurrentUserId, ctx: CtxDep) -> dict[str, object]:
     return {"success": True, "data": {"facts": profile.facts, "preferences": profile.preferences}}
 
 
+class FeedbackReq(BaseModel):
+    """面板反馈(S5 自进化):rating=down 或 edited 非空都会沉淀纠正案例。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    task: str = Field(min_length=1, max_length=2000)
+    answer: str = Field(default="", max_length=4000)
+    rating: str | None = None  # up / down
+    edited: str | None = None
+
+
+@router.post("/memories/feedback")
+async def record_feedback(
+    user_id: CurrentUserId, ctx: CtxDep, body: FeedbackReq
+) -> dict[str, object]:
+    count = await ctx.memories.record_feedback(
+        user_id, task=body.task, answer=body.answer, rating=body.rating, edited=body.edited
+    )
+    return {"success": True, "data": {"learned": count}}
+
+
 class UpdateProfileReq(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

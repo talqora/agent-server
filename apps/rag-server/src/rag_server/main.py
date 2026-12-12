@@ -29,6 +29,7 @@ from rag_server.modules.conversations.router import router as conversations_rout
 from rag_server.modules.documents.router import router as documents_router
 from rag_server.modules.health.router import router as health_router
 from rag_server.modules.memory.router import router as memory_router
+from rag_server.modules.proactive.router import router as proactive_router
 from rag_server.modules.runs.router import router as runs_router
 from rag_server.modules.task_sessions.router import router as task_sessions_router
 from rag_server.modules.unified.router import router as unified_router
@@ -93,6 +94,8 @@ def create_app() -> FastAPI:
     app.include_router(chat_index_router, prefix=api_prefix)
     # 记忆管理 + 画像(S4 需求 3a,用户态 JWT)
     app.include_router(memory_router, prefix=api_prefix)
+    # 主动中心 + 主动设置(S6 需求 3c,用户态 JWT)
+    app.include_router(proactive_router, prefix=api_prefix)
     return app
 
 

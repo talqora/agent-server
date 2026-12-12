@@ -58,6 +58,7 @@ class RunProcessor:
                 llm=ctx.llm,
                 biz=ctx.biz_client,
                 settings=ctx.settings,
+                memory=ctx.memories,
             )
 
     async def process(self, job: RunJob) -> None:
@@ -162,6 +163,9 @@ class RunProcessor:
             elif payload.get("type") == "message_created":
                 # S3 聊天索引:对开启索引的用户增量 upsert 事件携带的原文
                 await self._ctx.chat_index.handle_message_created(payload)
+            elif payload.get("type") == "user_mentioned":
+                # S6 主动引擎:感知 → 决策 → 提醒/起草/受控代答
+                await self._ctx.proactive.handle_user_mentioned(payload)
             await self._mark_event_processed(event_id)
         except Exception:
             self._logger.exception("inbound_event 处理失败 id=%s", event_id)

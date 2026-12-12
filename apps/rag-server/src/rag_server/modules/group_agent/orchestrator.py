@@ -24,6 +24,15 @@ from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.group_agent")
 
+# S5 群纠正识别:判断 @ 消息是否在纠正助手上一轮回复(输出 JSON)。
+CORRECTION_PROMPT = """判断下面群聊片段里,最后一条 @ 助手 的消息是否在纠正助手上一轮的回复。
+只输出 JSON(不要任何多余文本):{"is_correction": true|false}
+判定标准:消息表达「不对/错了/不是这样」并给出替代说法、或明确指出上一轮回复的错处 → true;
+普通新问题、追问、闲聊 → false。
+
+群聊片段:
+{context}"""
+
 
 class BizBridge(Protocol):
     """编排层依赖的 biz 出站能力(由 CoreContext.biz_client 鸭子满足)。
@@ -78,11 +87,13 @@ class GroupAgentOrchestrator:
         llm: Any,
         biz: BizBridge,
         settings: Settings,
+        memory: Any = None,
     ) -> None:
         self._sf = session_factory
         self._llm = llm
         self._biz = biz
         self._settings = settings
+        self._memory = memory
         self._limiter = GroupRateLimiter(settings.group_agent_rate_limit_per_min)
 
     async def handle_group_mention(self, payload: dict[str, Any]) -> None:
@@ -131,6 +142,9 @@ class GroupAgentOrchestrator:
             logger.warning("拉取群消息为空,跳过应答 conv=%s", conv_id)
             return
 
+        # 1.5 S5 群纠正识别:若 @ 消息在纠正上一轮 bot 回复,沉淀纠正案例到群主记忆
+        await self._maybe_record_correction(bot, conv_id, msgs, asker_id)
+
         # 2. 拼 prompt(防注入:群消息包在原文标签内)并生成
         messages = build_messages(
             msgs,
@@ -159,3 +173,55 @@ class GroupAgentOrchestrator:
             logger.info("群助手已回复 conv=%s bot=%s len=%d", conv_id, bot_id, len(reply))
         except Exception:
             logger.exception("群助手回复发送失败 conv=%s bot=%s", conv_id, bot_id)
+
+    async def _maybe_record_correction(
+        self, bot: AgentBot, conv_id: str, msgs: list[dict[str, Any]], asker_id: Any
+    ) -> None:
+        """S5 群纠正:LLM 判断 @ 消息是否纠正上一轮回复,是则存群主纠正案例。
+
+        best-effort:判断失败/无上一轮 bot 回复/记忆服务未装配都直接跳过。
+        """
+        if self._memory is None:
+            return
+        # 上一轮 bot 回复 = 最新一条 bot 消息(排除本轮 @ 消息之后才发送的情况)
+        last_bot = next(
+            (
+                m
+                for m in reversed(msgs)
+                if m.get("sender_id") == bot.bot_user_id and (m.get("type") in (None, "text"))
+            ),
+            None,
+        )
+        if last_bot is None:
+            return
+        context_lines = [
+            f"成员{m.get('sender_id')}: {m.get('content')}"
+            for m in msgs[-8:]
+            if (m.get("type") in (None, "text")) and str(m.get("content") or "").strip()
+        ]
+        if not context_lines:
+            return
+        try:
+            raw = await self._llm.chat(
+                [
+                    {
+                        "role": "user",
+                        "content": CORRECTION_PROMPT.format(context="\n".join(context_lines)),
+                    }
+                ],
+                temperature=0.0,
+            )
+            import json
+
+            parsed = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+            if not parsed.get("is_correction"):
+                return
+            await self._memory.record_group_correction(
+                bot.owner_user_id,
+                question=str(msgs[-1].get("content") or "")[:200],
+                bot_reply=str(last_bot.get("content") or "")[:200],
+                correction=str(msgs[-1].get("content") or "")[:200],
+            )
+            logger.info("群纠正案例已沉淀 conv=%s", conv_id)
+        except Exception:
+            logger.warning("群纠正识别失败,跳过 conv=%s", conv_id, exc_info=True)

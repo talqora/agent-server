@@ -355,6 +355,48 @@ class Memory(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ProactiveDecision(Base):
+    """主动感知决策留痕(S6,方案 §5.2):每个事件一次决策,审计与日限额依据。
+
+    event_id 唯一:事件重放(worker 幂等闸之外的双保险)不会重复决策;
+    action_result 记录行动细节(如提醒的 clientMsgId、草稿 id)。
+    """
+
+    __tablename__ = "proactive_decisions"
+    __table_args__ = (
+        UniqueConstraint("event_id", name="uq_proactive_decisions_event"),
+        Index("ix_proactive_decisions_user_created", "user_id", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[int] = mapped_column(Integer)
+    user_id: Mapped[int] = mapped_column(Integer)
+    decision: Mapped[str] = mapped_column(String(16))  # ignore/record/remind/draft/auto_reply
+    action_result: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DraftedReply(Base):
+    """起草回复(S6,D4 三级授权):草稿由用户点击才发送,绝不由 agent 直发。"""
+
+    __tablename__ = "drafted_replies"
+    __table_args__ = (
+        Index("ix_drafted_replies_user_status", "user_id", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer)
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    context_msg_id: Mapped[int | None] = mapped_column(Integer)  # 触发感知的 biz 消息 id
+    content: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="draft", server_default=text("'draft'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class UserAgentSettings(Base):
     """三个化身的开关中枢(方案 §5.2)。
 
