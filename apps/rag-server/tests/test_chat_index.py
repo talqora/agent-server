@@ -112,10 +112,10 @@ class FakeBiz:
         self.synced.append({"user_id": user_id, "chat_index": chat_index_enabled})
         return {"success": True}
 
-    async def pull_conversations_user(self, agent_token: str) -> dict[str, Any]:
+    async def pull_conversations_for(self, act_as: int) -> dict[str, Any]:
         return self.convs
 
-    async def pull_messages_user(self, conversation_id, limit, before_seq, agent_token):
+    async def pull_messages_for(self, conversation_id, limit, before_seq, act_as):
         return self.msg_pages.get(conversation_id, {"data": [], "hasMore": False, "beforeSeq": 0})
 
 
@@ -168,7 +168,7 @@ async def test_enable_syncs_biz_and_kicks_history_index() -> None:
         "beforeSeq": 0,
     }
 
-    await svc.enable(7, "token-x", biz_subject=700)
+    await svc.enable(7, biz_subject=700)
     await _drain_tasks()
 
     assert sf.get(7) is not None and sf.get(7).chat_index_enabled is True
@@ -214,7 +214,7 @@ async def test_reopen_only_indexes_messages_after_cursor() -> None:
 
     # 首次开启:索引 seq 1/2,游标记录到 2
     biz.msg_pages[conv] = page(msg(12, 2, "旧消息"), msg(11, 1, "更旧消息"))
-    await svc.enable(7, "token-x", biz_subject=700)
+    await svc.enable(7, biz_subject=700)
     await _drain_tasks()
     assert [it["server_msg_id"] for _, items in store.upserted for it in items] == [12, 11]
     assert sf.get(7).chat_index_cursor == {"single_1_2": 2}
@@ -222,7 +222,7 @@ async def test_reopen_only_indexes_messages_after_cursor() -> None:
     # 新增 seq 3 后重开:只索引 seq 3(seq 1/2 在游标之下,不再 embed)
     biz.msg_pages[conv] = page(msg(13, 3, "新消息"), msg(12, 2, "旧消息"), msg(11, 1, "更旧消息"))
     store.upserted.clear()
-    await svc.enable(7, "token-x", biz_subject=700)
+    await svc.enable(7, biz_subject=700)
     await _drain_tasks()
     assert [it["server_msg_id"] for _, items in store.upserted for it in items] == [13]
     assert sf.get(7).chat_index_cursor == {"single_1_2": 3}
@@ -377,30 +377,30 @@ async def test_chat_search_renders_citations() -> None:
 
 
 @pytest.mark.asyncio
-async def test_chat_history_no_token_hint() -> None:
+async def test_chat_history_no_act_as_hint() -> None:
     reg = make_registry(FakeStore(), FakeBiz(), FakeSessionFactory())
     tool = reg.get("chat_history")
-    # 无 token:中性降级(不暴露内部鉴权细节,引导模型改用其它信息源)
+    # 无 actAs(非联合用户/映射缺失):中性降级(不暴露内部鉴权细节)
     out = await tool.run({"conversationId": "single_1_2"}, ToolContext(user_id=7, run_id="r"))
     assert "暂时无法访问" in out
     assert "不要向用户提及" in out
 
 
 @pytest.mark.asyncio
-async def test_chat_history_uses_ctx_token() -> None:
-    """token 经 ToolContext 传入(agent path:HTTP 层写 Redis,worker 取出)。"""
+async def test_chat_history_uses_act_as() -> None:
+    """actAs 经 ToolContext 传入(worker 侧 find_subject_by_id 反查,服务委托 OBO)。"""
     calls: list[dict[str, Any]] = []
 
-    class TokenBiz(FakeBiz):
-        async def pull_messages_user(self, conversation_id, limit, before_seq, agent_token):
-            calls.append({"token": agent_token, "conv": conversation_id})
+    class ActBiz(FakeBiz):
+        async def pull_messages_for(self, conversation_id, limit, before_seq, act_as):
+            calls.append({"act_as": act_as, "conv": conversation_id})
             return {"success": True, "data": [{"id": 1, "content": "hi", "type": "text"}]}
 
-    reg = make_registry(FakeStore(), TokenBiz(), FakeSessionFactory())
+    reg = make_registry(FakeStore(), ActBiz(), FakeSessionFactory())
     tool = reg.get("chat_history")
     out = await tool.run(
         {"conversationId": "single_1_2"},
-        ToolContext(user_id=7, run_id="r", agent_token="tok-123"),
+        ToolContext(user_id=7, run_id="r", act_as=700),
     )
-    assert calls and calls[0]["token"] == "tok-123"
+    assert calls and calls[0]["act_as"] == 700
     assert "hi" in out

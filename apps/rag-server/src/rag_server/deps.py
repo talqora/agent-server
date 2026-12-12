@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from contextvars import ContextVar
 from typing import Annotated
 
 from agent_core.auth import TokenClaims, UnauthorizedError
@@ -13,11 +12,6 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rag_server.context import CoreContext
-
-# 当前请求的用户 agent-token 原文(S3 聊天参考工具转发生效):
-# 本请求上下文中,agent 工具(biz 内部拉取需要)与聊天索引开启端点
-# (批量历史建索引)都经此 contextvar 取 token,biz 侧验签拿 sub。
-user_agent_token: ContextVar[str | None] = ContextVar("user_agent_token", default=None)
 
 
 def get_ctx(request: Request) -> CoreContext:
@@ -70,15 +64,12 @@ async def get_current_user(request: Request, ctx: CtxDep) -> int:
 
     if claims.iss:
         billing_subject.set(str(claims.sub))
-        # 外部 IdP token(RS256 agent-token):存原文,供工具/索引转发生效
-        user_agent_token.set(token)
         return await ctx.federated.resolve_local_user_id(
             issuer=claims.iss,
             subject=claims.sub,
             username_hint=claims.username or None,
         )
     billing_subject.set(None)
-    user_agent_token.set(None)
     try:
         return int(claims.sub)
     except ValueError as e:

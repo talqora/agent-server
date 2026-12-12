@@ -62,12 +62,13 @@ class BizClient:
         )
         return self._unwrap(resp)
 
-    async def pull_messages_user(
-        self, conversation_id: str, limit: int, before_seq: int, agent_token: str
+    async def pull_messages_for(
+        self, conversation_id: str, limit: int, before_seq: int, act_as: int
     ) -> dict[str, Any]:
-        """用户模式拉会话消息(转发用户 RS256 agent-token,biz 验签 + 成员校验)。
+        """服务委托(OBO)拉会话消息:以服务身份 + actAs 声明代理用户。
 
-        与 bot 模式的差异:biz 从 agent-token 的 sub 取用户身份,不传 botUserId。
+        设计见《17-Agent服务间授权与凭证边界设计》:不转发用户凭证;biz 校验
+        服务令牌(X-Agent-Token)→ actAs 是存活真人 → 会话成员(数据层授权)。
         """
         resp = await self._client.get(
             "/api/internal/agent/messages",
@@ -75,20 +76,20 @@ class BizClient:
                 "conversationId": conversation_id,
                 "limit": limit,
                 "beforeSeq": before_seq,
+                "actAs": act_as,
             },
-            headers={"Authorization": f"Bearer {agent_token}"},
         )
         return self._unwrap(resp)
 
-    async def pull_conversations_user(self, agent_token: str) -> dict[str, Any]:
-        """用户模式拉会话列表(S3 聊天索引批量建索引用;D7 转发 agent-token)。
+    async def pull_conversations_for(self, act_as: int) -> dict[str, Any]:
+        """服务委托(OBO)拉会话列表(批量聊天索引建索引用)。
 
         返回 {"success": true, "data": [{conversationId, convType, title, lastActivity,
         peerId?, peerName?}]},按活跃倒序。
         """
         resp = await self._client.get(
             "/api/internal/agent/conversations",
-            headers={"Authorization": f"Bearer {agent_token}"},
+            params={"actAs": act_as},
         )
         return self._unwrap(resp)
 

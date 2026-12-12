@@ -15,7 +15,6 @@ import logging
 from typing import Any
 
 from agent_core.llm import LlmClient
-from agent_core.redis import RedisClient
 from agent_core.run_engine import RunEngine, RunRecord
 from agent_core.vector import MilvusVectorStore
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -28,11 +27,6 @@ from rag_server.settings import Settings
 from rag_server.shared.retrieval import RagRetriever
 
 logger = logging.getLogger("rag_server.agent")
-
-# agent-token 的 Redis 中转键(agent path):HTTP 层写入,worker 取出即删。
-# 凭证不落库、带 TTL,过期/丢失时工具按「不可用」中性降级。
-RUN_TOKEN_KEY = "run-token:{run_id}"
-RUN_TOKEN_TTL_S = 15 * 60
 
 SYSTEM_PROMPT = "\n".join(
     [
@@ -69,13 +63,15 @@ class AgentRunnerService:
         chat_index: ChatIndexService | None = None,
         biz_client: BizClient | None = None,
         memory: MemoryService | None = None,
-        redis: RedisClient | None = None,
+        subject_resolver: Any | None = None,
     ) -> None:
         self._llm = llm
         self._run_engine = run_engine
         self._settings = settings
         self._memory = memory
-        self._redis = redis
+        # 本地 user id → biz subject 的解析器(user_store.find_subject_by_id,
+        # 与 billing 同款):服务委托(OBO)模式下 actAs 声明的来源。
+        self._subject_resolver = subject_resolver
         self._registry = ToolRegistry(
             session_factory=session_factory,
             llm=llm,
@@ -87,17 +83,18 @@ class AgentRunnerService:
         )
 
     async def run(self, run: RunRecord) -> None:
-        # 取回 HTTP 层暂存的用户 agent-token(取后即删);无则 chat_history 中性降级
-        agent_token: str | None = None
-        if self._redis is not None:
+        # 服务委托(OBO):run 由 HTTP 层验签用户 token 后创建,即「用户已授权」
+        # 的持久化证据;这里把本地 id 反查成 biz subject,作为对 biz 的 actAs
+        # 声明(不持有、不转发用户凭证)。取不到时 chat_history 中性降级。
+        act_as: int | None = None
+        if self._subject_resolver is not None:
             try:
-                key = RUN_TOKEN_KEY.format(run_id=run.run_id)
-                agent_token = await self._redis.client.get(key)
-                if agent_token:
-                    await self._redis.client.delete(key)
-            except Exception:
-                logger.warning("run-token 读取失败,chat_history 将降级 run=%s", run.run_id)
-        ctx = ToolContext(user_id=run.user_id, run_id=run.run_id, agent_token=agent_token)
+                raw = await self._subject_resolver(run.user_id)
+                if raw:
+                    act_as = int(raw)
+            except (TypeError, ValueError):
+                logger.warning("actAs 解析失败,chat_history 将降级 run=%s", run.run_id)
+        ctx = ToolContext(user_id=run.user_id, run_id=run.run_id, act_as=act_as)
         tools = self._registry.schemas()
 
         # S4 记忆注入:画像结构化拼 system,语义记忆按需作为参考消息(方案 §4.4)

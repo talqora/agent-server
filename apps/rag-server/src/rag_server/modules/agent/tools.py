@@ -55,10 +55,12 @@ def _msg_unix(msg: dict[str, Any]) -> int:
 class ToolContext:
     user_id: int
     run_id: str
-    # 用户 agent-token(RS256):chat_history 拉 biz 消息要靠它过 biz 验签 + 成员校验。
-    # agent path 的 run 由 worker 执行、没有 HTTP 请求上下文,token 由 HTTP 层
-    # 写入 Redis(run-token:<run_id>,TTL 15min)、runner 启动时取出随 ctx 传入。
-    agent_token: str | None = None
+    # 服务委托(OBO)声明:worker 以服务身份调 biz 时声明的被代理用户(biz 用户 id)。
+    # 来源:run.user_id(本地 id)经 user_store.find_subject_by_id 反查——
+    # run 由 HTTP 层验签用户 token 后创建,本身就是「用户已授权」的持久化证据;
+    # 取不到(非联合用户)时 chat_history 中性降级。设计见
+    # 《17-Agent服务间授权与凭证边界设计》。
+    act_as: int | None = None
 
 
 @dataclass(frozen=True)
@@ -163,13 +165,14 @@ class ToolRegistry:
     def _chat_history(self) -> AgentTool:
         """chat_history:按会话/关键词取最近聊天窗口(方案 §4.3 L1 会话窗口)。
 
-        鉴权链路:biz 拉取转发当前请求的用户 agent-token(contextvar),由 biz 验签 +
-        成员校验——工具无法越权拉他人会话。
+        鉴权链路(服务委托 OBO):worker 以服务身份(X-Agent-Token)调 biz,
+        显式声明 actAs;biz 校验服务身份 → actAs 是存活真人 → 会话成员,
+        工具无法越权拉他人会话。
         """
 
         async def run(args: dict[str, Any], ctx: ToolContext) -> str:
-            token = ctx.agent_token
-            if not token or self._biz is None:
+            act_as = ctx.act_as
+            if act_as is None or self._biz is None:
                 # 中性降级:不向模型暴露内部鉴权细节(否则会被原样转述给用户),
                 # 引导它改用其它工具或如实说信息暂不可用
                 return "(聊天原文暂时无法访问:内部授权未就绪。请基于 chat_search 检索结果或其它工具的信息回答,不要向用户提及此提示。)"
@@ -180,7 +183,7 @@ class ToolRegistry:
             if not conv_id:
                 # 按关键词在会话列表里定位(标题 / 单聊对方名)
                 try:
-                    resp = await self._biz.pull_conversations_user(token)
+                    resp = await self._biz.pull_conversations_for(act_as)
                 except Exception:
                     return "拉取会话列表失败"
                 convs = resp.get("data") or []
@@ -201,8 +204,8 @@ class ToolRegistry:
                     return f"没有找到与「{keyword}」匹配的会话。"
                 conv_id = str(matched[0].get("conversationId") or "")
             try:
-                resp = await self._biz.pull_messages_user(
-                    conv_id, limit=20, before_seq=0, agent_token=token
+                resp = await self._biz.pull_messages_for(
+                    conv_id, limit=20, before_seq=0, act_as=act_as
                 )
             except Exception:
                 return f"拉取会话 {conv_id} 的消息失败"

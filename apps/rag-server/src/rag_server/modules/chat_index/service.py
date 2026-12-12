@@ -30,10 +30,10 @@ MAX_HISTORY_PER_CONV = 2000
 
 
 class BizBridge(Protocol):
-    async def pull_conversations_user(self, agent_token: str) -> dict[str, Any]: ...
+    async def pull_conversations_for(self, act_as: int) -> dict[str, Any]: ...
 
-    async def pull_messages_user(
-        self, conversation_id: str, limit: int, before_seq: int, agent_token: str
+    async def pull_messages_for(
+        self, conversation_id: str, limit: int, before_seq: int, act_as: int
     ) -> dict[str, Any]: ...
 
     async def sync_settings(
@@ -107,11 +107,12 @@ class ChatIndexService:
 
     # ── 开启 / 关闭 ──
 
-    async def enable(self, user_id: int, agent_token: str, *, biz_subject: int) -> None:
+    async def enable(self, user_id: int, *, biz_subject: int) -> None:
         """开启:落库开关 → 同步 biz(事件过滤条件)→ 后台批量历史索引。
 
-        biz_subject 是 biz 侧用户 id(billing_subject/sub):biz 的开关薄表与事件
-        过滤都以 biz id 为键,不能用本地联合身份 id。
+        biz_subject 是 biz 侧用户 id:开关薄表/事件过滤都以 biz id 为键,
+        批量历史拉取走服务委托(OBO,actAs=biz_subject),不再依赖用户 token
+        时效(批量任务可能超过 token 有效期,旧方案会被 15 分钟截断)。
         """
         await self.set_index_enabled(user_id, True)
         if self._biz is not None:
@@ -123,7 +124,7 @@ class ChatIndexService:
             return
         self._pending.add(user_id)
         asyncio.get_running_loop().create_task(
-            self._index_history(user_id, agent_token), name=f"chat-index-{user_id}"
+            self._index_history(user_id, biz_subject), name=f"chat-index-{user_id}"
         )
 
     async def disable(self, user_id: int, *, biz_subject: int) -> None:
@@ -146,19 +147,20 @@ class ChatIndexService:
         except Exception:
             logger.exception("清空聊天索引失败 user=%s", user_id)
 
-    async def _index_history(self, user_id: int, agent_token: str) -> None:
+    async def _index_history(self, user_id: int, act_as: int) -> None:
         """后台批量历史索引:会话列表 → 逐会话分页拉取 → upsert。
 
-        增量游标(chat_index_cursor:{conv_id: last_seq}):分页从最新往前,
-        只索引 seq > 游标的消息;页内最小 seq 已追平游标即停(更旧部分已索引)。
-        重开开关因此只 embed 增量部分,不再全量重跑(embed 是成本大头)。
+        拉取走服务委托(OBO,actAs):后台任务没有 HTTP 上下文,不依赖用户
+        token 时效。增量游标(chat_index_cursor:{conv_id: last_seq}):分页从最新
+        往前,只索引 seq > 游标的消息;页内最小 seq 已追平游标即停(更旧部分已
+        索引)。重开开关因此只 embed 增量部分,不再全量重跑(embed 是成本大头)。
         游标写回 best-effort:失败仅日志,幂等 upsert 保证下次重跑结果一致。
         """
         try:
             if self._biz is None:
                 return
             cursor = await self._load_cursor(user_id)
-            resp = await self._biz.pull_conversations_user(agent_token)
+            resp = await self._biz.pull_conversations_for(act_as)
             convs = resp.get("data") or []
             total = 0
             new_cursor: dict[str, int] = {}
@@ -171,8 +173,8 @@ class ChatIndexService:
                 before = 0
                 conv_max_seq = 0
                 for _ in range(MAX_HISTORY_PER_CONV // HISTORY_PAGE + 1):
-                    page = await self._biz.pull_messages_user(
-                        conv_id, limit=HISTORY_PAGE, before_seq=before, agent_token=agent_token
+                    page = await self._biz.pull_messages_for(
+                        conv_id, limit=HISTORY_PAGE, before_seq=before, act_as=act_as
                     )
                     msgs = page.get("data") or []
                     if not msgs:

@@ -1,28 +1,18 @@
 """聊天索引开关端点(用户态 JWT):面板「参考我的聊天记录」的开关读写。
 
-enable 需要前端把用户 agent-token 一并传上来(开启后立即批量拉历史建索引,
-拉取按 D7 转发 agent-token 给 biz 验签);关闭只需用户身份。
-biz 开关同步用 billing_subject(biz 用户 id),不是本地联合身份 id。
+enable 后立即批量拉历史建索引:批量任务是后台执行,拉取走服务委托(OBO,
+actAs=biz_subject),不依赖用户 token 时效(见 17 号设计文档);
+关闭只需用户身份。biz 开关同步用 billing_subject(biz 用户 id),不是本地 id。
 """
 
 from __future__ import annotations
 
 from agent_core.billing import billing_subject
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict, Field
 
 from rag_server.deps import CtxDep, CurrentUserId
-from rag_server.errors import BadRequestError
 
 router = APIRouter(tags=["chat_index"])
-
-
-class EnableChatIndexReq(BaseModel):
-    """开启聊天索引:agentToken 用于批量历史拉取(biz 验签,D7)。"""
-
-    model_config = ConfigDict(extra="ignore")
-
-    agent_token: str = Field(alias="agentToken")
 
 
 def _biz_subject(user_id: int) -> int:
@@ -41,14 +31,8 @@ def _biz_subject(user_id: int) -> int:
 
 
 @router.post("/chat-index/enable")
-async def enable_chat_index(
-    user_id: CurrentUserId, ctx: CtxDep, body: EnableChatIndexReq
-) -> dict[str, object]:
-    if not body.agent_token.strip():
-        raise BadRequestError("缺少 agentToken")
-    await ctx.chat_index.enable(
-        user_id, body.agent_token.strip(), biz_subject=_biz_subject(user_id)
-    )
+async def enable_chat_index(user_id: CurrentUserId, ctx: CtxDep) -> dict[str, object]:
+    await ctx.chat_index.enable(user_id, biz_subject=_biz_subject(user_id))
     return {"success": True}
 
 

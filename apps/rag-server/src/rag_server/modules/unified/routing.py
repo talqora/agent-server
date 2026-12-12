@@ -40,8 +40,10 @@ CLASSIFY_PROMPT = "\n".join(
         '  "帮我做某件事"类任务,以及"我有哪篇文档/有哪些资料/要哪套文档/我的文档都有什么"',
         "  这类要查文档清单的元信息问题(intent 归 doc_inventory)",
         "  (清单靠工具查询,语义检索答不了);",
-        "- 重要:凡涉及回忆用户自身聊天历史的问题(如「我聊过什么」「我之前说过」「我上次和某人聊了什么」),",
-        "  必须走 agent 路径——回答依赖 chat_search/chat_history 工具检索聊天记录,fast 路径没有这些工具。",
+        "- 重要:凡涉及回忆用户自身聊天历史或个人信息的问题(如「我聊过什么」「我之前说过」",
+        "  「我上次和某人聊了什么」「我最近去过哪些城市」「我和谁约定了什么」这类关于用户",
+        "  自身经历/行程/约定的回忆),必须走 agent 路径——回答依赖 chat_search/chat_history",
+        "  工具检索聊天记录,fast 路径没有这些工具、回答不了这类问题。",
         "只输出一行 JSON(不要 markdown 代码块、不要其他任何文字),字段如下:",
         '{"intent": "greeting|knowledge|doc_inventory|multi_doc|organize|other", '
         '"complexity": "simple|complex", "path": "fast|agent", '

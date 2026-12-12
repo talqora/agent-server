@@ -56,6 +56,8 @@ class CoreContext:
     memories: MemoryService
     # 主动引擎(S6:感知事件决策 + 提醒/起草/受控代答)
     proactive: ProactiveService
+    # 用户存储(服务委托 OBO:本地 id → biz subject 反查,worker 侧 actAs 声明来源)
+    user_store: SqlAlchemyUserStore
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -184,6 +186,7 @@ async def build_core(settings: Settings) -> CoreContext:
         chat_index=chat_index,
         memories=memories,
         proactive=proactive,
+        user_store=user_store,
     )
 
 

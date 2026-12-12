@@ -313,26 +313,31 @@ async def test_biz_client_pull_messages_bot_url_and_headers() -> None:
     assert result["hasMore"] is False
 
 
-async def test_biz_client_pull_messages_user_uses_bearer_token() -> None:
+async def test_biz_client_pull_messages_for_uses_act_as() -> None:
+    """服务委托(OBO):以服务身份(X-Agent-Token)+ actAs 声明拉消息,不传用户凭证。"""
     seen: dict[str, Any] = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen["auth"] = request.headers.get("authorization")
         seen["params"] = dict(request.url.params)
+        seen["x_agent_token"] = request.headers.get("x-agent-token")
         return httpx.Response(
             200, json={"success": True, "data": [], "hasMore": False, "beforeSeq": 0}
         )
 
     biz = BizClient("http://biz:3007", "token-1", transport=httpx.MockTransport(handler))
     try:
-        await biz.pull_messages_user(
-            conversation_id="conv-1", limit=30, before_seq=5, agent_token="user-agent-token"
-        )
+        await biz.pull_messages_for(conversation_id="conv-1", limit=30, before_seq=5, act_as=700)
     finally:
         await biz.close()
-    assert seen["auth"] == "Bearer user-agent-token"
-    # 用户模式不携带 botUserId(biz 从 agent-token 的 sub 取身份)
-    assert "botUserId" not in seen["params"]
+    assert seen["params"] == {
+        "conversationId": "conv-1",
+        "limit": "30",
+        "beforeSeq": "5",
+        "actAs": "700",
+    }
+    # 服务身份走 X-Agent-Token(构造时已带),不得携带用户 Bearer token
+    assert seen["x_agent_token"] == "token-1"
+    assert "authorization" not in seen
 
 
 async def test_biz_client_pull_group_info_params_and_parse() -> None:
