@@ -24,6 +24,8 @@ logger = logging.getLogger("agent_core.queue")
 RUN_JOB_KIND_INGESTION = "ingestion"
 RUN_JOB_KIND_AGENT = "agent"
 RUN_JOB_KIND_DEMO = "demo"
+# biz 桥接入站事件(S1 底座:webhook 幂等落库后转队列;S2 接入 LLM 编排)
+RUN_JOB_KIND_AGENT_EVENT = "agent_event"
 
 
 @dataclass(frozen=True)
@@ -32,7 +34,7 @@ class RunJob:
 
     run_id: str
     user_id: int
-    kind: str  # ingestion / agent / demo
+    kind: str  # ingestion / agent / demo / agent_event
 
     def to_bytes(self) -> bytes:
         # 键名与 Node 版 RunJobData 一致(camelCase),便于跨端排查

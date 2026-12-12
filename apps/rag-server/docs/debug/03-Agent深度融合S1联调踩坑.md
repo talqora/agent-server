@@ -1,0 +1,83 @@
+# Agent 深度融合 S1 联调踩坑记录(中间件腐化 / 幂等序列号 / e2e 文案等)
+
+> S1 底座(biz ↔ agent-server 通道)本地全链路联调与浏览器 e2e 中实际踩到的坑。
+> 每条都是"现象 → 根因 → 修复",供后续排障对照。方案设计本身见
+> `docs/技术方案/14-Agent深度融合S1底座实施记录.md`。
+
+---
+
+## 1. rag-http 启动 hang 在 "Waiting for application startup" —— 首查中间件,别查新代码
+
+- **现象**:rag-http / rag-worker 启动后日志停在 `Waiting for application startup`,
+  端口不监听,无任何报错;`build_core` 单独跑也静默挂起。
+- **根因**:不是业务代码,是**两件本地中间件腐化**叠加(逐一排除才定位到):
+  1. **Pulsar bookie 数据卷损坏**:`/admin/v2/brokers/health` 返回
+     `ManagedLedgerException: Error while recovering ledger error code: -10`,
+     容器状态卡在 `health: starting`(restart 策略只看进程退出,不看 health);
+     `RunJobProducer.start()` 连 broker 创建 producer 超时,无超时参数 → 永久阻塞;
+  2. **Milvus 集合卡 Loading**:`get_load_state()` 永远 `{state: Loading, progress: 50}`,
+     `ensure_collection()` 的 `_load()` 同步 `load_collection` 阻塞,后续 30s 轮询超时
+     都到不了。元数据在 etcd(collection 存在)而 segment 数据腐化,重建 milvus 数据卷
+     没用——collection 定义不在本地卷里。
+- **修复**:① 删 Pulsar 卷重建(`docker rm -f agent-pulsar && docker volume rm
+  agent-server-pulsar-data && docker-compose up -d pulsar`),开发队列数据可丢弃;
+  ② Milvus 先重启(无效),再直接 `drop_collection('rag_knowledge_chunks')`——集合定义
+  在 etcd/minio,本地卷删了也不消失;drop 后 `ensure_collection` 会重建空集合
+  (开发向量数据可重摄取)。
+- **教训**:启动 hang 的排查顺序是**基础设施自身健康端点**(容器 health、
+  `/admin/v2/brokers/health`)→ 单项连接探针(redis ping / pulsar create_producer /
+  milvus list_collections),最后才怀疑新代码。
+
+## 2. `INSERT ... ON CONFLICT DO NOTHING RETURNING id` 冲突时仍消耗序列号
+
+- **现象**:`inbound_events` 的 id 出现跳号(1 → 3,中间 2 凭空消失),差点误判为
+  重复投递「写入了又被删」。
+- **根因**:PG 序列号在尝试 INSERT 时即消耗,唯一键冲突(DO NOTHING)也照扣。
+- **修复**:幂等断言一律用业务键(`server_msg_id, event_type` 组合查 count),
+  **不要数行数或检查 id 连续性**。
+
+## 3. headless 浏览器界面是英文,成员格显示 username 而非昵称
+
+- **现象**:e2e 脚本按中文文案找「发起群聊」「完成」直接超时;群资料面板里 bot
+  成员找不到「群助手」昵称。
+- **根因**:headless Chromium 无系统语言,前端 i18n 落到英文(「发起群聊」→
+  `New group`);群成员格渲染的是 username,超宽截断成 `agent_...`,nickname 不展示。
+- **修复**:文案断言中英双备(`getByText(/发起群聊|New group/)`);
+  bot 成员断言用 `/agent_bot|群助手/` 双形态兜底。
+
+## 4. vite dev proxy 不代理 `/internal/*` 路径
+
+- **现象**:e2e 里经页面 `fetch('/internal/gateway/uplink')` 得到 404,以为端点没挂。
+- **根因**:vite 只代理白名单内的业务路径,`/internal/*` 是 biz 内部端点(设计上
+  就不该经前端代理),请求根本没出到 biz。
+- **修复**:server-to-server 调用从 node 直连 `http://localhost:3007/internal/...`
+  (带 `X-Gateway-Token`),不走页面 fetch。
+
+## 5. gin OAuth 验签环境局部于 mountOAuthRoutes,内部端点复用要提出来
+
+- **现象**:用户态拉消息(`Authorization: Bearer <RS256 agent-token>`)需要 biz 用
+  自有 JWKS 验签,但 `KeyStore`/`IssuerConfig` 只在 `mountOAuthRoutes` 内构造,
+  函数返回早退(密钥缺失)时根本不产出。
+- **修复**:抽 `loadOAuthEnv(cfg, logger) (*HandlerEnv, bool)`,装载一次写入包级
+  `agentEnv` 共享;OAuth IdP 未配置时用户态拉取显式 401「验签未就绪」,而不是
+  nil 指针或静默放行。
+
+## 6. 进程内开关缓存用 `map != nil` 判新鲜度 → 单测桩打穿缓存(SIGSEGV)
+
+- **现象**:派发器单测中 `seedSwitches(nil)`(空开关)后触发判定,直接 SIGSEGV:
+  `pgxpool.(*Pool).Acquire(0x0)`——空 map 被当成「缓存未加载」走 DB 查询,
+  而测试进程没有连接池。
+- **根因**:`time.Since(at) <= TTL && m != nil` 里 `m != nil` 无法区分「已加载的空表」
+  与「从未加载」。
+- **修复**:缓存状态加显式 `loaded bool`;失效(Invalidate)只把 `at` 归零,不碰
+  `loaded`(失效后重载失败仍可沿用旧快照)。
+
+## 7. biz 事件载荷的 `omitempty` 会让整键消失,pydantic 必须给默认值
+
+- **现象**:契约上 `botUserIds/mentionedUserIds/indexedUserIds/groupId` 是可选字段,
+  若 pydantic 模型不给默认值,`user_mentioned` 类事件(不带 botUserIds)直接 422,
+  biz 侧只看到「重试 3 次失败」,两边日志都对不上。
+- **根因**:Go 的 `omitempty` 对空切片/零值字段是**整键省略**而非输出空值。
+- **修复**:agent-server 的 `AgentEventReq` 对全部可选字段给
+  `default_factory=list` / `default=None`,未知字段 `extra="ignore"`;
+  落库用 `model_dump(by_alias=True, exclude_none=True)` 保留 camelCase 线格式。

@@ -20,6 +20,7 @@ from agent_core.vector import MilvusVectorStore
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from rag_server.db.adapters import SqlAlchemyRunRepository, SqlAlchemyUserStore
+from rag_server.modules.bridge.client import BizClient
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -42,6 +43,8 @@ class CoreContext:
     # token 计费:调用前查额度/调用后上报(billing_enabled=false 时为 None)
     usage_reporter: UsageReporter | None
     billing_client: BillingClient | None
+    # biz 桥接出站客户端(拉消息/bot 发消息/开关同步;biz_base_url 为空时不装配)
+    biz_client: BizClient | None
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -82,6 +85,11 @@ async def build_core(settings: Settings) -> CoreContext:
         )
         usage_reporter = UsageReporter(billing_client, subject_resolver=user_store.find_subject_by_id)
 
+    # biz 桥接装配(S1 底座):biz_base_url 非空才建出站客户端;S2 编排消费它。
+    biz_client: BizClient | None = None
+    if settings.biz_base_url:
+        biz_client = BizClient(settings.biz_base_url, settings.agent_internal_token)
+
     llm = LlmClient(
         base_url=settings.resolved_llm_base_url,
         api_key=settings.llm_api_key,
@@ -114,6 +122,7 @@ async def build_core(settings: Settings) -> CoreContext:
         vector=vector,
         usage_reporter=usage_reporter,
         billing_client=billing_client,
+        biz_client=biz_client,
     )
 
 
@@ -122,6 +131,8 @@ async def close_core(ctx: CoreContext) -> None:
     await ctx.llm.close()
     if ctx.billing_client is not None:
         await ctx.billing_client.close()
+    if ctx.biz_client is not None:
+        await ctx.biz_client.close()
     await ctx.redis.close()
     await ctx.engine.dispose()
     logger.info("核心上下文已释放")

@@ -13,6 +13,8 @@ from typing import Any
 
 from agent_core.db import Base
 from sqlalchemy import (
+    BigInteger,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -22,6 +24,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -251,4 +254,52 @@ class RouteDecision(Base):
     layer: Mapped[str] = mapped_column(String(16))  # llm | llm_fallback
     latency_ms: Mapped[int] = mapped_column(Integer)
     run_id: Mapped[str | None] = mapped_column(String(64))  # agent path 关联 run
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ biz 桥接(S1 底座:群化身登记 + 事件幂等接收)============
+class AgentBot(Base):
+    """群化身授权登记簿:biz 开启「智能助手」时按 bot_user_id upsert。
+
+    bot_user_id 是 biz 侧 bot 用户 id(每群一个专属化身);owner_user_id 是开启它的
+    群主(biz 用户 id);enabled 取 biz 推送的最新值(停用 = enabled=false 的 upsert)。
+    """
+
+    __tablename__ = "agent_bots"
+    __table_args__ = (
+        UniqueConstraint("bot_user_id", name="uq_agent_bots_bot_user_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    bot_user_id: Mapped[int] = mapped_column(BigInteger)
+    group_id: Mapped[int] = mapped_column(BigInteger)
+    owner_user_id: Mapped[int] = mapped_column(BigInteger)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class InboundEvent(Base):
+    """biz 事件 webhook 的幂等接收表。
+
+    唯一键 (server_msg_id, event_type) 是幂等去重键(biz 至少一次投递);
+    status: received(已接收)→ processed(worker 已处理,S2 接入 LLM 编排);
+    payload 存 biz 原始线格式(camelCase),S2 消费者直接按 biz 消息形状解析。
+    """
+
+    __tablename__ = "inbound_events"
+    __table_args__ = (
+        UniqueConstraint("server_msg_id", "event_type", name="uq_inbound_events_dedup"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    server_msg_id: Mapped[int] = mapped_column(BigInteger)
+    event_type: Mapped[str] = mapped_column(String(32))  # group_mention / user_mentioned / message_created
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), server_default=text("'received'"))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

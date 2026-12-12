@@ -77,6 +77,13 @@ class Settings(BaseServiceSettings):
     # 与 biz 共享的内部令牌(BILLING_INTERNAL_TOKEN)
     billing_internal_token: str = "dev-billing-token"
 
+    # ── biz 桥接(S1 底座:与 talqora biz 的双向服务间通道)──
+    # biz HTTP 地址(本地 dev:biz 在 3007;空 = 未接入,出站 BizClient 不装配)
+    biz_base_url: str = ""
+    # 与 biz 共享的 agent 内部令牌(biz 侧配置为 AGENT_SERVER_TOKEN,
+    # 出入站都用 X-Agent-Token 头;空 = 入站端点一律 401,防「未配置即裸奔」)
+    agent_internal_token: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
