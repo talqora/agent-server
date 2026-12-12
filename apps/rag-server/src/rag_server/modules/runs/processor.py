@@ -48,6 +48,7 @@ class RunProcessor:
             settings=ctx.settings,
             chat_index=ctx.chat_index,
             biz_client=ctx.biz_client,
+            memory=ctx.memories,
         )
         # 群化身编排(需求 2):仅当 biz 通道已装配且开关打开;否则事件只标记不编排
         self._group_agent: GroupAgentOrchestrator | None = None
@@ -101,6 +102,7 @@ class RunProcessor:
         """
         if run.conversation_id is None:
             return
+        content = ""
         try:
             events = await self._ctx.run_engine.get_events_since(run.run_id, 0)
             final = next((e for e in reversed(events) if e.event_type == "final_answer"), None)
@@ -118,6 +120,15 @@ class RunProcessor:
             self._logger.info("agent 答案已回写会话=%s run=%s", run.conversation_id, run.run_id)
         except Exception:
             self._logger.exception("agent 答案回写失败 run=%s", run.run_id)
+
+        # S4 记忆提取:仅面板对话(conversation 挂载的 run)触发;群聊默认不写入。
+        # best-effort:提取失败不打断 run 收敛(方法内部已兜底)。
+        await self._ctx.memories.extract_from_dialogue(
+            user_id=run.user_id,
+            task=run.task,
+            answer=content,
+            source_ref={"conversationId": run.conversation_id, "runId": run.run_id},
+        )
 
     async def _run_demo(self, run_id: str) -> None:
         """演示作业的假步骤,仅供 run-engine 链路自检。"""

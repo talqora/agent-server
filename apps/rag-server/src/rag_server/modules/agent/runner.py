@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from rag_server.modules.agent.tools import ToolContext, ToolRegistry
 from rag_server.modules.bridge.client import BizClient
 from rag_server.modules.chat_index.service import ChatIndexService
+from rag_server.modules.memory.service import MemoryService
 from rag_server.settings import Settings
 from rag_server.shared.retrieval import RagRetriever
 
@@ -52,10 +53,12 @@ class AgentRunnerService:
         settings: Settings,
         chat_index: ChatIndexService | None = None,
         biz_client: BizClient | None = None,
+        memory: MemoryService | None = None,
     ) -> None:
         self._llm = llm
         self._run_engine = run_engine
         self._settings = settings
+        self._memory = memory
         self._registry = ToolRegistry(
             session_factory=session_factory,
             llm=llm,
@@ -69,10 +72,21 @@ class AgentRunnerService:
     async def run(self, run: RunRecord) -> None:
         ctx = ToolContext(user_id=run.user_id, run_id=run.run_id)
         tools = self._registry.schemas()
+
+        # S4 记忆注入:画像结构化拼 system,语义记忆按需作为参考消息(方案 §4.4)
+        system = SYSTEM_PROMPT
+        if self._memory is not None:
+            profile = await self._memory.profile_text(run.user_id)
+            if profile:
+                system = f"{system}\n\n{profile}"
         messages: list[Any] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": run.task},
         ]
+        if self._memory is not None:
+            memory_text = await self._memory.retrieve_text(run.user_id, run.task)
+            if memory_text:
+                messages.append({"role": "user", "content": memory_text})
 
         for _ in range(self._settings.agent_max_iterations):
             message = await self._llm.chat_with_tools(messages, tools)

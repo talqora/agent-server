@@ -307,6 +307,54 @@ class InboundEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class UserProfile(Base):
+    """结构化画像(S4 记忆体系,方案 §4.4):稳定事实 + 偏好,JSON 数组便于面板编辑。
+
+    facts/preferences 均为字符串数组(每条一个短句),拼 system prompt 时逐条注入;
+    面板可查看/编辑,写入带来源(user 可见、可改)。
+    """
+
+    __tablename__ = "user_profiles"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    facts: Mapped[list[Any]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
+    preferences: Mapped[list[Any]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Memory(Base):
+    """长期记忆行(S4 记忆体系,PG 权威;向量存 Milvus agent_memories 集合)。
+
+    kind: facts(事实)/ episodic(情景)/ correction(纠正案例);
+    active=False 即软删(检索注入前过滤),向量侧由 clear/delete 同步清理;
+    source_ref 记录来源(会话/消息 seq),用户能知道「agent 为什么知道这件事」。
+    """
+
+    __tablename__ = "memories"
+    __table_args__ = (
+        Index("ix_memories_user_kind", "user_id", "kind"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(16))  # facts / episodic / correction
+    content: Mapped[str] = mapped_column(Text)
+    confidence: Mapped[float] = mapped_column(Float, default=0.5, server_default=text("0.5"))
+    source_ref: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default=text("'{}'::jsonb")
+    )
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class UserAgentSettings(Base):
     """三个化身的开关中枢(方案 §5.2)。
 

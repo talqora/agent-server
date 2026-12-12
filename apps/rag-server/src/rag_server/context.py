@@ -23,6 +23,8 @@ from rag_server.db.adapters import SqlAlchemyRunRepository, SqlAlchemyUserStore
 from rag_server.modules.bridge.client import BizClient
 from rag_server.modules.chat_index.service import ChatIndexService
 from rag_server.modules.chat_index.store import ChatIndexStore
+from rag_server.modules.memory.service import MemoryService
+from rag_server.modules.memory.store import MemoryStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -49,6 +51,8 @@ class CoreContext:
     biz_client: BizClient | None
     # 聊天索引(S3 面板聊天参考:开关编排 + Milvus agent_chat_index)
     chat_index: ChatIndexService
+    # 记忆体系(S4:画像 + 长期记忆提取/检索,worker 与 HTTP 共用)
+    memories: MemoryService
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -125,6 +129,20 @@ async def build_core(settings: Settings) -> CoreContext:
         federated_issuer=settings.oauth_issuer,
     )
 
+    # 记忆体系装配(S4):独立 Milvus 集合 agent_memories。
+    memory_store = MemoryStore(
+        address=settings.milvus_address,
+        token=settings.milvus_token,
+        vector_size=settings.milvus_vector_size,
+    )
+    await memory_store.ensure_collection()
+    memories = MemoryService(
+        session_factory=session_factory,
+        llm=llm,
+        settings=settings,
+        store=memory_store,
+    )
+
     logger.info(
         "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, billing=%s)",
         settings.env,
@@ -148,6 +166,7 @@ async def build_core(settings: Settings) -> CoreContext:
         billing_client=billing_client,
         biz_client=biz_client,
         chat_index=chat_index,
+        memories=memories,
     )
 
 

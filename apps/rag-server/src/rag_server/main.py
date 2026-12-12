@@ -28,6 +28,7 @@ from rag_server.modules.chat_index.router import router as chat_index_router
 from rag_server.modules.conversations.router import router as conversations_router
 from rag_server.modules.documents.router import router as documents_router
 from rag_server.modules.health.router import router as health_router
+from rag_server.modules.memory.router import router as memory_router
 from rag_server.modules.runs.router import router as runs_router
 from rag_server.modules.task_sessions.router import router as task_sessions_router
 from rag_server.modules.unified.router import router as unified_router
@@ -90,6 +91,8 @@ def create_app() -> FastAPI:
     app.include_router(bridge_router, prefix=api_prefix)
     # 聊天索引开关(S3 面板聊天参考,用户态 JWT)
     app.include_router(chat_index_router, prefix=api_prefix)
+    # 记忆管理 + 画像(S4 需求 3a,用户态 JWT)
+    app.include_router(memory_router, prefix=api_prefix)
     return app
 
 
