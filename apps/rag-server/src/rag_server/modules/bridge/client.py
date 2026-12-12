@@ -92,6 +92,19 @@ class BizClient:
         )
         return self._unwrap(resp)
 
+    async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]:
+        """bot 模式拉群资料(群名 + 成员简卡;biz 校验 bot 属于该群)。
+
+        返回 {"success": true, "data": {"groupId", "name",
+        "members": [{"userId", "username", "nickname"}]}}(不含 bot 自己)。
+        供应答上下文:称呼成员昵称/知道群名;拉取失败调用方降级不带,不阻塞应答。
+        """
+        resp = await self._client.get(
+            "/api/internal/agent/group-info",
+            params={"groupId": group_id, "botUserId": bot_user_id},
+        )
+        return self._unwrap(resp)
+
     async def send_message_bot(
         self,
         bot_user_id: int,

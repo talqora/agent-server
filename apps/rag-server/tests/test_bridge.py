@@ -335,6 +335,33 @@ async def test_biz_client_pull_messages_user_uses_bearer_token() -> None:
     assert "botUserId" not in seen["params"]
 
 
+async def test_biz_client_pull_group_info_params_and_parse() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(
+            200,
+            json={
+                "success": True,
+                "data": {
+                    "groupId": 9001,
+                    "name": "项目群",
+                    "members": [{"userId": 1001, "username": "u1", "nickname": "阿明"}],
+                },
+            },
+        )
+
+    biz = BizClient("http://biz:3007", "token-1", transport=httpx.MockTransport(handler))
+    try:
+        result = await biz.pull_group_info(group_id=9001, bot_user_id=2001)
+    finally:
+        await biz.close()
+    assert seen["params"] == {"groupId": "9001", "botUserId": "2001"}
+    assert result["data"]["name"] == "项目群"
+    assert result["data"]["members"][0]["nickname"] == "阿明"
+
+
 async def test_biz_client_send_message_bot_body_and_parse() -> None:
     seen: dict[str, Any] = {}
 

@@ -36,12 +36,18 @@ class FakeLlm:
 
 
 class FakeBiz:
-    def __init__(self, messages: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        messages: list[dict[str, Any]] | None = None,
+        group_info: dict[str, Any] | None = None,
+    ) -> None:
         self.messages = (
             messages
             if messages is not None
             else [{"sender_id": 1, "content": "hi", "type": "text"}]
         )
+        # 缺省群资料(群名 + 成员简卡);None 表示拉取失败(测降级)
+        self.group_info = group_info if group_info is not None else {"name": "项目群"}
         self.pulls: list[dict[str, Any]] = []
         self.sends: list[dict[str, Any]] = []
 
@@ -50,6 +56,11 @@ class FakeBiz:
             {"conversation_id": conversation_id, "limit": limit, "bot_user_id": bot_user_id}
         )
         return {"success": True, "data": self.messages, "hasMore": False, "beforeSeq": 0}
+
+    async def pull_group_info(self, group_id, bot_user_id):
+        if self.group_info is None:
+            raise RuntimeError("群资料拉取失败")
+        return {"success": True, "data": self.group_info}
 
     async def send_message_bot(
         self,
@@ -188,6 +199,51 @@ async def test_missing_fields_skipped() -> None:
 
 
 @pytest.mark.asyncio
+async def test_group_name_and_member_names_enter_prompt() -> None:
+    """群名与成员昵称进应答上下文(称呼自然);bot 自己与提问者别名优先。"""
+    bot = SimpleNamespace(bot_user_id=7, group_id=9)
+    llm = FakeLlm()
+    biz = FakeBiz(
+        messages=[
+            {"sender_id": 1, "content": "早上好", "type": "text"},
+            {"sender_id": 42, "content": "@群助手 在吗", "type": "text"},
+        ],
+        group_info={
+            "name": "Q3 预算群",
+            "members": [
+                {"userId": 1, "username": "u1", "nickname": "阿明"},
+                {"userId": 42, "username": "u42", "nickname": "老板"},
+                {"userId": 7, "username": "agent_bot_9", "nickname": "群助手"},
+            ],
+        },
+    )
+    orch = make_orch(make_settings(), llm, biz, {7: bot})
+
+    await orch.handle_group_mention(event_payload())
+
+    content = llm.calls[0][1]["content"]
+    assert "Q3 预算群" in content  # 群名进上下文
+    assert "[阿明]" in content  # 成员昵称替代匿名编号
+    assert "提问者" in content  # 提问者固定别名(优先于昵称)
+    assert "agent_bot_9" not in content  # bot 自己的昵称不外显
+    assert len(biz.sends) == 1
+
+
+@pytest.mark.asyncio
+async def test_group_info_failure_degrades_gracefully() -> None:
+    """群资料拉取失败:应答继续(不带群名/昵称),不阻塞回复。"""
+    bot = SimpleNamespace(bot_user_id=7, group_id=9)
+    llm = FakeLlm()
+    biz = FakeBiz(group_info=None)
+    orch = make_orch(make_settings(), llm, biz, {7: bot})
+
+    await orch.handle_group_mention(event_payload())
+
+    assert len(biz.sends) == 1
+    assert "群消息原文" in llm.calls[0][1]["content"]  # 正常降级仍带原文
+
+
+@pytest.mark.asyncio
 async def test_one_bot_failure_does_not_block_others() -> None:
     bots = {
         7: SimpleNamespace(bot_user_id=7, group_id=9),
@@ -233,6 +289,21 @@ def test_build_messages_marks_bot_alias() -> None:
     out = build_messages(msgs, asker_id=7, max_chars=2400, bot_id=99)
     assert "群助手(你)" in out[1]["content"]
     assert "提问者" in out[1]["content"]
+
+
+def test_build_messages_uses_group_name_and_member_names() -> None:
+    msgs = [{"sender_id": 1, "content": "早上好", "type": "text"}]
+    out = build_messages(
+        msgs,
+        asker_id=9,
+        max_chars=2400,
+        group_name="项目群",
+        member_names={1: "阿明"},
+    )
+    content = out[1]["content"]
+    assert "项目群" in content  # 群名进头部
+    assert "[阿明]" in content  # 昵称替代匿名编号
+    assert "成员1" not in content
 
 
 def test_build_messages_truncates_by_chars() -> None:

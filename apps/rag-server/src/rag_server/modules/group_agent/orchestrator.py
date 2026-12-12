@@ -45,6 +45,8 @@ class BizBridge(Protocol):
         self, conversation_id: str, limit: int, before_seq: int, bot_user_id: int
     ) -> dict[str, Any]: ...
 
+    async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]: ...
+
     async def send_message_bot(
         self,
         bot_user_id: int,
@@ -145,12 +147,31 @@ class GroupAgentOrchestrator:
         # 1.5 S5 群纠正识别:若 @ 消息在纠正上一轮 bot 回复,沉淀纠正案例到群主记忆
         await self._maybe_record_correction(bot, conv_id, msgs, asker_id)
 
-        # 2. 拼 prompt(防注入:群消息包在原文标签内)并生成
+        # 2. 群资料(群名 + 成员昵称)进上下文:称呼更自然;失败降级不带,不阻塞应答
+        group_name = ""
+        member_names: dict[int, str] = {}
+        try:
+            info = await self._biz.pull_group_info(bot.group_id, bot_id)
+            data = info.get("data") or {}
+            group_name = str(data.get("name") or "")
+            for m in data.get("members") or []:
+                try:
+                    member_names[int(m["userId"])] = str(
+                        m.get("nickname") or m.get("username") or ""
+                    )
+                except (KeyError, TypeError, ValueError):
+                    continue
+        except Exception:
+            logger.warning("拉取群资料失败,应答不带群名/昵称 conv=%s", conv_id)
+
+        # 3. 拼 prompt(防注入:群消息包在原文标签内)并生成
         messages = build_messages(
             msgs,
             asker_id=int(asker_id) if asker_id is not None else 0,
             max_chars=self._settings.group_agent_context_max_chars,
             bot_id=bot.bot_user_id,
+            group_name=group_name,
+            member_names=member_names,
         )
         reply = (await self._llm.chat(messages)).strip()
         if not reply:
@@ -159,7 +180,7 @@ class GroupAgentOrchestrator:
         if len(reply) > self._settings.group_agent_reply_max_chars:
             reply = reply[: self._settings.group_agent_reply_max_chars]
 
-        # 3. 以 bot 身份回复:clientMsgId 由事件 serverMsgId 派生,事件重放/重试幂等
+        # 4. 以 bot 身份回复:clientMsgId 由事件 serverMsgId 派生,事件重放/重试幂等
         mentions: list[int] = []
         if isinstance(asker_id, int) and asker_id > 0:
             mentions = [asker_id]
