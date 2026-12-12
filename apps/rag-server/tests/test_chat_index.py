@@ -67,13 +67,22 @@ class FakeSession:
             # 仅当语句显式携带该字段才更新(_get_settings 的 DO NOTHING insert 不带)
             if "chat_index_enabled" in params:
                 row.chat_index_enabled = bool(params["chat_index_enabled"])
+            if "chat_index_cursor" in params:
+                row.chat_index_cursor = dict(params["chat_index_cursor"])
         return FakeResult()
 
     async def scalar(self, stmt: Any) -> Any:
         if isinstance(stmt, Select):
             params = stmt.compile().params
             uid = int(next(v for k, v in params.items() if k.startswith("user_id")))
-            return self._f.settings.get(uid)
+            row = self._f.settings.get(uid)
+            if row is None:
+                return None
+            # _load_cursor 只选 chat_index_cursor 单列 → 返回列值(整行查询返回对象)
+            cols = list(stmt.selected_columns)
+            if len(cols) == 1 and getattr(cols[0], "key", "") == "chat_index_cursor":
+                return row.chat_index_cursor
+            return row
         return None
 
     def add(self, row: Any) -> None:
@@ -85,7 +94,7 @@ class FakeSession:
 
 
 class FakeResult:
-    pass
+    rowcount = 1  # _save_cursor 以 rowcount 判断写回成败
 
 
 class FakeLlm:
@@ -182,6 +191,55 @@ async def test_disable_clears_index_and_syncs_biz() -> None:
     assert sf.get(7).chat_index_enabled is False
     assert {"user_id": 700, "chat_index": False} in biz.synced
     assert store.cleared == [7]
+
+
+@pytest.mark.asyncio
+async def test_reopen_only_indexes_messages_after_cursor() -> None:
+    """增量游标:重开开关只 embed 游标之后的消息,不重复索引旧消息。"""
+    svc, store, biz, sf = make_service()
+    biz.convs = {"data": [{"conversationId": "single_1_2", "convType": "single"}]}
+    conv = "single_1_2"
+
+    def page(*msgs: dict[str, Any]) -> dict[str, Any]:
+        return {"data": list(msgs), "hasMore": False, "beforeSeq": 0}
+
+    def msg(id_: int, seq: int, content: str) -> dict[str, Any]:
+        return {
+            "id": id_,
+            "seq": seq,
+            "type": "text",
+            "content": content,
+            "timestamp": "2026-12-12T10:00:00Z",
+        }
+
+    # 首次开启:索引 seq 1/2,游标记录到 2
+    biz.msg_pages[conv] = page(msg(12, 2, "旧消息"), msg(11, 1, "更旧消息"))
+    await svc.enable(7, "token-x", biz_subject=700)
+    await _drain_tasks()
+    assert [it["server_msg_id"] for _, items in store.upserted for it in items] == [12, 11]
+    assert sf.get(7).chat_index_cursor == {"single_1_2": 2}
+
+    # 新增 seq 3 后重开:只索引 seq 3(seq 1/2 在游标之下,不再 embed)
+    biz.msg_pages[conv] = page(msg(13, 3, "新消息"), msg(12, 2, "旧消息"), msg(11, 1, "更旧消息"))
+    store.upserted.clear()
+    await svc.enable(7, "token-x", biz_subject=700)
+    await _drain_tasks()
+    assert [it["server_msg_id"] for _, items in store.upserted for it in items] == [13]
+    assert sf.get(7).chat_index_cursor == {"single_1_2": 3}
+
+
+@pytest.mark.asyncio
+async def test_disable_resets_cursor() -> None:
+    """关闭开关清空索引的同时清游标(否则重开会跳过已清空部分)。"""
+    svc, _, _, sf = make_service()
+    sf.settings[7] = UserAgentSettings(
+        user_id=7, chat_index_enabled=True, chat_index_cursor={"group_9": 42}
+    )
+
+    await svc.disable(7, biz_subject=700)
+    await _drain_tasks()
+
+    assert sf.get(7).chat_index_cursor == {}
 
 
 @pytest.mark.asyncio

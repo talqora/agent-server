@@ -141,23 +141,35 @@ class ChatIndexService:
     async def _clear_async(self, user_id: int) -> None:
         try:
             await self._store.clear_user(user_id)
+            # 索引已清空,游标必须同步清零:否则重开开关按旧游标跳过,索引永远不完整
+            await self._save_cursor(user_id, {})
         except Exception:
             logger.exception("清空聊天索引失败 user=%s", user_id)
 
     async def _index_history(self, user_id: int, agent_token: str) -> None:
-        """后台批量历史索引:会话列表 → 逐会话分页拉取 → upsert。"""
+        """后台批量历史索引:会话列表 → 逐会话分页拉取 → upsert。
+
+        增量游标(chat_index_cursor:{conv_id: last_seq}):分页从最新往前,
+        只索引 seq > 游标的消息;页内最小 seq 已追平游标即停(更旧部分已索引)。
+        重开开关因此只 embed 增量部分,不再全量重跑(embed 是成本大头)。
+        游标写回 best-effort:失败仅日志,幂等 upsert 保证下次重跑结果一致。
+        """
         try:
             if self._biz is None:
                 return
+            cursor = await self._load_cursor(user_id)
             resp = await self._biz.pull_conversations_user(agent_token)
             convs = resp.get("data") or []
             total = 0
+            new_cursor: dict[str, int] = {}
             for conv in convs:
                 conv_id = str(conv.get("conversationId") or "")
                 if not conv_id:
                     continue
                 is_private = str(conv.get("convType") or "") == "single"
+                last_seq = cursor.get(conv_id, 0)
                 before = 0
+                conv_max_seq = 0
                 for _ in range(MAX_HISTORY_PER_CONV // HISTORY_PAGE + 1):
                     page = await self._biz.pull_messages_user(
                         conv_id, limit=HISTORY_PAGE, before_seq=before, agent_token=agent_token
@@ -165,6 +177,9 @@ class ChatIndexService:
                     msgs = page.get("data") or []
                     if not msgs:
                         break
+                    page_seqs = [int(m.get("seq") or 0) for m in msgs]
+                    conv_max_seq = max(conv_max_seq, max(page_seqs))
+                    # 只索引游标之后的消息(游标之前已索引,跳过 embed)
                     items = [
                         {
                             "server_msg_id": int(m["id"]),
@@ -175,22 +190,61 @@ class ChatIndexService:
                             "content": m.get("content") or "",
                         }
                         for m in msgs
-                        if (m.get("type") in (None, "text")) and (m.get("content") or "").strip()
+                        if (int(m.get("seq") or 0) > last_seq)
+                        and (m.get("type") in (None, "text"))
+                        and (m.get("content") or "").strip()
                     ]
-                    await self._store.upsert_msgs(
-                        embed=self._llm.embed, user_id=user_id, items=items
-                    )
-                    total += len(items)
+                    if items:
+                        await self._store.upsert_msgs(
+                            embed=self._llm.embed, user_id=user_id, items=items
+                        )
+                        total += len(items)
+                    # 页内最小 seq 已追平游标 → 本会话增量已补完,更旧部分已索引
+                    if min(page_seqs) <= last_seq:
+                        break
                     if not page.get("hasMore"):
                         break
                     before = int(page.get("beforeSeq") or 0)
                     if before <= 0:
                         break
-            logger.info("聊天索引历史建完 user=%s 共 %d 条", user_id, total)
+                new_cursor[conv_id] = conv_max_seq
+            if await self._save_cursor(user_id, new_cursor):
+                logger.info(
+                    "聊天索引历史建完 user=%s 新增 %d 条 cursor=%s", user_id, total, new_cursor
+                )
+            else:
+                logger.warning("聊天索引游标写回失败(下次重开重跑) user=%s", user_id)
         except Exception:
             logger.exception("批量历史索引失败 user=%s", user_id)
         finally:
             self._pending.discard(user_id)
+
+    async def _load_cursor(self, user_id: int) -> dict[str, int]:
+        """读索引游标;JSONB 数值做防御性转换,坏值按 0 处理。"""
+        async with self._sf() as session:
+            row = await session.scalar(
+                select(UserAgentSettings.chat_index_cursor).where(
+                    UserAgentSettings.user_id == user_id
+                )
+            )
+        out: dict[str, int] = {}
+        for k, v in (row or {}).items():
+            try:
+                out[str(k)] = int(v)
+            except (TypeError, ValueError):
+                continue
+        return out
+
+    async def _save_cursor(self, user_id: int, cursor: dict[str, int]) -> bool:
+        stmt = pg_insert(UserAgentSettings).values(user_id=user_id, chat_index_cursor=cursor)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["user_id"],
+            set_={"chat_index_cursor": stmt.excluded.chat_index_cursor},
+        )
+        async with self._sf() as session:
+            result = await session.execute(stmt)
+            await session.commit()
+        return result.rowcount == 1
 
     # ── 检索(agent 工具 chat_search 的出口) ──
 

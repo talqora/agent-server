@@ -416,6 +416,11 @@ class UserAgentSettings(Base):
         JSONB, server_default=text("'[]'::jsonb")
     )
     daily_remind_limit: Mapped[int] = mapped_column(Integer, server_default=text("10"))
+    # 批量索引增量游标:{conversation_id: last_seq}。重开开关只索引游标之后的消息,
+    # 避免全量重拉重复 embed;关闭开关清空索引时同步清零(否则重开会跳过已清空部分)。
+    chat_index_cursor: Mapped[dict[str, int]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
