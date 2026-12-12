@@ -18,12 +18,13 @@ from agent_core.queue import (
     RunJob,
 )
 from agent_core.run_engine import RunRecord
-from sqlalchemy import func, update
+from sqlalchemy import func, select, update
 
 from rag_server.context import CoreContext
 from rag_server.db.models import Conversation, InboundEvent, Message
 from rag_server.modules.agent.runner import AgentRunnerService
 from rag_server.modules.documents.ingestion import IngestionService
+from rag_server.modules.group_agent.orchestrator import GroupAgentOrchestrator
 
 DEMO_STEPS = ("parsing", "chunking", "embedding", "indexing")
 
@@ -46,6 +47,15 @@ class RunProcessor:
             run_engine=ctx.run_engine,
             settings=ctx.settings,
         )
+        # 群化身编排(需求 2):仅当 biz 通道已装配且开关打开;否则事件只标记不编排
+        self._group_agent: GroupAgentOrchestrator | None = None
+        if ctx.biz_client is not None and ctx.settings.group_agent_enabled:
+            self._group_agent = GroupAgentOrchestrator(
+                session_factory=ctx.session_factory,
+                llm=ctx.llm,
+                biz=ctx.biz_client,
+                settings=ctx.settings,
+            )
 
     async def process(self, job: RunJob) -> None:
         # biz 桥接事件:run_id 只是 inbound_events 行定位,runs 表无对应行,
@@ -117,11 +127,13 @@ class RunProcessor:
             await asyncio.sleep(0.2)
 
     async def _process_agent_event(self, job: RunJob) -> None:
-        """B3 最小闭环:把 inbound_events 行推进到 processed(S2 才做 LLM 编排)。
+        """biz 事件处理:group_mention → 群化身编排(需求 2);其它类型仅标记。
 
         run_id 形如 agent-event-<inbound_events.id>。解析失败只记日志不崩溃
-        (消息随之 ack,避免毒消息无限重投);DB 异常同样只记日志——本分支没有
-        run_engine 的失败状态可挂,重投只会空转,状态回写是可重建的视图。
+        (消息随之 ack,避免毒消息无限重投);事件行 status 是幂等闸:
+        received → 处理并标记 processed;已 processed(重投)→ 直接跳过。
+        DB/编排异常同样只记日志——本分支没有 run_engine 的失败状态可挂,
+        重投只会空转;回复侧还有 clientMsgId 幂等兜底。
         """
         try:
             event_id = int(job.run_id.removeprefix("agent-event-"))
@@ -129,16 +141,36 @@ class RunProcessor:
             self._logger.warning("agent_event run_id 无法解析,跳过: %s", job.run_id)
             return
         try:
-            async with self._ctx.session_factory() as session:
-                result = await session.execute(
-                    update(InboundEvent)
-                    .where(InboundEvent.id == event_id, InboundEvent.status == "received")
-                    .values(status="processed", processed_at=func.now())
-                )
-                await session.commit()
-            if result.rowcount == 0:
-                self._logger.warning("inbound_event 行不存在或已处理 id=%s", event_id)
-            else:
-                self._logger.info("inbound_event 已处理 id=%s", event_id)
+            payload = await self._load_inbound_event(event_id)
+            if payload is None:
+                return  # 事件不存在或已处理(重投)
+            if payload.get("type") == "group_mention" and self._group_agent is not None:
+                await self._group_agent.handle_group_mention(payload)
+            await self._mark_event_processed(event_id)
         except Exception:
-            self._logger.exception("inbound_event 状态回写失败 id=%s", event_id)
+            self._logger.exception("inbound_event 处理失败 id=%s", event_id)
+
+    async def _load_inbound_event(self, event_id: int) -> dict | None:
+        """取事件行 payload;行不存在或已 processed 返回 None(幂等闸)。"""
+        async with self._ctx.session_factory() as session:
+            event = await session.scalar(select(InboundEvent).where(InboundEvent.id == event_id))
+        if event is None:
+            self._logger.warning("inbound_event 行不存在 id=%s", event_id)
+            return None
+        if event.status == "processed":
+            self._logger.info("inbound_event 已处理(重投),跳过 id=%s", event_id)
+            return None
+        return event.payload
+
+    async def _mark_event_processed(self, event_id: int) -> None:
+        async with self._ctx.session_factory() as session:
+            result = await session.execute(
+                update(InboundEvent)
+                .where(InboundEvent.id == event_id, InboundEvent.status == "received")
+                .values(status="processed", processed_at=func.now())
+            )
+            await session.commit()
+        if result.rowcount == 0:
+            self._logger.warning("inbound_event 标记失败(行不存在或已处理) id=%s", event_id)
+        else:
+            self._logger.info("inbound_event 已处理 id=%s", event_id)

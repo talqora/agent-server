@@ -84,6 +84,17 @@ class Settings(BaseServiceSettings):
     # 出入站都用 X-Agent-Token 头;空 = 入站端点一律 401,防「未配置即裸奔」)
     agent_internal_token: str = ""
 
+    # ── 群化身(需求 2:群聊 @bot 应答,方案 §4.2)──
+    group_agent_enabled: bool = True
+    # 拉本群最近 N 条消息作为应答上下文
+    group_agent_context_limit: int = 20
+    # 每群每分钟最多应答次数(防刷屏,方案 §4.2「每分钟最多 3 次应答」)
+    group_agent_rate_limit_per_min: int = 3
+    # 拼 prompt 的群消息原文字符上限(超长截断,控制 token 成本)
+    group_agent_context_max_chars: int = 2400
+    # 回复轻量校验:非空且不超过该长度(超出截断或丢弃,防刷屏)
+    group_agent_reply_max_chars: int = 500
+
 
 @lru_cache
 def get_settings() -> Settings:
