@@ -13,6 +13,7 @@ import logging
 from typing import Any, Protocol
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.db.models import (
@@ -302,15 +303,19 @@ class ProactiveService:
     # ── 设置与草稿(HTTP 端点) ──
 
     async def _get_settings(self, user_id: int) -> UserAgentSettings:
+        """幂等取设置行(不存在则插入;并发安全:ON CONFLICT DO NOTHING)。"""
         async with self._sf() as session:
+            stmt = (
+                pg_insert(UserAgentSettings)
+                .values(user_id=user_id)
+                .on_conflict_do_nothing(index_elements=["user_id"])
+            )
+            await session.execute(stmt)
+            await session.commit()
             row = await session.scalar(
                 select(UserAgentSettings).where(UserAgentSettings.user_id == user_id)
             )
-            if row is None:
-                session.add(UserAgentSettings(user_id=user_id))
-                await session.commit()
-                return UserAgentSettings(user_id=user_id)
-            return row
+            return row if row is not None else UserAgentSettings(user_id=user_id)
 
     async def get_settings(self, user_id: int) -> UserAgentSettings:
         return await self._get_settings(user_id)
@@ -324,19 +329,24 @@ class ProactiveService:
         daily_remind_limit: int | None = None,
         auto_reply_groups: list[dict[str, Any]] | None = None,
     ) -> UserAgentSettings:
-        row = await self._get_settings(user_id)
-        async with self._sf() as session:
-            merged = await session.get(UserAgentSettings, user_id)
-            if merged is None:
-                merged = UserAgentSettings(user_id=user_id)
-                session.add(merged)
-            if proactive_enabled is not None:
-                merged.proactive_enabled = proactive_enabled
-            if daily_remind_limit is not None:
-                merged.daily_remind_limit = max(0, daily_remind_limit)
-            if auto_reply_groups is not None:
-                merged.auto_reply_groups = auto_reply_groups
-            await session.commit()
+        """upsert 更新设置(并发安全:首次保存不会撞主键唯一约束)。"""
+        updates: dict[str, Any] = {}
+        if proactive_enabled is not None:
+            updates["proactive_enabled"] = proactive_enabled
+        if daily_remind_limit is not None:
+            updates["daily_remind_limit"] = max(0, daily_remind_limit)
+        if auto_reply_groups is not None:
+            updates["auto_reply_groups"] = auto_reply_groups
+        if updates:
+            async with self._sf() as session:
+                stmt = pg_insert(UserAgentSettings).values(user_id=user_id, **updates)
+                stmt = stmt.on_conflict_do_update(
+                    index_elements=["user_id"],
+                    set_={k: getattr(stmt.excluded, k) for k in updates},
+                )
+                await session.execute(stmt)
+                await session.commit()
+        merged = await self._get_settings(user_id)
         # biz 薄表同步:事件派发过滤条件
         if proactive_enabled is not None and self._biz is not None:
             try:

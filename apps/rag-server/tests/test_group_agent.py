@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-
 from rag_server.modules.group_agent.orchestrator import GroupAgentOrchestrator
 from rag_server.modules.group_agent.prompts import SYSTEM_PROMPT, build_messages
 
@@ -38,7 +37,11 @@ class FakeLlm:
 
 class FakeBiz:
     def __init__(self, messages: list[dict[str, Any]] | None = None) -> None:
-        self.messages = messages if messages is not None else [{"sender_id": 1, "content": "hi", "type": "text"}]
+        self.messages = (
+            messages
+            if messages is not None
+            else [{"sender_id": 1, "content": "hi", "type": "text"}]
+        )
         self.pulls: list[dict[str, Any]] = []
         self.sends: list[dict[str, Any]] = []
 
@@ -48,7 +51,16 @@ class FakeBiz:
         )
         return {"success": True, "data": self.messages, "hasMore": False, "beforeSeq": 0}
 
-    async def send_message_bot(self, bot_user_id, conversation_id, client_msg_id, content, msg_type="text", mentions=None, extra=None):
+    async def send_message_bot(
+        self,
+        bot_user_id,
+        conversation_id,
+        client_msg_id,
+        content,
+        msg_type="text",
+        mentions=None,
+        extra=None,
+    ):
         self.sends.append(
             {
                 "bot_user_id": bot_user_id,
@@ -63,7 +75,10 @@ class FakeBiz:
 
 def make_orch(settings, llm, biz, enabled_bots):
     orch = GroupAgentOrchestrator(
-        session_factory=None, llm=llm, biz=biz, settings=settings  # type: ignore[arg-type]
+        session_factory=None,
+        llm=llm,
+        biz=biz,
+        settings=settings,  # type: ignore[arg-type]
     )
 
     async def fake_find(bot_user_id: int) -> Any:

@@ -78,15 +78,19 @@ class ChatIndexService:
     # ── 设置读写 ──
 
     async def get_settings(self, user_id: int) -> UserAgentSettings:
+        """幂等取设置行(不存在则插入;并发安全:ON CONFLICT DO NOTHING)。"""
         async with self._sf() as session:
+            stmt = (
+                pg_insert(UserAgentSettings)
+                .values(user_id=user_id)
+                .on_conflict_do_nothing(index_elements=["user_id"])
+            )
+            await session.execute(stmt)
+            await session.commit()
             row = await session.scalar(
                 select(UserAgentSettings).where(UserAgentSettings.user_id == user_id)
             )
-            if row is None:
-                session.add(UserAgentSettings(user_id=user_id))
-                await session.commit()
-                return UserAgentSettings(user_id=user_id)
-            return row
+            return row if row is not None else UserAgentSettings(user_id=user_id)
 
     async def is_index_enabled(self, user_id: int) -> bool:
         return (await self.get_settings(user_id)).chat_index_enabled

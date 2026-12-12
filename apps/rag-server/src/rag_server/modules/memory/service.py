@@ -12,6 +12,7 @@ import logging
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.db.models import Memory, UserProfile
@@ -259,13 +260,17 @@ class MemoryService:
     # ── 画像 ──
 
     async def get_profile(self, user_id: int) -> UserProfile:
+        """幂等取画像行(不存在则插入;并发安全:ON CONFLICT DO NOTHING)。"""
         async with self._sf() as session:
+            stmt = (
+                pg_insert(UserProfile)
+                .values(user_id=user_id)
+                .on_conflict_do_nothing(index_elements=["user_id"])
+            )
+            await session.execute(stmt)
+            await session.commit()
             row = await session.scalar(select(UserProfile).where(UserProfile.user_id == user_id))
-            if row is None:
-                session.add(UserProfile(user_id=user_id))
-                await session.commit()
-                return UserProfile(user_id=user_id)
-            return row
+            return row if row is not None else UserProfile(user_id=user_id)
 
     async def update_profile(
         self, user_id: int, facts: list[str] | None, preferences: list[str] | None

@@ -19,11 +19,10 @@ import pytest
 from agent_core.queue import RUN_JOB_KIND_AGENT_EVENT, RunJob
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Insert, Select
-
 from rag_server.deps import get_ctx, get_producer
 from rag_server.main import create_app
 from rag_server.modules.bridge.client import BizAPIError, BizClient
+from sqlalchemy import Insert, Select
 
 AGENT_TOKEN = "dev-agent-token"
 

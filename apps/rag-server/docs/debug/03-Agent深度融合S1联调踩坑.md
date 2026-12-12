@@ -1,8 +1,8 @@
-# Agent 深度融合 S1 联调踩坑记录(中间件腐化 / 幂等序列号 / e2e 文案等)
+# Agent 深度融合 S1-S6 联调踩坑记录(中间件腐化 / 幂等 / 身份口径 / e2e 文案等)
 
-> S1 底座(biz ↔ agent-server 通道)本地全链路联调与浏览器 e2e 中实际踩到的坑。
+> Agent 深度融合 S1-S6 本地全链路联调与浏览器 e2e 中实际踩到的坑。
 > 每条都是"现象 → 根因 → 修复",供后续排障对照。方案设计本身见
-> `docs/技术方案/14-Agent深度融合S1底座实施记录.md`。
+> `docs/技术方案/14`(S1)、`15`(S2)、`16`(S3-S6)。
 
 ---
 
@@ -99,3 +99,55 @@
   `users.nickname` 写了「群助手」,`group_members` 行没写 nickname。
 - **修复**:`EnableGroupAgent` 入群 INSERT 显式带 `nickname='群助手'`
   (ON CONFLICT DO UPDATE 同步),users upsert 的 DO UPDATE 也重置 nickname——两处一致。
+
+## 10. 三套用户键口径错配——biz id / 本地 id / billing_subject
+
+- **现象**:S3 开关同步把本地联合身份 id(如 48)写进 biz 薄表(biz 按 10633 过滤),
+  事件派发静默失效;S6 增量索引用 biz id 查本地 settings,永远查不到。两处都无报错,
+  只有「功能不生效」。
+- **根因**:系统并存三套键:biz 用户 id(biz 侧一切与事件载荷)、本地联合身份 id
+  (rag.users 主键,settings/记忆/索引的键)、billing_subject(HTTP RS256 token 的 sub)。
+  写本地表用本地 id;调 biz 一律用 biz id(HTTP 用 billing_subject,worker 无 contextvar,
+  必须 `federated.resolve_local_user_id(issuer, subject)` 映射后使用)。
+- **修复**:`chat_index.enable/disable`、`proactive.update_settings` 显式接收
+  `biz_subject`(router 从 billing_subject 取);事件驱动路径先映射再查/写本地表。
+
+## 11. 意图路由把「回忆聊天」判到 fast path → 聊天参考工具永远不被调用
+
+- **现象**:S3 联调时问「我之前聊过什么」,路由决策 `other → fast`,回答不引用聊天,
+  chat_search 从未执行(工具只在 agent path 注册)。
+- **根因**:CLASSIFY_PROMPT 不知道 chat_search/chat_history 的存在,fast path
+  没有这些工具,模型自然答「我不知道你的聊天内容」。
+- **修复**:路由 prompt 声明聊天工具能力 + 硬规则「回忆自身聊天历史的问题必须走
+  agent」。用户未开索引时工具返回「尚未开启」提示兜底,无需动态 prompt。
+
+## 12. 「读不到就插入」的设置行并发撞主键(StrictMode 双请求 500)
+
+- **现象**:新用户首次保存主动设置,PUT 返回 500
+  `duplicate key value violates unique constraint "user_agent_settings_pkey"`;
+  第二次保存(行已存在)又恢复正常。
+- **根因**:`_get_settings` 用「SELECT → 无则 add+commit」,前端 StrictMode/重复
+  保存产生两个并发请求,双双判定不存在 → 双 INSERT 撞唯一约束。
+- **修复**:三处同模式(user_agent_settings / user_profiles / chat_index settings)
+  统一改为 `pg_insert ... ON CONFLICT DO NOTHING`(取行)/ `ON CONFLICT DO UPDATE`
+  (更新)幂等 upsert;`_get_settings` 先 DO NOTHING 插入再 SELECT。
+
+## 13. e2e 里 admin 开通额度覆盖了用户 cookie → 后续请求全变成 admin 身份
+
+- **现象**:20 脚本保存设置后,rag 侧没有该用户的任何记录(biz 薄表/本地号都不
+  存在),但 PUT 显示 200。
+- **根因**:脚本在 pageA 里 `fetch('/api/admin/login')` 开通 AI 额度,admin 的
+  会话 cookie 覆盖了 A 的登录态;之后 agentView 铸造的是 **admin 的** agent-token,
+  「设置保存成功」其实全写在了 admin 名下。
+- **修复**:admin 操作必须用独立 browser context(19 脚本同款);断言「保存生效」
+  要经页面内 fetch 后端校验,不能只信 UI 无报错。
+
+## 14. MemoryTab 把 `source_ref` 对象直接渲染进 JSX → agentView 整体白屏
+
+- **现象**:有记忆数据的老用户打开 agentView,报
+  `Objects are not valid as a React child (found: object with keys {runId, conversationId})`,
+  整个面板白屏;新用户(无记忆)不触发。
+- **根因**:memoryTab 渲染 `{t(...)}: {m.sourceRef}` 把 JSONB 对象当 React child;
+  tab 常驻挂载(display:none 不卸载),老用户一进面板就炸,且错误边界把整页带走。
+- **修复**:渲染前判空并序列化(展示 `#conversationId` 或 JSON.stringify)。
+  教训:后端 JSONB 字段进前端类型时,渲染端必须假设它可能是任意对象。

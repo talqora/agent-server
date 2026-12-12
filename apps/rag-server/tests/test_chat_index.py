@@ -60,12 +60,13 @@ class FakeSession:
         if isinstance(stmt, Insert):
             params = stmt.compile().params
             uid = int(params["user_id"])
-            enabled = bool(params.get("chat_index_enabled", False))
             row = self._f.settings.get(uid)
             if row is None:
                 row = UserAgentSettings(user_id=uid)
                 self._f.settings[uid] = row
-            row.chat_index_enabled = enabled
+            # 仅当语句显式携带该字段才更新(_get_settings 的 DO NOTHING insert 不带)
+            if "chat_index_enabled" in params:
+                row.chat_index_enabled = bool(params["chat_index_enabled"])
         return FakeResult()
 
     async def scalar(self, stmt: Any) -> Any:

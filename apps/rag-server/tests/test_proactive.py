@@ -10,6 +10,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from sqlalchemy import Select
+from sqlalchemy.dialects.postgresql import Insert, insert as pg_insert
+
 from rag_server.db.models import AgentBot, DraftedReply, ProactiveDecision, UserAgentSettings
 from rag_server.modules.proactive.service import ProactiveService
 
@@ -151,6 +154,21 @@ class FakeSession:
         return SimpleNamespace(all=lambda: [])
 
     async def execute(self, stmt: Any) -> Any:
+        # pg_insert(UserAgentSettings) upsert 语义(与实现 ON CONFLICT 对齐)
+        if isinstance(stmt, Insert) and "user_agent_settings" in str(stmt):
+            params = stmt.compile().params
+            uid = int(params["user_id"])
+            row = self._s.settings.get(uid)
+            if row is None:
+                row = UserAgentSettings(user_id=uid)
+                self._s.settings[uid] = row
+            # values 里的字段直接覆盖(参数名无 _1 后缀的是 values 部分)
+            if "proactive_enabled" in params:
+                row.proactive_enabled = bool(params["proactive_enabled"])
+            if "daily_remind_limit" in params:
+                row.daily_remind_limit = int(params["daily_remind_limit"])
+            if "auto_reply_groups" in params:
+                row.auto_reply_groups = params["auto_reply_groups"]
         return SimpleNamespace()
 
 
