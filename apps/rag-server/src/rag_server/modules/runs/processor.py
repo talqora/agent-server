@@ -46,6 +46,8 @@ class RunProcessor:
             vector=ctx.vector,
             run_engine=ctx.run_engine,
             settings=ctx.settings,
+            chat_index=ctx.chat_index,
+            biz_client=ctx.biz_client,
         )
         # 群化身编排(需求 2):仅当 biz 通道已装配且开关打开;否则事件只标记不编排
         self._group_agent: GroupAgentOrchestrator | None = None
@@ -146,6 +148,9 @@ class RunProcessor:
                 return  # 事件不存在或已处理(重投)
             if payload.get("type") == "group_mention" and self._group_agent is not None:
                 await self._group_agent.handle_group_mention(payload)
+            elif payload.get("type") == "message_created":
+                # S3 聊天索引:对开启索引的用户增量 upsert 事件携带的原文
+                await self._ctx.chat_index.handle_message_created(payload)
             await self._mark_event_processed(event_id)
         except Exception:
             self._logger.exception("inbound_event 处理失败 id=%s", event_id)

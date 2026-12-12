@@ -24,6 +24,7 @@ from rag_server.errors import install_error_handlers
 from rag_server.modules.agent.router import router as agent_router
 from rag_server.modules.auth.router import router as auth_router
 from rag_server.modules.bridge.router import router as bridge_router
+from rag_server.modules.chat_index.router import router as chat_index_router
 from rag_server.modules.conversations.router import router as conversations_router
 from rag_server.modules.documents.router import router as documents_router
 from rag_server.modules.health.router import router as health_router
@@ -87,6 +88,8 @@ def create_app() -> FastAPI:
     app.include_router(unified_router, prefix=api_prefix)
     # biz 桥接内部端点(/api/internal/agent/*,X-Agent-Token 共享令牌)
     app.include_router(bridge_router, prefix=api_prefix)
+    # 聊天索引开关(S3 面板聊天参考,用户态 JWT)
+    app.include_router(chat_index_router, prefix=api_prefix)
     return app
 
 

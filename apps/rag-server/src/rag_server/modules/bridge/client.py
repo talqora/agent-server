@@ -80,6 +80,18 @@ class BizClient:
         )
         return self._unwrap(resp)
 
+    async def pull_conversations_user(self, agent_token: str) -> dict[str, Any]:
+        """用户模式拉会话列表(S3 聊天索引批量建索引用;D7 转发 agent-token)。
+
+        返回 {"success": true, "data": [{conversationId, convType, title, lastActivity,
+        peerId?, peerName?}]},按活跃倒序。
+        """
+        resp = await self._client.get(
+            "/api/internal/agent/conversations",
+            headers={"Authorization": f"Bearer {agent_token}"},
+        )
+        return self._unwrap(resp)
+
     async def send_message_bot(
         self,
         bot_user_id: int,

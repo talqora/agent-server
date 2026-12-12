@@ -21,6 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from rag_server.db.adapters import SqlAlchemyRunRepository, SqlAlchemyUserStore
 from rag_server.modules.bridge.client import BizClient
+from rag_server.modules.chat_index.service import ChatIndexService
+from rag_server.modules.chat_index.store import ChatIndexStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -45,6 +47,8 @@ class CoreContext:
     billing_client: BillingClient | None
     # biz 桥接出站客户端(拉消息/bot 发消息/开关同步;biz_base_url 为空时不装配)
     biz_client: BizClient | None
+    # 聊天索引(S3 面板聊天参考:开关编排 + Milvus agent_chat_index)
+    chat_index: ChatIndexService
 
 
 async def build_core(settings: Settings) -> CoreContext:
@@ -83,7 +87,9 @@ async def build_core(settings: Settings) -> CoreContext:
         billing_client = BillingClient(
             settings.biz_billing_base_url, settings.billing_internal_token
         )
-        usage_reporter = UsageReporter(billing_client, subject_resolver=user_store.find_subject_by_id)
+        usage_reporter = UsageReporter(
+            billing_client, subject_resolver=user_store.find_subject_by_id
+        )
 
     # biz 桥接装配(S1 底座):biz_base_url 非空才建出站客户端;S2 编排消费它。
     biz_client: BizClient | None = None
@@ -99,6 +105,24 @@ async def build_core(settings: Settings) -> CoreContext:
         embed_base_url=settings.llm_embed_base_url,
         embed_api_key=settings.llm_embed_api_key,
         usage_reporter=usage_reporter,
+    )
+
+    # 聊天索引装配(S3):独立 Milvus 集合 agent_chat_index,启动即幂等建集合;
+    # 依赖 llm(embed),故在 LlmClient 之后装配。
+    chat_index_store = ChatIndexStore(
+        address=settings.milvus_address,
+        token=settings.milvus_token,
+        vector_size=settings.milvus_vector_size,
+    )
+    await chat_index_store.ensure_collection()
+    chat_index = ChatIndexService(
+        session_factory=session_factory,
+        llm=llm,
+        settings=settings,
+        store=chat_index_store,
+        biz=biz_client,
+        federated=federated,
+        federated_issuer=settings.oauth_issuer,
     )
 
     logger.info(
@@ -123,6 +147,7 @@ async def build_core(settings: Settings) -> CoreContext:
         usage_reporter=usage_reporter,
         billing_client=billing_client,
         biz_client=biz_client,
+        chat_index=chat_index,
     )
 
 

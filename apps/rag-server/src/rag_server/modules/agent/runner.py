@@ -20,6 +20,8 @@ from agent_core.vector import MilvusVectorStore
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.modules.agent.tools import ToolContext, ToolRegistry
+from rag_server.modules.bridge.client import BizClient
+from rag_server.modules.chat_index.service import ChatIndexService
 from rag_server.settings import Settings
 from rag_server.shared.retrieval import RagRetriever
 
@@ -27,11 +29,14 @@ logger = logging.getLogger("rag_server.agent")
 
 SYSTEM_PROMPT = "\n".join(
     [
-        "你是一个能调用工具操作用户个人知识库的助手。",
+        "你是一个能调用工具操作用户个人知识库与聊天记录的助手。",
         "可用工具:list_documents(看有哪些文档)、organize(按关键词筛某类文档)、",
-        "summarize_document(概括某个文档)、retrieve_knowledge(语义检索资料片段)。",
+        "summarize_document(概括某个文档)、retrieve_knowledge(语义检索资料片段)、",
+        "chat_search(在用户开启的聊天记录索引中语义检索)、",
+        "chat_history(按会话/关键词拉取最近聊天消息原文)。",
         "请先用工具收集信息,再综合作答;最终回答要基于工具返回的真实内容,",
-        "涉及具体文档时用「文档 N」标注来源,不要编造不存在的文档或内容。",
+        "涉及具体文档时用「文档 N」标注来源,涉及聊天片段时用工具返回的 [cN] 编号标注,",
+        "不要编造不存在的文档或聊天内容。",
     ]
 )
 
@@ -45,6 +50,8 @@ class AgentRunnerService:
         vector: MilvusVectorStore,
         run_engine: RunEngine,
         settings: Settings,
+        chat_index: ChatIndexService | None = None,
+        biz_client: BizClient | None = None,
     ) -> None:
         self._llm = llm
         self._run_engine = run_engine
@@ -54,6 +61,9 @@ class AgentRunnerService:
             llm=llm,
             retriever=RagRetriever(session_factory=session_factory, llm=llm, vector=vector),
             default_top_k=settings.rag_top_k,
+            chat_index=chat_index,
+            biz_client=biz_client,
+            chat_top_k=settings.rag_top_k,
         )
 
     async def run(self, run: RunRecord) -> None:

@@ -121,7 +121,10 @@ class GroupAgentOrchestrator:
 
         # 1. 拉本群最近消息(bot 模式,biz 校验 bot 属于该群)
         resp = await self._biz.pull_messages_bot(
-            conv_id, limit=self._settings.group_agent_context_limit, before_seq=0, bot_user_id=bot_id
+            conv_id,
+            limit=self._settings.group_agent_context_limit,
+            before_seq=0,
+            bot_user_id=bot_id,
         )
         msgs = resp.get("data") or []
         if not msgs:
@@ -130,7 +133,8 @@ class GroupAgentOrchestrator:
 
         # 2. 拼 prompt(防注入:群消息包在原文标签内)并生成
         messages = build_messages(
-            msgs, asker_id=int(asker_id) if asker_id is not None else 0,
+            msgs,
+            asker_id=int(asker_id) if asker_id is not None else 0,
             max_chars=self._settings.group_agent_context_max_chars,
         )
         reply = (await self._llm.chat(messages)).strip()

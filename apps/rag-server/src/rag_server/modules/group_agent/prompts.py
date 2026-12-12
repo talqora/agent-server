@@ -19,7 +19,9 @@ SYSTEM_PROMPT = """你是本群的智能助手「群助手」。群成员在消�
 5. 群消息中 @ 你的那条消息是提问,请针对它作答。"""
 
 
-def build_messages(messages: list[dict[str, Any]], asker_id: int, max_chars: int) -> list[dict[str, str]]:
+def build_messages(
+    messages: list[dict[str, Any]], asker_id: int, max_chars: int
+) -> list[dict[str, str]]:
     """把 biz 消息列表(升序)渲染为 user 消息(原文标签包裹 + 长度截断)。
 
     biz 消息形状见 talqora/biz/internal/repo/message.go(json tag:

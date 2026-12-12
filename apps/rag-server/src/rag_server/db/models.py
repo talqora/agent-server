@@ -298,8 +298,34 @@ class InboundEvent(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     server_msg_id: Mapped[int] = mapped_column(BigInteger)
-    event_type: Mapped[str] = mapped_column(String(32))  # group_mention / user_mentioned / message_created
+    event_type: Mapped[str] = mapped_column(
+        String(32)
+    )  # group_mention / user_mentioned / message_created
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), server_default=text("'received'"))
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UserAgentSettings(Base):
+    """三个化身的开关中枢(方案 §5.2)。
+
+    S3 只用 chat_index_enabled(面板「参考我的聊天记录」);
+    proactive_enabled / auto_reply_groups / daily_remind_limit 预留给 S6 主动引擎。
+    与 biz 侧 user_agent_switches 薄表的关系:biz 表是事件派发的过滤条件
+    (由本服务经内部端点同步),本表是用户侧设置的权威(面板读写)。
+    """
+
+    __tablename__ = "user_agent_settings"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_index_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    proactive_enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    auto_reply_groups: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    daily_remind_limit: Mapped[int] = mapped_column(Integer, server_default=text("10"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

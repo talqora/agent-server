@@ -18,10 +18,38 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.db.models import Document, DocumentChunk
+from rag_server.deps import user_agent_token
+from rag_server.modules.bridge.client import BizClient
+from rag_server.modules.chat_index.service import ChatIndexService
 from rag_server.shared.retrieval import RagRetriever
 
 # 喂回模型的工具结果上限,防单条工具输出塞爆上下文
 MAX_DOC_CHARS = 6000
+
+
+def _fmt_time(unix: int) -> str:
+    """unix 秒 → 'MM-DD HH:MM'(失败回 0 的显示为 '--')。"""
+    if not unix:
+        return "--"
+    try:
+        import time
+
+        return time.strftime("%m-%d %H:%M", time.localtime(unix))
+    except (OverflowError, OSError, ValueError):
+        return "--"
+
+
+def _msg_unix(msg: dict[str, Any]) -> int:
+    """biz 消息时间戳(ISO8601)→ unix 秒;失败回 0。"""
+    raw = msg.get("timestamp") or msg.get("createdAt")
+    if not raw:
+        return 0
+    try:
+        from datetime import datetime
+
+        return int(datetime.fromisoformat(str(raw).replace("Z", "+00:00")).timestamp())
+    except (ValueError, TypeError):
+        return 0
 
 
 @dataclass(frozen=True)
@@ -50,20 +78,29 @@ class ToolRegistry:
         llm: LlmClient,
         retriever: RagRetriever,
         default_top_k: int,
+        chat_index: ChatIndexService | None = None,
+        biz_client: BizClient | None = None,
+        chat_top_k: int = 6,
     ) -> None:
         self._sf = session_factory
         self._llm = llm
         self._retriever = retriever
         self._default_top_k = default_top_k
-        self._tools: dict[str, AgentTool] = {
-            t.name: t
-            for t in (
-                self._retrieve_knowledge(),
-                self._list_documents(),
-                self._summarize_document(),
-                self._organize(),
-            )
-        }
+        self._chat_index = chat_index
+        self._biz = biz_client
+        self._chat_top_k = chat_top_k
+        tools: list[AgentTool] = [
+            self._retrieve_knowledge(),
+            self._list_documents(),
+            self._summarize_document(),
+            self._organize(),
+        ]
+        # 聊天参考工具(S3):仅当索引/通道装配后才注册(未装配则工具缺席,模型不会调用)
+        if chat_index is not None:
+            tools.append(self._chat_search())
+        if biz_client is not None:
+            tools.append(self._chat_history())
+        self._tools: dict[str, AgentTool] = {t.name: t for t in tools}
 
     def schemas(self) -> list[ChatCompletionToolParam]:
         """全部工具的 schema,直接喂给 chat_with_tools。"""
@@ -71,6 +108,139 @@ class ToolRegistry:
 
     def get(self, name: str) -> AgentTool | None:
         return self._tools.get(name)
+
+    # ── S3 聊天参考工具 ──
+
+    def _chat_search(self) -> AgentTool:
+        """chat_search:在用户聊天索引里语义检索(方案 §4.3 L2 全局检索)。"""
+
+        async def run(args: dict[str, Any], ctx: ToolContext) -> str:
+            query = _as_string(args.get("query")).strip()
+            if not query:
+                return "错误:query 不能为空"
+            if not await self._chat_index.is_index_enabled(ctx.user_id):  # type: ignore[union-attr]
+                return "用户尚未开启「参考我的聊天记录」,没有可检索的聊天内容。"
+            hits = await self._chat_index.search(  # type: ignore[union-attr]
+                ctx.user_id, query, self._chat_top_k
+            )
+            if not hits:
+                return "没有在聊天记录中检索到相关内容。"
+            lines = []
+            for i, h in enumerate(hits, start=1):
+                when = _fmt_time(h.sent_at)
+                scope = "私聊" if h.is_private else "群聊"
+                lines.append(f"[c{i}] ({scope} {h.conversation_id},时间 {when}) {h.content}")
+            return "在用户聊天记录中检索到以下片段(回答时如引用请用 [cN] 编号标注):\n" + "\n".join(
+                lines
+            )
+
+        return AgentTool(
+            name="chat_search",
+            schema={
+                "type": "function",
+                "function": {
+                    "name": "chat_search",
+                    "description": (
+                        "在用户开启的聊天记录索引中做语义检索,命中用户的聊天原文片段"
+                        "(带会话与时间)。用户问「我聊过什么/我之前说过」这类回忆性问题时使用;"
+                        "需要先了解用户某次聊天内容时可先检索再按会话取窗口。"
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "query": {"type": "string", "description": "检索关键词或问题"}
+                        },
+                        "required": ["query"],
+                    },
+                },
+            },
+            run=run,
+        )
+
+    def _chat_history(self) -> AgentTool:
+        """chat_history:按会话/关键词取最近聊天窗口(方案 §4.3 L1 会话窗口)。
+
+        鉴权链路:biz 拉取转发当前请求的用户 agent-token(contextvar),由 biz 验签 +
+        成员校验——工具无法越权拉他人会话。
+        """
+
+        async def run(args: dict[str, Any], ctx: ToolContext) -> str:
+            token = user_agent_token.get()
+            if not token or self._biz is None:
+                return "错误:当前请求缺少 agent-token,无法拉取聊天记录"
+            conv_id = _as_string(args.get("conversationId")).strip()
+            keyword = _as_string(args.get("keyword")).strip()
+            if not conv_id and not keyword:
+                return "错误:conversationId 与 keyword 至少提供一个"
+            if not conv_id:
+                # 按关键词在会话列表里定位(标题 / 单聊对方名)
+                try:
+                    resp = await self._biz.pull_conversations_user(token)
+                except Exception:
+                    return "拉取会话列表失败"
+                convs = resp.get("data") or []
+                kw = keyword.lower()
+                matched = [
+                    c
+                    for c in convs
+                    if kw
+                    in (
+                        str(c.get("title") or "")
+                        + " "
+                        + str(c.get("peerName") or "")
+                        + " "
+                        + str(c.get("peerId") or "")
+                    ).lower()
+                ][:3]
+                if not matched:
+                    return f"没有找到与「{keyword}」匹配的会话。"
+                conv_id = str(matched[0].get("conversationId") or "")
+            try:
+                resp = await self._biz.pull_messages_user(
+                    conv_id, limit=20, before_seq=0, agent_token=token
+                )
+            except Exception:
+                return f"拉取会话 {conv_id} 的消息失败"
+            msgs = resp.get("data") or []
+            if not msgs:
+                return f"会话 {conv_id} 没有文本消息。"
+            lines = [
+                f"[{_fmt_time(_msg_unix(m))}] 成员{m.get('sender_id')}: {m.get('content')}"
+                for m in msgs
+                if (m.get("type") in (None, "text")) and str(m.get("content") or "").strip()
+            ]
+            if not lines:
+                return f"会话 {conv_id} 没有文本消息。"
+            return f"会话 {conv_id} 最近 {len(lines)} 条消息(时间从早到晚):\n" + "\n".join(lines)
+
+        return AgentTool(
+            name="chat_history",
+            schema={
+                "type": "function",
+                "function": {
+                    "name": "chat_history",
+                    "description": (
+                        "拉取某个聊天会话的最近消息原文。用户提到具体的人或群"
+                        "(如「我和 X 聊了什么」「群里最近在讨论什么」)时,用 keyword 定位;"
+                        "已通过 chat_search 拿到会话编号时用 conversationId 直接取窗口。"
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "conversationId": {
+                                "type": "string",
+                                "description": "会话编号(形如 single_1_2 / group_3),与 keyword 二选一",
+                            },
+                            "keyword": {
+                                "type": "string",
+                                "description": "按会话标题或对方昵称定位会话的关键词",
+                            },
+                        },
+                    },
+                },
+            },
+            run=run,
+        )
 
     # ── 工具实现 ──
 
