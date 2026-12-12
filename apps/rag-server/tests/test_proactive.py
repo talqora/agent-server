@@ -33,9 +33,11 @@ class FakeLlm:
 
 
 class FakeBiz:
-    def __init__(self) -> None:
+    def __init__(self, group_members: list[dict[str, Any]] | None = None) -> None:
         self.sent: list[dict[str, Any]] = []
         self.synced: list[dict[str, Any]] = []
+        # 群资料桩(None = 拉取失败,测昵称降级)
+        self.group_members = group_members
 
     async def send_message_bot(
         self,
@@ -48,9 +50,22 @@ class FakeBiz:
         extra=None,
     ):
         self.sent.append(
-            {"bot_user_id": bot_user_id, "conversation_id": conversation_id, "content": content}
+            {
+                "bot_user_id": bot_user_id,
+                "conversation_id": conversation_id,
+                "content": content,
+                "extra": extra,
+            }
         )
         return {"success": True}
+
+    async def pull_group_info(self, group_id, bot_user_id):
+        if self.group_members is None:
+            raise RuntimeError("群资料拉取失败")
+        return {
+            "success": True,
+            "data": {"groupId": group_id, "name": "g", "members": self.group_members},
+        }
 
     async def sync_settings(self, user_id, proactive_enabled=None, chat_index_enabled=None):
         self.synced.append({"user_id": user_id, "proactive": proactive_enabled})
@@ -78,6 +93,7 @@ class FakeStore:
         self.drafts: dict[int, DraftedReply] = {}
         self.settings: dict[int, UserAgentSettings] = {}
         self.bots: list[AgentBot] = []
+        self.today_remind_count = 0  # _remind_allowed 的 count 查询结果桩
         self._next = 100
 
     def next_id(self) -> int:
@@ -137,7 +153,7 @@ class FakeSession:
             uid = int(next(v for k, v in params.items() if k.startswith("user_id")))
             return self._s.settings.get(uid)
         if "proactive_decisions" in text and "count" in text:
-            return 0
+            return self._s.today_remind_count
         if "proactive_decisions" in text:
             eid = int(next(v for k, v in params.items() if k.startswith("event_id")))
             return self._s.decisions.get(eid)
@@ -159,6 +175,11 @@ class FakeSession:
             row = self._s.settings.get(uid)
             if row is None:
                 row = UserAgentSettings(user_id=uid)
+                # 模拟 server_default(与真实 DB 列默认一致,不能留 None)
+                row.chat_index_enabled = False
+                row.proactive_enabled = False
+                row.auto_reply_groups = []
+                row.daily_remind_limit = 10
                 self._s.settings[uid] = row
             # values 里的字段直接覆盖(参数名无 _1 后缀的是 values 部分)
             if "proactive_enabled" in params:
@@ -182,9 +203,10 @@ def make_service(
     llm: FakeLlm | None = None,
     store: FakeStore | None = None,
     id_map: dict[int, int] | None = None,
+    biz: FakeBiz | None = None,
 ) -> tuple[ProactiveService, FakeStore, FakeBiz, FakeMemories, FakeLlm]:
     store = store or FakeStore()
-    biz = FakeBiz()
+    biz = biz or FakeBiz()
     memories = FakeMemories()
     llm = llm or FakeLlm()
     svc = ProactiveService(
@@ -323,6 +345,74 @@ async def test_record_writes_memory() -> None:
     assert len(mem.added) == 1
     assert mem.added[0]["kind"] == "episodic"
     assert store.decisions[501].decision == "record"
+
+
+@pytest.mark.asyncio
+async def test_remind_carries_jump_extra() -> None:
+    """提醒消息带结构化跳转信息(前端「查看原文」按钮数据来源,V-K1)。"""
+    llm = FakeLlm()
+    llm.replies = ['{"decision": "remind", "content": "有人在群里找你"}']
+    svc, _, biz, _, _ = make_service(llm=llm)
+
+    await svc.handle_user_mentioned(event(conversationId="group_9", seq=3))
+
+    assert len(biz.sent) == 1
+    assert biz.sent[0]["extra"] == {"agentRemind": {"conversationId": "group_9", "seq": 3}}
+
+
+@pytest.mark.asyncio
+async def test_auto_reply_uses_nickname_label() -> None:
+    """代答标注用昵称(而非裸数字 id);失败降级数字 id。"""
+    llm = FakeLlm()
+    llm.replies = ['{"decision": "auto_reply", "content": "他稍后回复"}']
+    store = FakeStore()
+    store.settings[7] = UserAgentSettings(user_id=7, auto_reply_groups=[{"groupId": 9}])
+    store.bots = [AgentBot(bot_user_id=99, group_id=9, owner_user_id=700, enabled=True)]
+    biz = FakeBiz(
+        group_members=[
+            {"userId": 42, "username": "u42", "nickname": "老王"},
+            {"userId": 700, "username": "u700", "nickname": "老李"},
+        ]
+    )
+    svc, _, _, _, _ = make_service(llm=llm, store=store, biz=biz)
+
+    await svc.handle_user_mentioned(event())
+
+    assert "代答" in biz.sent[0]["content"]
+    assert "(由 @老王 的助手代答)" in biz.sent[0]["content"]  # sender=42 → 昵称老王
+    assert "700" not in biz.sent[0]["content"]  # 不出现裸数字 id
+
+
+@pytest.mark.asyncio
+async def test_auto_reply_nickname_fallback_to_id() -> None:
+    """群资料拉取失败:标注降级为数字 id,代答本身不被阻塞。"""
+    llm = FakeLlm()
+    llm.replies = ['{"decision": "auto_reply", "content": "他稍后回复"}']
+    store = FakeStore()
+    store.settings[7] = UserAgentSettings(user_id=7, auto_reply_groups=[{"groupId": 9}])
+    store.bots = [AgentBot(bot_user_id=99, group_id=9, owner_user_id=700, enabled=True)]
+    biz = FakeBiz(group_members=None)  # 拉取失败
+    svc, _, _, _, _ = make_service(llm=llm, store=store, biz=biz)
+
+    await svc.handle_user_mentioned(event())
+
+    assert len(biz.sent) == 1
+    assert "(由 @700 的助手代答)" in biz.sent[0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_remind_limit_exceeded_downgrades_ignore() -> None:
+    """V-S2 日限额:今日提醒已达上限 → 不再发提醒,决策降级 ignore 但仍留痕。"""
+    llm = FakeLlm()
+    llm.replies = ['{"decision": "remind", "content": "有人在群里找你"}']
+    store = FakeStore()
+    store.today_remind_count = 10  # 已到上限(daily_remind_limit 默认 10)
+    svc, _, biz, _, _ = make_service(llm=llm, store=store)
+
+    await svc.handle_user_mentioned(event())
+
+    assert biz.sent == []  # 超限不再发提醒
+    assert store.decisions[501].decision == "ignore"  # 降级 ignore 但仍留痕
 
 
 @pytest.mark.asyncio

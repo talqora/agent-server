@@ -26,11 +26,14 @@ def make_settings(**overrides: Any) -> SimpleNamespace:
 
 
 class FakeLlm:
-    def __init__(self, reply: str = "你好,我是群助手") -> None:
+    def __init__(self, reply: str = "你好,我是群助手", raise_on_chat: bool = False) -> None:
         self.reply = reply
+        self.raise_on_chat = raise_on_chat
         self.calls: list[list[dict[str, str]]] = []
 
     async def chat(self, messages: list[dict[str, str]]) -> str:
+        if self.raise_on_chat:
+            raise RuntimeError("LLM 服务不可用")
         self.calls.append(messages)
         return self.reply
 
@@ -159,6 +162,19 @@ async def test_rate_limit_blocks_second_reply() -> None:
     await orch.handle_group_mention(event_payload(serverMsgId=124))
 
     assert len(biz.sends) == 1  # 第二条被限流拦截
+
+
+@pytest.mark.asyncio
+async def test_llm_exception_silent_no_reply() -> None:
+    """V-K4 故障注入:LLM 抛异常 → 不发送任何消息、不崩溃(事件仍被标记 processed)。"""
+    bot = SimpleNamespace(bot_user_id=7, group_id=9)
+    llm = FakeLlm(raise_on_chat=True)
+    biz = FakeBiz()
+    orch = make_orch(make_settings(), llm, biz, {7: bot})
+
+    await orch.handle_group_mention(event_payload())
+
+    assert biz.sends == []  # 静默不回复,无自动发出的群消息
 
 
 @pytest.mark.asyncio

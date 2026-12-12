@@ -72,6 +72,8 @@ class BizBridge(Protocol):
         extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]: ...
 
+    async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]: ...
+
     async def sync_settings(
         self,
         user_id: int,
@@ -145,7 +147,7 @@ class ProactiveService:
         result: dict[str, Any] = {}
         try:
             if decision == "remind":
-                result = await self._act_remind(biz_user_id, event_desc, content)
+                result = await self._act_remind(biz_user_id, event_desc, content, payload)
             elif decision == "draft":
                 result = await self._act_draft(local_id, payload, content)
             elif decision == "auto_reply":
@@ -199,16 +201,26 @@ class ProactiveService:
 
     # ── 行动 ──
 
-    async def _act_remind(self, biz_user_id: int, event_desc: str, content: str) -> dict[str, Any]:
+    async def _act_remind(
+        self, biz_user_id: int, event_desc: str, content: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
         if self._biz is None:
             return {"error": "no_biz"}
         text = content or f"有人 @ 了你:{event_desc}。需要回应吗?"
         client_msg_id = f"proactive-remind-{biz_user_id}-{int(__import__('time').time())}"
+        # extra 携带结构化跳转信息:前端据此渲染「查看原文」按钮跳回群消息(V-K1 跳转)
+        extra: dict[str, Any] = {
+            "agentRemind": {
+                "conversationId": str(payload.get("conversationId") or ""),
+                "seq": int(payload.get("seq") or 0),
+            }
+        }
         await self._biz.send_message_bot(
             bot_user_id=AGENT_ASSISTANT_BOT_ID,
             conversation_id=f"single_{min(AGENT_ASSISTANT_BOT_ID, biz_user_id)}_{max(AGENT_ASSISTANT_BOT_ID, biz_user_id)}",
             client_msg_id=client_msg_id,
             content=f"[主动提醒] {text}",
+            extra=extra,
         )
         return {"sent": True}
 
@@ -246,11 +258,22 @@ class ProactiveService:
         bot = await self._find_group_bot(int(gid))
         if bot is None:
             return {"error": "no_group_bot"}
+        # 标注用昵称(而非裸数字 id):拉群资料找被 @ 用户的昵称,失败降级数字 id
+        label = f"@{biz_user_id}"
+        try:
+            info = await self._biz.pull_group_info(bot.group_id, bot.bot_user_id)
+            sender_id = int(payload.get("senderId") or 0)
+            for m in (info.get("data") or {}).get("members") or []:
+                if int(m.get("userId") or 0) == sender_id:
+                    label = "@" + str(m.get("nickname") or m.get("username") or biz_user_id)
+                    break
+        except Exception:
+            logger.warning("代答标注昵称解析失败,降级数字 id gid=%s", gid)
         await self._biz.send_message_bot(
             bot_user_id=bot.bot_user_id,
             conversation_id=conv_id,
             client_msg_id=f"proactive-reply-{payload.get('serverMsgId')}-{bot.bot_user_id}",
-            content=f"{content}\n\n(由 @{biz_user_id} 的助手代答)",
+            content=f"{content}\n\n(由 {label} 的助手代答)",
             mentions=[int(payload.get("senderId") or 0)] if payload.get("senderId") else None,
         )
         return {"sent": True, "botUserId": bot.bot_user_id}

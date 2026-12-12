@@ -222,6 +222,34 @@ async def test_profile_text_and_update() -> None:
 
 
 @pytest.mark.asyncio
+async def test_feedback_correction_stored_and_retrieved() -> None:
+    """V-E1 纠正闭环:点踩 → 存 correction 记忆 → 相似问题检索注入该纠正。"""
+    from rag_server.modules.memory.store import MemoryHit
+
+    svc, store, _llm, sf = make_service()
+
+    # 点踩:产生一条 correction 记忆(PG 落库 + 向量双写)
+    count = await svc.record_feedback(user_id=7, task="周末去哪玩", answer="去爬山", rating="down")
+    assert count == 1
+    correction = next(m for m in sf.memories.values() if m.kind == "correction")
+    assert "去爬山" in correction.content and "点了踩" in correction.content
+
+    # 相似问题检索:命中该纠正并注入(纠正后再次提问体现纠正的机制落点)
+    correction_hit = next(u for u in store.upserted if u["kind"] == "correction")
+    store.hits = [
+        MemoryHit(
+            memory_id=correction_hit["memory_id"],
+            kind="correction",
+            content=correction.content,
+            score=0.9,
+        )
+    ]
+    text = await svc.retrieve_text(7, "周末去哪玩")
+    assert "[correction]" in text
+    assert "点了踩" in text
+
+
+@pytest.mark.asyncio
 async def test_retrieve_text_empty_hits() -> None:
     svc, store, _, _sf = make_service()
     store.hits = []
