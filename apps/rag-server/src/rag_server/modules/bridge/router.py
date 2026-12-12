@@ -40,6 +40,9 @@ class AgentEventReq(BaseModel):
     bot_user_ids: list[int] = Field(default_factory=list, alias="botUserIds")
     mentioned_user_ids: list[int] = Field(default_factory=list, alias="mentionedUserIds")
     indexed_user_ids: list[int] = Field(default_factory=list, alias="indexedUserIds")
+    # S3 起 biz 携带消息原文(user_mentioned/message_created),供决策/索引直接消费
+    content: str | None = Field(default=None)
+    msg_type: str | None = Field(default=None, alias="msgType")
     timestamp: int  # unix 秒
 
 

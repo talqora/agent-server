@@ -34,6 +34,8 @@ EVENT_BODY: dict[str, Any] = {
     "senderId": 1001,
     "groupId": 9001,
     "botUserIds": [2001],
+    "content": "大家早上好",
+    "msgType": "text",
     # mentionedUserIds / indexedUserIds 缺省:验证 biz omitempty 的默认值路径
     "timestamp": 1734100000,
 }
@@ -230,6 +232,16 @@ async def test_events_creates_row_and_enqueues_once(client: Any) -> None:
     assert job.user_id == 0
     # 幂等键落库
     assert (EVENT_BODY["serverMsgId"], EVENT_BODY["type"]) in client.store.inbound
+
+
+async def test_event_model_preserves_content_and_msg_type() -> None:
+    """事件原文/msgType 不能因 extra=ignore 被丢弃(决策与索引直接消费)。"""
+    from rag_server.modules.bridge.router import AgentEventReq
+
+    parsed = AgentEventReq.model_validate(EVENT_BODY)
+    dumped = parsed.model_dump(mode="json", by_alias=True, exclude_none=True)
+    assert dumped["content"] == "大家早上好"
+    assert dumped["msgType"] == "text"
 
 
 async def test_events_duplicate_delivery_enqueues_only_once(client: Any) -> None:
