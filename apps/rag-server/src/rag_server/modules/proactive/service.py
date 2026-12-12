@@ -162,7 +162,11 @@ class ProactiveService:
         conv = payload.get("conversationId", "")
         sender = payload.get("senderId", "")
         seq = payload.get("seq", "")
-        return f"会话 {conv} 中,成员 {sender} 在消息(seq={seq})里 @ 了用户"
+        content = str(payload.get("content") or "").strip()
+        base = f"会话 {conv} 中,成员 {sender} 在消息(seq={seq})里 @ 了用户"
+        if content:
+            base += f",原文:「{content[:200]}」"
+        return base
 
     async def _decide(self, local_id: int, event_desc: str) -> tuple[str | None, str]:
         try:

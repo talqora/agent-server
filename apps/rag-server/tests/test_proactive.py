@@ -10,11 +10,9 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from sqlalchemy import Select
-from sqlalchemy.dialects.postgresql import Insert, insert as pg_insert
-
 from rag_server.db.models import AgentBot, DraftedReply, ProactiveDecision, UserAgentSettings
 from rag_server.modules.proactive.service import ProactiveService
+from sqlalchemy.dialects.postgresql import Insert
 
 
 class FakeFederated:

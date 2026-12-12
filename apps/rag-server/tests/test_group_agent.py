@@ -220,8 +220,19 @@ def test_build_messages_renders_and_marks_asker() -> None:
     out = build_messages(msgs, asker_id=42, max_chars=2400)
     assert out[0] == {"role": "system", "content": SYSTEM_PROMPT}
     assert "群消息原文" in out[1]["content"]
-    assert "群成员1" in out[1]["content"]
-    assert "群成员(向你提问)42" in out[1]["content"]
+    assert "成员1" in out[1]["content"]  # 非提问者的普通成员匿名编号
+    assert "提问者" in out[1]["content"]  # 提问者固定标注
+    assert "42" not in out[1]["content"]  # 不泄露裸用户 id
+
+
+def test_build_messages_marks_bot_alias() -> None:
+    msgs = [
+        {"sender_id": 99, "content": "上一轮我的回复", "type": "text"},
+        {"sender_id": 7, "content": "@群助手 再问一次", "type": "text"},
+    ]
+    out = build_messages(msgs, asker_id=7, max_chars=2400, bot_id=99)
+    assert "群助手(你)" in out[1]["content"]
+    assert "提问者" in out[1]["content"]
 
 
 def test_build_messages_truncates_by_chars() -> None:

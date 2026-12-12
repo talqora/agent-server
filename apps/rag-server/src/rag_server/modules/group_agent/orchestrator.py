@@ -150,6 +150,7 @@ class GroupAgentOrchestrator:
             msgs,
             asker_id=int(asker_id) if asker_id is not None else 0,
             max_chars=self._settings.group_agent_context_max_chars,
+            bot_id=bot.bot_user_id,
         )
         reply = (await self._llm.chat(messages)).strip()
         if not reply:
