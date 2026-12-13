@@ -37,7 +37,9 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          GAME_LLM_API_KEY: ${{ secrets.GAME_LLM_API_KEY }}
+          # [2026-12-13 下线] 游戏模块不再部署，GAME_LLM_API_KEY 不再必填。
+          # 恢复游戏模块时取消下一行注释，并把它加回下方 for 循环的变量列表。
+          # GAME_LLM_API_KEY: ${{ secrets.GAME_LLM_API_KEY }}
           OAUTH_ISSUER: ${{ secrets.OAUTH_ISSUER }}
           MILVUS_COS_ENDPOINT: ${{ secrets.MILVUS_COS_ENDPOINT }}
           MILVUS_COS_ACCESS_KEY: ${{ secrets.MILVUS_COS_ACCESS_KEY }}
@@ -48,7 +50,8 @@ jobs:
           BILLING_INTERNAL_TOKEN: ${{ secrets.BILLING_INTERNAL_TOKEN }}
         run: |
           miss=0
-          for v in SSH_HOST SSH_USER SSH_PRIVATE_KEY POSTGRES_PASSWORD JWT_SECRET LLM_API_KEY GAME_LLM_API_KEY OAUTH_ISSUER MILVUS_COS_ENDPOINT MILVUS_COS_ACCESS_KEY MILVUS_COS_SECRET_KEY MILVUS_COS_BUCKET MILVUS_COS_REGION BILLING_INTERNAL_TOKEN; do
+          # [2026-12-13 下线] 原必填列表包含 GAME_LLM_API_KEY；恢复游戏模块时加回该变量。
+          for v in SSH_HOST SSH_USER SSH_PRIVATE_KEY POSTGRES_PASSWORD JWT_SECRET LLM_API_KEY OAUTH_ISSUER MILVUS_COS_ENDPOINT MILVUS_COS_ACCESS_KEY MILVUS_COS_SECRET_KEY MILVUS_COS_BUCKET MILVUS_COS_REGION BILLING_INTERNAL_TOKEN; do
             if [ -z "${!v:-}" ]; then echo "❌ 缺少 Secret：$v"; miss=1; else echo "✓ Secret $v 已设置"; fi
           done
           if [ "$miss" -ne 0 ]; then
@@ -68,7 +71,12 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           # .dockerignore 必须一起同步：服务器侧没有它，本地残留的 .env / storage / __pycache__
           # 会被 COPY 进镜像(体积与泄密风险同时上升)。
-          source: 'apps/rag-server,apps/game-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
+          # [2026-12-13 下线] 原 source 含 apps/game-server；恢复游戏模块时把它加回本行。
+          # 当前 rag 镜像的 Dockerfile 不再 COPY/安装 game-server(锁文件也只导出 rag 依赖)，
+          # 故这里不传 apps/game-server 不会影响构建；反之若 Dockerfile 恢复 COPY 而这里没传，
+          # 会报 "failed to compute cache key: /apps/game-server: not found"(2026-12-13 实际踩过)。
+          # source: 'apps/rag-server,apps/game-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
+          source: 'apps/rag-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
           target: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
           overwrite: true
 
@@ -91,12 +99,12 @@ jobs:
           LLM_EMBED_BASE_URL: ${{ secrets.LLM_EMBED_BASE_URL || '' }}
           LLM_EMBED_API_KEY: ${{ secrets.LLM_EMBED_API_KEY || '' }}
           MILVUS_VECTOR_SIZE: ${{ secrets.MILVUS_VECTOR_SIZE || '' }}
-          # game-server(DeepSeek 等;与 rag 的 LLM_* 分开,可各用各的厂商账号)
-          # 可选项用 || '' 兜底:未配置时传空串,ci-deploy.sh 的 -n 判断会跳过写入
-          GAME_LLM_API_KEY: ${{ secrets.GAME_LLM_API_KEY }}
-          GAME_LLM_PROVIDER: ${{ secrets.GAME_LLM_PROVIDER || '' }}
-          GAME_LLM_CHAT_MODEL: ${{ secrets.GAME_LLM_CHAT_MODEL || '' }}
-          GAME_VERIFY_LEVELS: ${{ secrets.GAME_VERIFY_LEVELS || '' }}
+          # [2026-12-13 下线] 游戏模块 LLM 配置不再注入；恢复时取消以下注释，
+          # 并同步恢复 ci-deploy.sh 的 GAME_* 写入与 compose 的 game 服务。
+          # GAME_LLM_API_KEY: ${{ secrets.GAME_LLM_API_KEY }}
+          # GAME_LLM_PROVIDER: ${{ secrets.GAME_LLM_PROVIDER || '' }}
+          # GAME_LLM_CHAT_MODEL: ${{ secrets.GAME_LLM_CHAT_MODEL || '' }}
+          # GAME_VERIFY_LEVELS: ${{ secrets.GAME_VERIFY_LEVELS || '' }}
           OAUTH_ISSUER: ${{ secrets.OAUTH_ISSUER }}
           MILVUS_COS_ENDPOINT: ${{ secrets.MILVUS_COS_ENDPOINT }}
           MILVUS_COS_ACCESS_KEY: ${{ secrets.MILVUS_COS_ACCESS_KEY }}
@@ -110,7 +118,9 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          envs: GIT_SHA,DEPLOY_PATH,POSTGRES_USER,POSTGRES_DB,POSTGRES_PASSWORD,JWT_SECRET,LLM_API_KEY,LLM_PROVIDER,LLM_BASE_URL,LLM_CHAT_MODEL,LLM_EMBED_MODEL,LLM_EMBED_BASE_URL,LLM_EMBED_API_KEY,MILVUS_VECTOR_SIZE,GAME_LLM_API_KEY,GAME_LLM_PROVIDER,GAME_LLM_CHAT_MODEL,GAME_VERIFY_LEVELS,OAUTH_ISSUER,MILVUS_COS_ENDPOINT,MILVUS_COS_ACCESS_KEY,MILVUS_COS_SECRET_KEY,MILVUS_COS_BUCKET,MILVUS_COS_REGION,BILLING_INTERNAL_TOKEN
+          # [2026-12-13 下线] 原 envs 还包含 GAME_LLM_API_KEY,GAME_LLM_PROVIDER,GAME_LLM_CHAT_MODEL,GAME_VERIFY_LEVELS。
+          # 恢复游戏模块时把它们加回本行（变量名逗号分隔，无空格）。
+          envs: GIT_SHA,DEPLOY_PATH,POSTGRES_USER,POSTGRES_DB,POSTGRES_PASSWORD,JWT_SECRET,LLM_API_KEY,LLM_PROVIDER,LLM_BASE_URL,LLM_CHAT_MODEL,LLM_EMBED_MODEL,LLM_EMBED_BASE_URL,LLM_EMBED_API_KEY,MILVUS_VECTOR_SIZE,OAUTH_ISSUER,MILVUS_COS_ENDPOINT,MILVUS_COS_ACCESS_KEY,MILVUS_COS_SECRET_KEY,MILVUS_COS_BUCKET,MILVUS_COS_REGION,BILLING_INTERNAL_TOKEN
           # ssh-action 内是轮询(每 10s tail 一次,顺便给 SSH 通道喂流量防弱网空闲被重置),
           # 实际 build+up 由 ci-deploy.sh 用 setsid 脱离本会话后台跑(断连也跑完)。放宽到 35m 覆盖轮询上限。
           command_timeout: 35m
