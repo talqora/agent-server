@@ -168,6 +168,12 @@ class AgentService:
         count = await self._repo.count_knowledge(int(agent.id))
         return agent_out(agent, count)
 
+    # 【RAG-15】校验额度后先落一条 pending Agent,再调 biz 开通身份并返回结果。
+    #
+    # 【执行流程】先数该用户名下未删 Agent 数量,达到 max_agents_per_user 抛 409;再从 billing_subject
+    # (鉴权依赖写入的计费主体 contextvar)取 biz 所有者,缺失抛 400(必须有联合身份才能开通 biz bot);
+    # 然后 INSERT 一条 status=pending 的 agents 行,最后调 _provision_agent 开通——开通失败会保留 pending 行
+    # 并抛可重试错误,补偿入口是 retry_provision 与后台对账。
     async def create_agent(
         self,
         owner_user_id: int,
@@ -210,6 +216,12 @@ class AgentService:
         count = await self._repo.count_knowledge(agent_id)
         return agent_out(provisioned, count)
 
+    # 【RAG-17】调 biz 开通 Agent 的 bot 身份,成功后把 bot id 与 active 状态回填本地 agents 行。
+    #
+    # 【执行流程】biz 通道未装配直接抛 503;否则调 biz.provision_agent(按 agent.id 幂等),从响应
+    # data.botUserId 取 bot 用户 id(缺失或 <=0 视为失败);任一步异常都包装成 502 AGENT_PROVISION_FAILED;
+    # 然后 update_agent_fields 回填 biz_bot_user_id 并置 active——若唯一键冲突(同一 bot 已绑别的 Agent)转 409;
+    # 回填成功才说明开通完成。
     async def _provision_agent(self, agent: Agent, biz_owner_id: int) -> Agent:
         if self._biz is None:
             raise ApiError(503, "biz 通道未接入,无法开通 Agent", code="BIZ_UNAVAILABLE")
@@ -250,6 +262,11 @@ class AgentService:
         logger.info("Agent 已开通 id=%s bot=%s", agent.id, bot_user_id)
         return updated
 
+    # 【RAG-19】更新 Agent 可改字段,改名或改头像时尽力同步 biz profile。
+    #
+    # 【执行流程】先归属校验;只保留允许字段(name/avatar/description/instructions),avatar 允许显式 null 表示清空,
+    # 其它字段为 None 视为本次不修改;有改动就更新 agents 行;对比新旧 name/avatar,变了才调 _sync_biz_profile
+    # 同步 biz(avatar 传 "" 表示清空、None 表示不修改);同步失败只记警告允许短暂不一致,最后带知识数返回。
     async def update_agent(
         self, owner_user_id: int, agent_id: int, updates: dict[str, Any]
     ) -> dict[str, Any]:
@@ -297,6 +314,11 @@ class AgentService:
                 "同步 biz profile 失败(允许短暂不一致) agent=%s", agent.id, exc_info=True
             )
 
+    # 【RAG-22】软删 Agent 并尽力注销 biz 身份、清理本地知识与向量,失败留给后台对账。
+    #
+    # 【执行流程】先归属校验,立刻把 status 置 deleted(让应答链路查不到 active Agent,马上停止应答);
+    # 再调 _revoke_agent_safe 注销 biz bot 身份、_cleanup_agent_knowledge_safe 删 PG 分片/条目/文档与 Milvus 向量;
+    # 两步都成功才写 cleaned_at=当前时间(标记清理完成);任一失败只记警告、cleaned_at 保持 NULL 等对账重试。
     async def delete_agent(self, owner_user_id: int, agent_id: int) -> None:
         """软删 → 注销 biz 身份 → 清知识/向量。先置 deleted 保证立即不可应答。"""
         agent = await self._get_owned_agent(owner_user_id, agent_id)
@@ -362,6 +384,11 @@ class AgentService:
 
     # ── 补偿/对账 ──
 
+    # 【RAG-24】对账扫描 pending 的 Agent,重试 biz 开通(按 agentId 幂等)。
+    #
+    # 【执行流程】biz 未装配直接返回 0;查所有 status=pending 的 Agent,逐个用 user_store 把 owner_user_id
+    # (本地用户 id)反查成 biz subject(计费/身份主体);查不到 subject 跳过,查到就调 _provision_agent 开通;
+    # 单个失败只记日志继续下一个,最后返回本轮补齐数量。
     async def reconcile_pending_agents(self) -> int:
         """对账:扫描 pending Agent 重试 biz provision(幂等,以 agentId 为键)。"""
         if self._biz is None:
@@ -384,6 +411,11 @@ class AgentService:
                 logger.warning("pending Agent 对账失败 agent=%s", agent.id, exc_info=True)
         return fixed
 
+    # 【RAG-25】对账扫描已删但尚未清理完成的 Agent,补做 revoke 与知识清理。
+    #
+    # 【执行流程】查 status=deleted 且 cleaned_at IS NULL 的行(只在删失败或中途崩溃时存在);
+    # 逐个调 _revoke_agent_safe 与 _cleanup_agent_knowledge_safe,两步都成功才写 cleaned_at 并计数返回;
+    # 失败的保持 NULL 等下一轮重试。
     async def reconcile_deleted_agents(self) -> int:
         """对账:只扫 status=deleted 且 cleaned_at IS NULL 的 Agent,补齐 revoke/清理。"""
         agents = await self._repo.list_deleted_agents_to_clean()
@@ -413,6 +445,10 @@ class AgentService:
             "documents": [document_out(doc) for doc in documents],
         }
 
+    # 【RAG-28】创建一条文本知识条目并同步执行摄取。
+    #
+    # 【执行流程】先归属校验;INSERT 一条 status=pending 的条目,拿到 id 后立即调 _ingest_item_and_refresh
+    # 做切分与写向量(文本条目 ≤8000 字,在 HTTP 请求内同步跑),返回刷新后的条目视图。
     async def create_item(
         self, owner_user_id: int, agent_id: int, *, title: str, content: str
     ) -> dict[str, Any]:
@@ -444,6 +480,10 @@ class AgentService:
             await self._repo.update_item_fields(item_id, values)
         return await self._ingest_item_and_refresh(item_id)
 
+    # 【RAG-29】调摄取后重新读取条目状态,摄取失败也不向调用方抛错。
+    #
+    # 【执行流程】调 ingestion.ingest_item 切分并写向量;异常只记警告(条目自身已被 ingest_item 置为 failed
+    # 并写 error_msg,调用方用 PUT 重试);最后重新查库返回最新条目,条目被并发删掉则 404。
     async def _ingest_item_and_refresh(self, item_id: int) -> dict[str, Any]:
         try:
             await self._ingestion.ingest_item(item_id)
@@ -478,6 +518,12 @@ class AgentService:
 
     # ── 知识文档 ──
 
+    # 【RAG-32】校验并保存上传文件,建 queued 文档行后投递 Pulsar 异步摄取作业。
+    #
+    # 【执行流程】先归属校验,还原被 latin-1 误解的中文文件名,校验扩展名支持与文件大小上限;
+    # 把字节写到 document_storage_dir/agents/<agent_id>/<uuid4>-原文件名(用 asyncio.to_thread 避免阻塞事件循环),
+    # 再建 status=queued 的 agent_documents 行(失败删文件再抛);若队列生产者未装配或 send 失败,把文档置 failed、
+    # 删已落盘文件并抛 503;成功则返回 documentId 与 status。
     async def upload_document(
         self,
         owner_user_id: int,

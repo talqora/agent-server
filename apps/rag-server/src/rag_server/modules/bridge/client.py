@@ -45,6 +45,11 @@ class BizClient:
 
     # ── Agent 身份管理 ──
 
+    # 【RAG-16】调用 biz 内部开通端点,为 Agent 创建 bot 身份(按 agentId 幂等)。
+    #
+    # 【执行流程】把 agentId/ownerUserId/name 和可选 avatar 拼成 JSON body,POST /api/internal/agent/agents/provision;
+    # 请求头 X-Agent-Token 在客户端构造时已统一带上;响应交给 _unwrap:非 2xx 抛 BizAPIError(带状态码),
+    # 2xx 返回解析后的 JSON(含 data.botUserId 与 username),由调用方决定重试或降级。
     async def provision_agent(
         self,
         agent_id: int,
@@ -66,6 +71,10 @@ class BizClient:
         resp = await self._client.post("/api/internal/agent/agents/provision", json=body)
         return self._unwrap(resp)
 
+    # 【RAG-20】同步 Agent bot 的昵称/头像到 biz,缺省字段不传。
+    #
+    # 【执行流程】只把非 None 的 name/avatar 放进 body(约定 avatar="" 表示清空头像),POST
+    # /api/internal/agent/agents/{agent_id}/profile,再经 _unwrap 把非 2xx 转成 BizAPIError。
     async def update_agent_profile(
         self,
         agent_id: int,
@@ -81,6 +90,10 @@ class BizClient:
         resp = await self._client.post(f"/api/internal/agent/agents/{agent_id}/profile", json=body)
         return self._unwrap(resp)
 
+    # 【RAG-23】调用 biz 注销 Agent 的 bot 身份,并把它移出其所在的所有群。
+    #
+    # 【执行流程】POST /api/internal/agent/agents/{agent_id}/revoke,body 带 ownerUserId 供 biz 校验归属;
+    # 响应经 _unwrap 转成字典或抛 BizAPIError。
     async def revoke_agent(self, agent_id: int, owner_user_id: int) -> dict[str, Any]:
         """注销 Agent 的 biz bot 身份(移出所有群并置 deleted)。"""
         resp = await self._client.post(
@@ -91,6 +104,10 @@ class BizClient:
 
     # ── 群消息与群资料 ──
 
+    # 【RAG-41】以 bot 身份拉取群会话的最近消息,供应答拼上下文。
+    #
+    # 【执行流程】GET /api/internal/agent/messages,query 带 conversationId/limit/beforeSeq/botUserId;
+    # biz 侧会校验该 bot 确实是会话成员;响应含 data(消息数组)、hasMore、beforeSeq 三个字段。
     async def pull_messages_bot(
         self, conversation_id: str, limit: int, before_seq: int, bot_user_id: int
     ) -> dict[str, Any]:
@@ -109,6 +126,10 @@ class BizClient:
         )
         return self._unwrap(resp)
 
+    # 【RAG-43】以 bot 身份拉取群资料(群名与成员昵称/类型),供 prompt 匿名化展示。
+    #
+    # 【执行流程】GET /api/internal/agent/group-info,query 带 groupId 与 botUserId;biz 校验 bot 属于该群后
+    # 返回 data.name 与 data.members(含 userId/nickname/type);非 2xx 由 _unwrap 抛 BizAPIError。
     async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]:
         """bot 模式拉群资料(群名 + 成员简卡;biz 校验 bot 属于该群)。"""
         resp = await self._client.get(
@@ -117,6 +138,10 @@ class BizClient:
         )
         return self._unwrap(resp)
 
+    # 【RAG-50】以 bot 身份向会话发送一条消息,clientMsgId 保证重复发送幂等。
+    #
+    # 【执行流程】POST /api/internal/agent/send-message,body 带 botUserId/conversationId/clientMsgId/content/type,
+    # mentions 为空时传空数组、extra 为空时传空对象;biz 校验 bot 属于目标会话后落消息并返回结果。
     async def send_message_bot(
         self,
         bot_user_id: int,

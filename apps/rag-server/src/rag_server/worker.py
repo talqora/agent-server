@@ -70,6 +70,10 @@ async def reconcile_agents_once(service: AgentService) -> tuple[int, int]:
     return pending, deleted
 
 
+# 【RAG-26】后台循环执行 Agent 对账,启动立即跑一次,之后每隔 interval 秒跑一次。
+#
+# 【执行流程】每轮调 reconcile_agents_once 依次补 pending 开通与 deleted 清理,pending 或 deleted 非 0 时记一条
+# info 日志;异常只记日志(下轮重试)不让循环退出;最后 asyncio.sleep 间隔秒数。
 async def _reconcile_loop(service: AgentService, interval_seconds: int) -> None:
     """后台周期对账:启动立即执行一次,之后每 interval 秒一次;异常记日志不退出。"""
     interval = max(1, int(interval_seconds))
@@ -83,6 +87,12 @@ async def _reconcile_loop(service: AgentService, interval_seconds: int) -> None:
         await asyncio.sleep(interval)
 
 
+# 【RAG-10】启动 worker 进程:建立核心上下文、消费 Pulsar 队列、周期对账,收到停止信号后优雅退出。
+#
+# 【执行流程】先 build_core 建共享依赖,造 RunProcessor 和 RunJobConsumer(订阅 rag-worker 消费 rag-runs);
+# 启动消费者后另起 asyncio 任务跑后台对账(_reconcile_loop),并给消费任务加 done 回调把异常打出来
+# (否则任务静默死掉会变成"假活");注册 SIGTERM/SIGINT 信号处理器置 stop_event;收到信号后先 consumer.stop()
+# 停止拉新消息、等手头消息处理完,再 close 消费者、取消对账任务、close_core。
 async def _run() -> None:
     settings = get_settings()
     setup_logging("rag-worker", settings.log_level)

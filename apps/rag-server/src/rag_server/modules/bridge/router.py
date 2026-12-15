@@ -40,6 +40,10 @@ class AgentEventReq(BaseModel):
     timestamp: int  # unix 秒
 
 
+# 【RAG-07】校验 biz 内部 webhook 请求头里的 X-Agent-Token 共享令牌。
+#
+# 【执行流程】取配置的 agent_internal_token 与请求头 x-agent-token;配置为空或两者不一致就抛 401。
+# 用 secrets.compare_digest 做常量时间比较,避免通过响应耗时逐字节猜令牌。
 def require_agent_token(request: Request, ctx: CtxDep) -> None:
     """内部端点共享令牌校验(配置为空 → 一律 401;常量时间比较)。"""
     expected = ctx.settings.agent_internal_token
@@ -51,6 +55,12 @@ def require_agent_token(request: Request, ctx: CtxDep) -> None:
 AgentTokenDep = Annotated[None, Depends(require_agent_token)]
 
 
+# 【RAG-08】接收 biz 推送的 group_mention 事件,幂等落库后仅在新建成功时投递异步任务。
+#
+# 【执行流程】先校验 payload.type 必须是 group_mention,否则 400;再调 InboundEventService.record_event
+# 落库(幂等:同一 server_msg_id+event_type 重复投递只保留第一行),payload 按 biz 原始 camelCase 线格式存;
+# 只有 created=True 才通过 Pulsar 生产者发 agent_event 作业(重复投递不发,避免重复应答);
+# 无论是否重复都返回 200,不阻塞 biz 的事件推送。
 @router.post("/internal/agent/events")
 async def receive_agent_event(
     ctx: CtxDep,

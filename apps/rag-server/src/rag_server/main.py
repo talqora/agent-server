@@ -4,6 +4,59 @@
 重活入队(Pulsar)交给 worker 进程。
 """
 
+# 【RAG 链路索引】按序号从小到大读即可串起 Agent 后端主流程:
+# RAG-01 main.py:create_app(lifespan) —— 装配应用,启停核心上下文与队列生产者
+# RAG-02 context.py:build_core —— 建立 DB/Milvus/鉴权/计费/biz 客户端核心上下文
+# RAG-03 agents/knowledge_store.py:ensure_collection —— 启动时幂等建 Milvus 集合并校验维度
+# RAG-04 deps.py:get_ctx/get_producer —— 从 app.state 取出上下文与队列生产者
+# RAG-05 deps.py:get_session —— 为每个请求开数据库会话,请求结束自动关闭
+# RAG-06 deps.py:get_current_user —— 验签 token、映射本地用户 id 并登记计费身份
+# RAG-07 bridge/router.py:require_agent_token —— 校验 biz webhook 的 X-Agent-Token 共享令牌
+# RAG-08 bridge/router.py:receive_agent_event —— 接收 group_mention,幂等落库后仅新建成功才入队
+# RAG-09 bridge/service.py:record_event —— 用唯一键 ON CONFLICT 幂等落库事件并告知是否新建
+# RAG-10 worker.py:_run —— 启动 worker 消费循环与周期对账,收到信号后优雅退出
+# RAG-11 agents/processor.py:process —— 按 job.kind 分派事件应答与知识摄取两类任务
+# RAG-12 agents/processor.py:_process_agent_event —— 事件幂等闸、分发 group_mention、标记 processed
+# RAG-13 agents/processor.py:_process_knowledge_ingest —— 解析文档 id、设定计费用户后触发文档摄取
+# RAG-14 agents/router.py:create_agent —— 接收创建 Agent 请求并委派服务层
+# RAG-15 agents/service.py:create_agent —— 校验数量上限,落 pending 行后调 biz 开通
+# RAG-16 bridge/client.py:provision_agent —— 调 biz 内部端点开通 Agent 的 bot 身份
+# RAG-17 agents/service.py:_provision_agent —— 调 biz 开通并回填 botUserId/active 到 agents 行
+# RAG-18 agents/router.py:update_agent —— 接收更新 Agent 请求,只传显式传入字段
+# RAG-19 agents/service.py:update_agent —— 更新可改字段,改名/头像时同步 biz profile
+# RAG-20 bridge/client.py:update_agent_profile —— 调 biz 同步 bot 昵称/头像
+# RAG-21 agents/router.py:delete_agent —— 接收删除 Agent 请求
+# RAG-22 agents/service.py:delete_agent —— 置 deleted→注销 biz→清理知识→写 cleaned_at
+# RAG-23 bridge/client.py:revoke_agent —— 调 biz 注销 Agent 的 bot 身份并移出所有群
+# RAG-24 agents/service.py:reconcile_pending_agents —— 对账扫描 pending Agent 重试 biz 开通
+# RAG-25 agents/service.py:reconcile_deleted_agents —— 对账扫描 deleted 未清理 Agent 补齐清理
+# RAG-26 worker.py:_reconcile_loop —— 周期执行对账,异常记日志后继续下一轮
+# RAG-27 agents/router.py:create_knowledge_item —— 接收知识条目创建请求
+# RAG-28 agents/service.py:create_item —— 落 pending 条目并同步摄取
+# RAG-29 agents/service.py:_ingest_item_and_refresh —— 调摄取(失败只记日志)后重读条目返回
+# RAG-30 agents/ingestion.py:ingest_item —— 切分条目→清旧数据→双写→置 ready 或 failed
+# RAG-31 agents/router.py:upload_knowledge_document —— 读取上传文件字节并委派服务层
+# RAG-32 agents/service.py:upload_document —— 校验类型/大小,落盘建 queued 文档行并投递摄取作业
+# RAG-33 agents/ingestion.py:ingest_document —— 解析→切分→清场→双写→更新 ready/failed 与 chunk_count
+# RAG-34 agents/ingestion.py:_clear_source —— 重试前先删旧 Milvus 向量,成功后再删 PG 旧分片
+# RAG-35 agents/ingestion.py:_write_source —— 分批 embedding,先写 PG 分片再 upsert Milvus
+# RAG-36 agents/knowledge_store.py:upsert_chunks —— 批量 upsert 向量点,返回后即可检索
+# RAG-37 agents/knowledge_store.py:search_by_agent —— 强制按 agent_id 过滤的唯一向量检索出口
+# RAG-38 agents/retriever.py:retrieve —— 向量检索后按 agent_id 回查 PG 原文与来源标题
+# RAG-39 agents/responder.py:handle_group_mention —— 解析事件字段,逐个被 @ bot 隔离处理
+# RAG-40 agents/responder.py:_reply_one(定位/限流/拉消息) —— 查 active Agent、过限流后拉群消息
+# RAG-41 bridge/client.py:pull_messages_bot —— 以 bot 身份拉会话最近消息
+# RAG-42 agents/responder.py:_load_group_info —— 拉群名与成员昵称/类型,失败降级为空
+# RAG-43 bridge/client.py:pull_group_info —— 以 bot 身份拉群资料
+# RAG-44 agents/responder.py:_reply_one(校验/取 query) —— 拦 bot 提问者,取触发原文或真人消息兜底
+# RAG-45 agents/responder.py:_reply_one(计费/检索) —— 把计费归属设为 Agent 所有者,检索知识并容错降级
+# RAG-46 agents/prompts.py:build_messages —— 拼 system 要求/安全基线与 user 知识/群消息两条消息
+# RAG-47 agents/prompts.py:_knowledge_block —— 把检索分片带来源标题拼成参考资料并截断
+# RAG-48 agents/responder.py:_reply_one(生成) —— 调 LLM 生成回复
+# RAG-49 agents/responder.py:_reply_one(发送) —— 截断回复后以 bot 身份发送并 @ 提问者
+# RAG-50 bridge/client.py:send_message_bot —— 以 bot 身份发消息(clientMsgId 幂等)
+# RAG-51 context.py:close_core —— 进程退出时按与建立相反的顺序释放核心上下文资源
+
 from __future__ import annotations
 
 import logging
@@ -49,6 +102,12 @@ def _install_cors(app: FastAPI, env: str, origins: list[str]) -> None:
         app.add_middleware(CORSMiddleware, allow_origin_regex=".*", **common)
 
 
+# 【RAG-01】装配 FastAPI 应用,并在 lifespan(应用的启动/退出钩子)里建连与关停共享资源。
+#
+# 【执行流程】启动时调 build_core 建好 DB/Milvus/LLM/计费/biz 客户端,再启动 Pulsar 队列生产者
+# (Pulsar 是消息队列,生产者负责发任务);两者挂到 app.state 供依赖函数取用,yield 之后开始接请求;
+# 退出时先关生产者再关核心上下文。随后注册 CORS、错误处理、计费额度处理、指标采集和四组路由
+# (health/auth/bridge/agents,统一挂 /api 前缀)。
 def create_app() -> FastAPI:
     settings = get_settings()
 

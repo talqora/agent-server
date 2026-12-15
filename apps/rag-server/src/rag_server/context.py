@@ -44,6 +44,13 @@ class CoreContext:
     user_store: SqlAlchemyUserStore
 
 
+# 【RAG-02】建立进程级核心上下文(HTTP 与 worker 两个入口共用的依赖集合)。
+#
+# 【执行流程】先建数据库 engine 和会话工厂;再建 AgentKnowledgeStore 并调 ensure_collection
+# (幂等:集合不存在就建、存在就校验维度;Milvus 是外部向量数据库,连不上直接启动失败);
+# 接着装配本地用户存储、JWT 验签器、联合身份映射;billing_enabled 为真时装配计费客户端与上报器
+# (worker 经 subject_resolver 把本地用户 id 反查成 biz 计费主体);biz_base_url 非空时装配
+# BizClient(调 biz 内部端点的出站客户端);最后建 LLM 客户端并返回 CoreContext。
 async def build_core(settings: Settings) -> CoreContext:
     """建立核心上下文:DB / Milvus / LLM / 鉴权 / 计费 / biz 客户端。"""
     engine = make_engine(settings.database_url)
@@ -116,6 +123,10 @@ async def build_core(settings: Settings) -> CoreContext:
     )
 
 
+# 【RAG-51】按与建立相反的顺序释放核心上下文资源,供进程退出时调用。
+#
+# 【执行流程】先关 LLM 客户端,再按需关计费客户端和 biz 客户端,最后 dispose 数据库引擎(释放连接池);
+# 顺序与 build_core 相反是为了让上层客户端先断、底层连接池后释放。
 async def close_core(ctx: CoreContext) -> None:
     """释放核心上下文资源(顺序与建立相反)。"""
     await ctx.llm.close()

@@ -51,6 +51,11 @@ class AgentKnowledgeIngestion:
         self._store = store
         self._settings = settings
 
+    # 【RAG-30】切分一条文本知识条目,清旧数据后双写 PG 分片与 Milvus 向量。
+    #
+    # 【执行流程】先查条目(不存在抛错),置 pending 清 error_msg;按配置的 chunk_size/chunk_overlap 递归切分
+    # (切不出内容抛错);然后 _clear_source 清掉该条目旧分片与旧向量(重试幂等);再 _write_source 分批 embedding
+    # 并双写;全部成功置 ready;任一步失败调 _mark_item_failed 置 failed 记 error_msg(若已清场还清掉半成品)后重抛。
     async def ingest_item(self, item_id: int) -> None:
         """切分并写入一条文本知识条目(成功 ready,失败 failed + error_msg)。"""
         item = await self._repo.get_item(item_id)
@@ -84,6 +89,12 @@ class AgentKnowledgeIngestion:
             await self._mark_item_failed(item, exc, cleared=cleared)
             raise
 
+    # 【RAG-33】解析文档→切分→清场→双写,并更新文档状态与分片数。
+    #
+    # 【执行流程】先查文档,置 processing 清 error_msg;用 asyncio.to_thread 读文件并调 parse_to_text 提取纯文本
+    # (PDF/docx 解析是 CPU 活,放线程池不阻塞事件循环),再按 chunk_size 切分(切不出文本抛错);
+    # 然后 _clear_source 清旧数据、_write_source 双写;成功置 ready 并写 chunk_count;失败若已清场先清半成品,
+    # 再把文档置 failed 记错误信息并重抛。
     async def ingest_document(self, document_id: int) -> None:
         """解析文档 → 切分 → embedding → 双写;更新 AgentDocument 状态与 chunk_count。"""
         doc = await self._repo.get_document(document_id)
@@ -132,6 +143,11 @@ class AgentKnowledgeIngestion:
             logger.warning("知识文档摄取失败 doc=%s: %s", document_id, message)
             raise
 
+    # 【RAG-35】分批把文本转向量,先写 PG 分片拿 chunk_id,再把向量 upsert 到 Milvus。
+    #
+    # 【执行流程】按 embed_batch 分批(每批≤10 条)调 LLM embed;逐条生成 uuid4 当向量主键,先 create_chunk 写
+    # PG 分片拿到自增 chunk_id,组装 KnowledgePoint 把 chunk_id 带进向量负载;一批写完后调 store.upsert_chunks
+    # 写入 Milvus——先 PG 后向量,保证检索命中后一定能回查到 PG 原文。
     async def _write_source(
         self, *, agent_id: int, source_type: str, source_id: int, texts: list[str]
     ) -> None:
@@ -164,6 +180,11 @@ class AgentKnowledgeIngestion:
                 )
             await self._store.upsert_chunks(points)
 
+    # 【RAG-34】摄取/重试前清场:先删旧向量,成功后再删 PG 旧分片。
+    #
+    # 【执行流程】按 agent_id+source_type+source_id 查旧分片,取出 vector_id 列表;有旧向量就先调
+    # store.delete_by_ids 删 Milvus——这一步失败会直接抛出,旧的 PG 分片保持完整,交给下次重试;
+    # 删向量成功后再 delete_chunks_by_source 删 PG 分片,保证库里不留指向已删向量的悬空分片。
     async def _clear_source(self, *, agent_id: int, source_type: str, source_id: int) -> None:
         """重试清场:先删旧向量(失败则中止、保留旧 PG 分片),成功后再删 PG 旧分片。"""
         old_chunks = await self._repo.list_chunks_by_source(

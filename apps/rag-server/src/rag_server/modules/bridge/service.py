@@ -17,6 +17,11 @@ class InboundEventService:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._sf = session_factory
 
+    # 【RAG-09】用数据库唯一键幂等落库一条 biz 事件,并告知调用方是否本次新建。
+    #
+    # 【执行流程】在短会话里发 INSERT ... ON CONFLICT(server_msg_id, event_type) DO NOTHING RETURNING id:
+    # 插入成功拿到新 event_id 并提交,返回 (event_id, True);若唯一键冲突返回 None,再按两列查既有行 id 提交,
+    # 返回 (既有 id, False)——冲突判断由数据库唯一约束保证,并发重复投递也只会有一次 True。
     async def record_event(
         self,
         *,

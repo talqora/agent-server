@@ -36,6 +36,11 @@ class AgentKnowledgeRetriever:
         self._llm = llm
         self._store = store
 
+    # 【RAG-38】把用户问题向量化,在 Milvus 召回分片,再回 PG 取原文与来源标题。
+    #
+    # 【执行流程】先去掉 query 首尾空白,空串或 top_k<=0 直接返回空;调 LLM embed(把文本转成向量)得到查询向量,
+    # 交给 store.search_by_agent 做带 agent_id 过滤的向量检索;命中后按 chunk_id 批量查 PG 分片(同样带 agent_id
+    # 防跨 Agent 回查),再按来源类型(text 条目 / doc 文档)批量取标题;最后过滤掉查不到的行、按 score 从高到低排序返回。
     async def retrieve(self, agent_id: int, query: str, top_k: int) -> list[RetrievedChunk]:
         text = query.strip()
         if not text or top_k <= 0:

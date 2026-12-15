@@ -63,6 +63,12 @@ class AgentKnowledgeStore:
     def collection(self) -> str:
         return self._collection
 
+    # 【RAG-03】幂等地准备 Milvus 向量集合,保证启动后检索可用。
+    #
+    # 【执行流程】先 has_collection 判断集合是否存在;不存在就定义字段(id/vector/agent_id/chunk_id/chunk_index)
+    # 和 AUTOINDEX 索引并创建(consistency_level=Strong 表示写入后立刻可见);已存在就调 _verify_dimension
+    # 核对向量维度与配置 milvus_vector_size 一致,不一致直接抛错阻止启动;最后 load_collection 把集合加载进内存
+    # ——pymilvus 是同步客户端,统一用 asyncio.to_thread 丢到线程池执行,避免阻塞事件循环。
     async def ensure_collection(self) -> None:
         """幂等:不存在则建集合 + 索引;已存在则校验维度;无论新建与否都确保已 load。"""
         has = await asyncio.to_thread(self._client.has_collection, self._collection)
@@ -122,6 +128,11 @@ class AgentKnowledgeStore:
                 )
             return
 
+    # 【RAG-36】把一批知识分片向量批量写入(upsert)Milvus,按主键幂等。
+    #
+    # 【执行流程】空列表直接返回;否则把每个 KnowledgePoint 转成 Milvus 行字典(id 为主键,vector 为向量,
+    # agent_id/chunk_id/chunk_index 为标量负载,供后续过滤与回查),用 asyncio.to_thread 调同步客户端 upsert。
+    # upsert 是"主键存在就覆盖、不存在就插入",配合集合 Strong 一致,函数返回后新向量即可被检索到。
     async def upsert_chunks(self, points: list[KnowledgePoint]) -> None:
         """批量写入(upsert 按主键幂等;集合 Strong 一致,返回后即可检索)。"""
         if not points:
@@ -138,6 +149,11 @@ class AgentKnowledgeStore:
         ]
         await asyncio.to_thread(self._client.upsert, self._collection, data)
 
+    # 【RAG-37】按 agent_id 强制过滤做向量相似检索,是 Agent 知识隔离的唯一检索出口。
+    #
+    # 【执行流程】先校验 agent_id 为正整数、top_k 至少为 1;再在 search 里写死 filter="agent_id == N"
+    # (隔离写死在这一层,调用方无法绕过),检索字段只回传 chunk_id/chunk_index/agent_id;
+    # 最后把 Milvus 返回的距离 score 与字段组装成 KnowledgeHit 列表返回(score 供后续排序与参考资料标注)。
     async def search_by_agent(
         self, agent_id: int, vector: list[float], top_k: int
     ) -> list[KnowledgeHit]:

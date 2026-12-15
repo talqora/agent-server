@@ -1,5 +1,15 @@
 """agent definitions and knowledge: 删除旧单助手/群助手/主动引擎表,新建 Agent 域表
 
+升级内容:先 DROP 旧表(runs/run_events/messages/documents/document_chunks/
+task_sessions/conversations/memories/proactive_decisions/drafted_replies/
+user_agent_settings/user_profiles/agent_bots,保留 users 与 inbound_events),
+再在 rag schema 下新建四张 Agent 域表:
+- agents:Agent 定义权威表,biz_bot_user_id 唯一(一个 biz bot 只绑一个 Agent);
+- agent_knowledge_items:文本知识条目(pending/ready/failed);
+- agent_documents:文档元数据与异步摄取状态(queued/processing/ready/failed/chunk_count);
+- agent_knowledge_chunks:分片正文与 vector_id(向量正文存 Milvus agent_knowledge_chunks)。
+downgrade 删除新表并简化重建旧表,保持迁移链可逆。
+
 Revision ID: a1b2c3d4e5f6
 Revises: g7b1c5e0f9a8
 Create Date: 2026-12-15 10:00:00.000000

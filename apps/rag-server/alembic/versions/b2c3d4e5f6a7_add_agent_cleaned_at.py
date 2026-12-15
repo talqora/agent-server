@@ -1,5 +1,9 @@
 """agents.cleaned_at: 删除补偿可追踪
 
+给 rag.agents 增加可空列 cleaned_at:Agent 置 deleted 后,只有 biz revoke 与知识/向量清理
+都成功才写入当前时间;仍为 NULL 表示清理未完成,worker 后台对账只扫该集合重试。
+downgrade 删除该列。
+
 Revision ID: b2c3d4e5f6a7
 Revises: a1b2c3d4e5f6
 Create Date: 2026-12-15 12:00:00.000000

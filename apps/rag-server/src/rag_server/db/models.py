@@ -88,6 +88,8 @@ class Agent(Base):
     owner_user_id 是本地 rag.users.id(面板鉴权与计费归属);
     biz_bot_user_id 是 biz 侧 bot 用户 id(IM 身份),开通成功后回填;
     status: pending(等待 biz 开通) / active / disabled / deleted。
+    生命周期:创建先落 pending → biz 开通成功回填 bot id 并置 active → 删除置 deleted,
+    cleaned_at 为 NULL 表示 revoke/知识清理还没做完,留给 worker 后台对账重试。
     """
 
     __tablename__ = "agents"

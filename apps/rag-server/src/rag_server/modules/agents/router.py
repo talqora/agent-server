@@ -54,6 +54,12 @@ async def list_agents(user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep
     return _ok(data)
 
 
+# 【RAG-14】接收创建 Agent 的 HTTP 请求,组装服务层并返回 201。
+#
+# 【执行流程】CurrentUserId 依赖先完成鉴权拿到本地用户 id;_service 用当前上下文临时装配
+# AgentRepository/AgentKnowledgeIngestion/AgentService(依赖注入:参数标了 CtxDep/ProducerDep
+# 就由 FastAPI 先调用对应依赖再注入);再调 service.create_agent 传 name/avatar/description/instructions,
+# 结果用 _ok 包成 {"success": true, "data": ...} 返回。
 @router.post("/agents", status_code=201)
 async def create_agent(
     user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep, req: AgentCreateReq
@@ -76,6 +82,10 @@ async def get_agent(
     return _ok(data)
 
 
+# 【RAG-18】接收更新 Agent 的 HTTP 请求,只把显式传入的字段交给服务层。
+#
+# 【执行流程】先鉴权并装配服务层;用 req.model_dump(exclude_unset=True) 丢掉请求体没出现的字段
+# (区分"没传"和"传了 null"),再调 service.update_agent 更新,返回结果包 _ok。
 @router.put("/agents/{agent_id}")
 async def update_agent(
     agent_id: int,
@@ -90,6 +100,9 @@ async def update_agent(
     return _ok(data)
 
 
+# 【RAG-21】接收删除 Agent 的 HTTP 请求并返回 204 无内容。
+#
+# 【执行流程】鉴权、装配服务层后调 service.delete_agent(软删+注销+清理),成功后返回状态码 204。
 @router.delete("/agents/{agent_id}", status_code=204)
 async def delete_agent(
     agent_id: int, user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep
@@ -118,6 +131,10 @@ async def get_knowledge(
     return _ok(data)
 
 
+# 【RAG-27】接收创建文本知识条目的 HTTP 请求并返回 201。
+#
+# 【执行流程】鉴权后装配服务层,调 service.create_item 传 title/content(内容上限 8000 字由请求模型校验),
+# 返回新条目视图包 _ok。
 @router.post("/agents/{agent_id}/knowledge/items", status_code=201)
 async def create_knowledge_item(
     agent_id: int,
@@ -159,6 +176,10 @@ async def delete_knowledge_item(
     return Response(status_code=204)
 
 
+# 【RAG-31】接收知识文档上传请求,读出文件字节交给服务层落盘入队。
+#
+# 【执行流程】鉴权后装配服务层,await file.read() 读完整文件字节;文件名缺失兜底 "upload"、类型缺失兜底
+# application/octet-stream,再调 service.upload_document,返回 documentId 与 status 包 _ok(状态码 201)。
 @router.post("/agents/{agent_id}/knowledge/documents", status_code=201)
 async def upload_knowledge_document(
     agent_id: int,

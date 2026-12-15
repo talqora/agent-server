@@ -156,6 +156,11 @@ class AgentResponder:
         self._retriever = retriever
         self._limiter = limiter or AgentRateLimiter(settings.group_agent_rate_limit_per_min)
 
+    # 【RAG-39】解析 group_mention 事件字段,逐个被 @ 的 bot 隔离处理应答。
+    #
+    # 【执行流程】先校验 botUserIds/conversationId/serverMsgId 非空,解析 groupId(优先 payload.groupId,
+    # 缺失从 conversationId 的 group_<gid> 解析),解析不到直接跳过;把 botUserIds 归一成正整数集合;
+    # 再遍历每个 bot 调 _reply_one,单个 bot 抛异常只记日志不影响其它 bot。
     async def handle_group_mention(self, payload: dict[str, Any]) -> None:
         """处理一条 group_mention 事件(可能带多个被 @ 的 bot,逐个隔离处理)。"""
         bot_ids = payload.get("botUserIds") or []
@@ -203,6 +208,11 @@ class AgentResponder:
         payload: dict[str, Any],
         bot_ids: set[int],
     ) -> None:
+        # 【RAG-40】在 _reply_one 入口定位被 @ 的 active Agent,过限流后拉取群消息。
+        #
+        # 【执行流程】按 biz_bot_user_id 查 status=active 的 Agent,查不到跳过(已删/未开通不回复);
+        # 用 AgentRateLimiter 按 (agent.id, group_id) 做 60 秒滑动窗口限流(进程内实现),超限跳过;
+        # 然后调 biz.pull_messages_bot 拉最近 group_agent_context_limit 条消息,拉空跳过。
         agent = await self._repo.get_active_agent_by_biz_bot(bot_id)
         if agent is None:
             logger.info("bot 未关联 active Agent,跳过应答 bot=%s", bot_id)
@@ -232,6 +242,11 @@ class AgentResponder:
         group_name, member_names, member_types = await self._load_group_info(
             group_id, bot_id, conv_id
         )
+        # 【RAG-44】二次拦截 bot 提问者并确定本次检索用的 query。
+        #
+        # 【执行流程】若提问者 senderId 在 botUserIds 里或群资料里类型是 bot,直接跳过(防两个 bot 互相触发);
+        # 再取触发消息原文(事件 payload.content,缺失则从拉回的消息里找 serverMsgId 匹配的一条);
+        # 仍拿不到就用 _fallback_query 取最后一条真人文本兜底,连兜底都没有则跳过知识检索但仍继续应答。
         # 纵深防御:biz 已过滤 bot 发送者,这里再拦一次(防误派发造成 bot 互触发)
         if asker_id > 0 and (asker_id in bot_ids or member_types.get(asker_id) == "bot"):
             logger.warning(
@@ -250,6 +265,11 @@ class AgentResponder:
             else:
                 logger.warning("无可用检索 query,跳过知识检索 conv=%s", conv_id)
 
+        # 【RAG-45】把计费归属设为 Agent 所有者并检索该 Agent 的知识。
+        #
+        # 【执行流程】用 billing_local_user_id 这个 contextvar(同协程链隐式传递的变量)记下 Agent 的 owner_user_id,
+        # 本次 LLM 调用据此把 token 用量计到所有者名下,finally 里 reset 恢复;有 query 时调 retriever.retrieve
+        # 取 top_k 条分片;检索抛异常只记警告并降级为空列表(不带知识照样回复)。
         token = billing_local_user_id.set(int(agent.owner_user_id))
         try:
             knowledge: list[RetrievedChunk] = []
@@ -278,6 +298,10 @@ class AgentResponder:
                     member_names=member_names,
                 ),
             )
+            # 【RAG-48】调用 LLM 生成本次群聊回复。
+            #
+            # 【执行流程】把 build_messages 拼好的两条消息(system 要求+安全基线、user 参考资料+群消息原文)
+            # 交给 llm.chat;返回后 strip 去首尾空白;finally 保证无论 LLM 是否异常都重置计费 contextvar。
             reply = (await self._llm.chat(messages)).strip()
         finally:
             billing_local_user_id.reset(token)
@@ -285,6 +309,11 @@ class AgentResponder:
         if not reply:
             logger.warning("LLM 返回空回复,跳过发送 conv=%s", conv_id)
             return
+        # 【RAG-49】截断过长回复并以 bot 身份发回群里,@ 触发提问的真人。
+        #
+        # 【执行流程】空回复直接跳过不发;超过 group_agent_reply_max_chars 就硬截断;提问者 id>0 时 mentions 带上它;
+        # 调 biz.send_message_bot,clientMsgId 固定为 agent-reply-<serverMsgId>-<botId>(同一条触发消息重投也只会发一次);
+        # 发送异常只记日志不外抛。
         max_chars = self._settings.group_agent_reply_max_chars
         if len(reply) > max_chars:
             reply = reply[:max_chars]
@@ -303,6 +332,10 @@ class AgentResponder:
         except Exception:
             logger.exception("Agent 回复发送失败 conv=%s bot=%s", conv_id, bot_id)
 
+    # 【RAG-42】拉取群名与成员昵称/类型,失败降级为空字典不阻塞应答。
+    #
+    # 【执行流程】调 biz.pull_group_info 取 data;data.name 作为群名,遍历 data.members 解析 userId、昵称
+    # (nickname 优先,兜底 username)和 type(bot/user);解析失败的单条跳过;任何异常只记警告并返回空值。
     async def _load_group_info(
         self, group_id: int, bot_id: int, conv_id: str
     ) -> tuple[str, dict[int, str], dict[int, str]]:
