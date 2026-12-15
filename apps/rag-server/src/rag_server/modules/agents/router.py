@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, Response, UploadFile
+from fastapi import APIRouter, File, Query, Response, UploadFile
 from fastapi.responses import JSONResponse
 
 from rag_server.deps import CtxDep, CurrentUserId, ProducerDep
@@ -153,6 +153,22 @@ async def get_knowledge(
     agent_id: int, user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep
 ) -> JSONResponse:
     data = await _service(ctx, producer).get_knowledge(user_id, agent_id)
+    return _ok(data)
+
+
+# 【RAG-67】接收知识变更历史查询(beforeId 游标分页,最多 100 条/页),交给服务层做归属校验与查询。
+@router.get("/agents/{agent_id}/knowledge/history")
+async def get_knowledge_history(
+    agent_id: int,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+    producer: ProducerDep,
+    limit: int = Query(default=50, ge=1, le=100),
+    before_id: int | None = Query(default=None, alias="beforeId", ge=1),
+) -> JSONResponse:
+    data = await _service(ctx, producer).get_knowledge_history(
+        user_id, agent_id, limit=limit, before_id=before_id
+    )
     return _ok(data)
 
 

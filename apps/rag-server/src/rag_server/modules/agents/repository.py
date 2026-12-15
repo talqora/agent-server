@@ -15,6 +15,7 @@ from rag_server.db.models import (
     Agent,
     AgentDocument,
     AgentKnowledgeChunk,
+    AgentKnowledgeEvent,
     AgentKnowledgeItem,
 )
 
@@ -313,6 +314,53 @@ class AgentRepository:
     async def delete_documents_by_agent(self, agent_id: int) -> None:
         async with self._sf() as session:
             await session.execute(delete(AgentDocument).where(AgentDocument.agent_id == agent_id))
+            await session.commit()
+
+    # ── 知识变更历史 ──
+
+    async def add_knowledge_event(
+        self,
+        *,
+        agent_id: int,
+        action: str,
+        target_type: str,
+        target_id: int | None,
+        title: str,
+        detail: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> AgentKnowledgeEvent:
+        async with self._sf() as session:
+            event = AgentKnowledgeEvent(
+                agent_id=agent_id,
+                action=action,
+                target_type=target_type,
+                target_id=target_id,
+                title=title[:160],
+                detail=detail,
+                data=data or {},
+            )
+            session.add(event)
+            await session.commit()
+            await session.refresh(event)
+            return event
+
+    async def list_knowledge_events(
+        self, agent_id: int, *, limit: int, before_id: int | None = None
+    ) -> list[AgentKnowledgeEvent]:
+        async with self._sf() as session:
+            stmt = select(AgentKnowledgeEvent).where(AgentKnowledgeEvent.agent_id == agent_id)
+            if before_id is not None:
+                stmt = stmt.where(AgentKnowledgeEvent.id < before_id)
+            rows = await session.scalars(
+                stmt.order_by(AgentKnowledgeEvent.id.desc()).limit(limit)
+            )
+            return list(rows)
+
+    async def delete_knowledge_events_by_agent(self, agent_id: int) -> None:
+        async with self._sf() as session:
+            await session.execute(
+                delete(AgentKnowledgeEvent).where(AgentKnowledgeEvent.agent_id == agent_id)
+            )
             await session.commit()
 
     async def get_chunks_by_ids(

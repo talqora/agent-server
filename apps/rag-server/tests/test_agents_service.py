@@ -541,3 +541,90 @@ async def test_get_and_delete_document_cleans_chunks_vectors_and_file(tmp_path: 
     )
     assert store.delete_ids_calls[-1] == ["vecdoc-1"]
     assert not await asyncio.to_thread(Path(doc.storage_path).exists)
+
+
+async def test_knowledge_history_records_item_lifecycle_and_paginates() -> None:
+    repo = FakeRepo()
+    agent = await seed_agent(repo, owner_user_id=7)
+    service = make_service(repo, make_settings(), producer=FakeProducer())
+
+    created = await service.create_item(7, agent.id, title="报销制度", content="报销截止每周五17点.")
+    await service.update_item(
+        7, agent.id, created["id"], title="报销制度v2", content="报销截止每周五18点."
+    )
+    await service.update_item(7, agent.id, created["id"])
+    await service.delete_item(7, agent.id, created["id"])
+
+    history = await service.get_knowledge_history(7, agent.id)
+    assert [item["action"] for item in history["items"]] == [
+        "item_deleted",
+        "item_retried",
+        "item_updated",
+        "item_created",
+    ]
+    assert history["hasMore"] is False
+    updated_event = next(item for item in history["items"] if item["action"] == "item_updated")
+    assert updated_event["data"]["titleChanged"] is True
+    assert updated_event["data"]["previous"]["content"] == "报销截止每周五17点."
+    deleted_event = history["items"][0]
+    assert deleted_event["data"]["content"] == "报销截止每周五18点."
+
+    page1 = await service.get_knowledge_history(7, agent.id, limit=2)
+    assert len(page1["items"]) == 2
+    assert page1["hasMore"] is True
+    assert page1["nextBeforeId"] == page1["items"][-1]["id"]
+    page2 = await service.get_knowledge_history(
+        7, agent.id, limit=2, before_id=page1["nextBeforeId"]
+    )
+    assert [item["action"] for item in page2["items"]] == ["item_updated", "item_created"]
+    assert page2["hasMore"] is False
+    with pytest.raises(NotFoundError):
+        await service.get_knowledge_history(8, agent.id)
+
+
+async def test_knowledge_history_records_document_lifecycle(tmp_path: Path) -> None:
+    repo = FakeRepo()
+    store = FakeStore()
+    llm = FakeLlm()
+    settings = make_settings(tmp_path)
+    agent = await seed_agent(repo, owner_user_id=7)
+    service = make_service(
+        repo, settings, llm=llm, store=store, producer=FakeProducer()
+    )
+    ingestion = AgentKnowledgeIngestion(repo=repo, llm=llm, store=store, settings=settings)
+
+    uploaded = await service.upload_document(
+        7,
+        agent.id,
+        filename="doc.txt",
+        mime_type="text/plain",
+        data="安全培训在3月举行,签到口令是白鹭。".encode(),
+    )
+    doc_id = int(uploaded["documentId"])
+    await ingestion.ingest_document(doc_id)
+    await service.delete_document(7, agent.id, doc_id)
+
+    history = await service.get_knowledge_history(7, agent.id)
+    assert [item["action"] for item in history["items"]] == [
+        "document_deleted",
+        "document_ready",
+        "document_uploaded",
+    ]
+    ready_event = next(item for item in history["items"] if item["action"] == "document_ready")
+    assert ready_event["data"]["chunkCount"] >= 1
+    assert ready_event["data"]["filename"] == "doc.txt"
+
+    uploaded2 = await service.upload_document(
+        7,
+        agent.id,
+        filename="broken.txt",
+        mime_type="text/plain",
+        data=b"payload",
+    )
+    doc_id2 = int(uploaded2["documentId"])
+    repo.documents[doc_id2].storage_path = str(tmp_path / "not-exists" / "broken.txt")
+    with pytest.raises(OSError):
+        await ingestion.ingest_document(doc_id2)
+    history2 = await service.get_knowledge_history(7, agent.id, limit=1)
+    assert history2["items"][0]["action"] == "document_failed"
+    assert "broken.txt" in history2["items"][0]["detail"]

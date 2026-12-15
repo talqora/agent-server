@@ -27,6 +27,7 @@ class FakeRepo:
         self.items: dict[int, Any] = {}
         self.documents: dict[int, Any] = {}
         self.chunks: dict[int, Any] = {}
+        self.knowledge_events: list[Any] = []
         self._seq = 0
 
     def _next_id(self) -> int:
@@ -264,6 +265,50 @@ class FakeRepo:
             d for d, row in self.documents.items() if int(row.agent_id) == int(agent_id)
         ]:
             self.documents.pop(doc_id, None)
+
+    # ── 知识变更历史 ──
+
+    async def add_knowledge_event(
+        self,
+        *,
+        agent_id: int,
+        action: str,
+        target_type: str,
+        target_id: int | None,
+        title: str,
+        detail: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> Any:
+        event_id = self._next_id()
+        event = SimpleNamespace(
+            id=event_id,
+            agent_id=agent_id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            title=title[:160],
+            detail=detail,
+            data=data or {},
+            created_at=now(),
+        )
+        self.knowledge_events.append(event)
+        return event
+
+    async def list_knowledge_events(
+        self, agent_id: int, *, limit: int, before_id: int | None = None
+    ) -> list[Any]:
+        rows = [
+            e for e in self.knowledge_events if int(e.agent_id) == int(agent_id)
+        ]
+        if before_id is not None:
+            rows = [e for e in rows if int(e.id) < int(before_id)]
+        rows.sort(key=lambda e: int(e.id), reverse=True)
+        return rows[:limit]
+
+    async def delete_knowledge_events_by_agent(self, agent_id: int) -> None:
+        self.knowledge_events = [
+            e for e in self.knowledge_events if int(e.agent_id) != int(agent_id)
+        ]
 
     async def get_chunks_by_ids(self, *, agent_id: int, chunk_ids: list[int]) -> list[Any]:
         wanted = {int(cid) for cid in chunk_ids}

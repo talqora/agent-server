@@ -70,6 +70,8 @@
 # RAG-63 agents/processor.py:_spawn_eval —— worker 把 agent_eval 作业启动为后台任务(不阻塞群 @)
 # RAG-64 agents/processor.py:_run_eval_job —— 清空计费上下文后装配裁判并执行 AgentEvalRunner
 # RAG-65 evals/dataset_loader.py:load_builtin_dataset —— 从 eval_datasets/ 独立目录加载并严格校验内置评测数据集
+# RAG-66 agents/service.py:get_knowledge_history —— 知识变更历史查询(owner 校验 + beforeId 游标分页)
+# RAG-67 agents/router.py:list_knowledge_history —— 知识变更历史 HTTP 端点
 
 from __future__ import annotations
 

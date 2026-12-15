@@ -136,3 +136,21 @@ class KnowledgeOverviewOut(CamelModel):
 class DocumentUploadOut(CamelModel):
     document_id: int
     status: str
+
+
+class KnowledgeEventOut(CamelModel):
+    id: int
+    agent_id: int
+    action: str
+    target_type: str
+    target_id: int | None = None
+    title: str
+    detail: str | None = None
+    data: dict[str, object] = Field(default_factory=dict)
+    created_at: datetime
+
+
+class KnowledgeHistoryOut(CamelModel):
+    items: list[KnowledgeEventOut]
+    has_more: bool = False
+    next_before_id: int | None = None

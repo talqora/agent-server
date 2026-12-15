@@ -51,6 +51,36 @@ class AgentKnowledgeIngestion:
         self._store = store
         self._settings = settings
 
+    async def _record_event(
+        self,
+        *,
+        agent_id: int,
+        action: str,
+        target_type: str,
+        target_id: int,
+        title: str,
+        detail: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> None:
+        try:
+            await self._repo.add_knowledge_event(
+                agent_id=agent_id,
+                action=action,
+                target_type=target_type,
+                target_id=target_id,
+                title=title,
+                detail=detail,
+                data=data,
+            )
+        except Exception:
+            logger.warning(
+                "记录知识文档历史失败 agent=%s action=%s doc=%s",
+                agent_id,
+                action,
+                target_id,
+                exc_info=True,
+            )
+
     # 【RAG-30】切分一条文本知识条目,清旧数据后双写 PG 分片与 Milvus 向量。
     #
     # 【执行流程】先查条目(不存在抛错),置 pending 清 error_msg;按配置的 chunk_size/chunk_overlap 递归切分
@@ -130,6 +160,20 @@ class AgentKnowledgeIngestion:
                 document_id,
                 {"status": "ready", "error_msg": None, "chunk_count": len(texts)},
             )
+            await self._record_event(
+                agent_id=int(doc.agent_id),
+                action="document_ready",
+                target_type="document",
+                target_id=int(document_id),
+                title=str(doc.filename),
+                data={
+                    "filename": str(doc.filename),
+                    "mimeType": str(doc.mime_type),
+                    "sizeBytes": int(doc.size_bytes),
+                    "status": "ready",
+                    "chunkCount": len(texts),
+                },
+            )
             logger.info("知识文档摄取完成 doc=%s chunks=%d", document_id, len(texts))
         except Exception as exc:
             message = _error_message(exc)
@@ -139,6 +183,21 @@ class AgentKnowledgeIngestion:
                 )
             await self._repo.update_document_fields(
                 document_id, {"status": "failed", "error_msg": message}
+            )
+            await self._record_event(
+                agent_id=int(doc.agent_id),
+                action="document_failed",
+                target_type="document",
+                target_id=int(document_id),
+                title=str(doc.filename),
+                detail=message,
+                data={
+                    "filename": str(doc.filename),
+                    "mimeType": str(doc.mime_type),
+                    "sizeBytes": int(doc.size_bytes),
+                    "status": "failed",
+                    "errorMsg": message,
+                },
             )
             logger.warning("知识文档摄取失败 doc=%s: %s", document_id, message)
             raise

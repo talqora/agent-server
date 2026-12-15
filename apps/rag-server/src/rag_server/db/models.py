@@ -184,6 +184,33 @@ class AgentKnowledgeChunk(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+# ============ Agent 知识变更历史(append-only) ============
+class AgentKnowledgeEvent(Base):
+    """知识库变更历史快照:文本条目/文档的增删改、重试与摄取结果。
+
+    只追加不更新,按 (agent_id, id) 倒序分页查询;条目/文档删除后历史仍保留快照,
+    便于在知识管理子页面回看历史数据;Agent 删除清理时一并清除。
+    """
+
+    __tablename__ = "agent_knowledge_events"
+    __table_args__ = (
+        Index("ix_agent_knowledge_events_agent_id_id", "agent_id", "id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agent_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"))
+    # item_created / item_updated / item_retried / item_deleted / document_uploaded / document_ready / document_failed / document_deleted
+    action: Mapped[str] = mapped_column(String(32))
+    # text / document
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    title: Mapped[str] = mapped_column(String(160), default="", server_default=text("''"))
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 # ============ Agent 效果评测平台 ============
 class AgentEvalDataset(Base):
     """评测集定义 + 沙盒 fixture(instructions/knowledge 条目,供内置基准离线可复现)。"""

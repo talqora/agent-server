@@ -33,6 +33,7 @@ from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.schemas import (
     AgentDocumentOut,
     AgentOut,
+    KnowledgeEventOut,
     KnowledgeItemOut,
 )
 from rag_server.settings import Settings
@@ -110,6 +111,20 @@ def document_out(doc: Any) -> dict[str, Any]:
         chunk_count=int(doc.chunk_count or 0),
         created_at=doc.created_at,
         updated_at=doc.updated_at,
+    ).model_dump(mode="json", by_alias=True)
+
+
+def knowledge_event_out(event: Any) -> dict[str, Any]:
+    return KnowledgeEventOut(
+        id=int(event.id),
+        agent_id=int(event.agent_id),
+        action=str(event.action),
+        target_type=str(event.target_type),
+        target_id=int(event.target_id) if event.target_id is not None else None,
+        title=str(event.title or ""),
+        detail=event.detail,
+        data=dict(event.data or {}),
+        created_at=event.created_at,
     ).model_dump(mode="json", by_alias=True)
 
 
@@ -390,6 +405,7 @@ class AgentService:
             await self._repo.delete_chunks_by_agent(agent_id)
             await self._repo.delete_items_by_agent(agent_id)
             await self._repo.delete_documents_by_agent(agent_id)
+            await self._repo.delete_knowledge_events_by_agent(agent_id)
             await self._store.delete_by_agent(agent_id)
         except Exception:
             logger.warning("清理 Agent 知识失败(可由对账重试) agent=%s", agent_id, exc_info=True)
@@ -469,6 +485,56 @@ class AgentService:
             "documents": [document_out(doc) for doc in documents],
         }
 
+    # 【RAG-66】记录知识库变更历史(追加式快照,失败只告警不影响主操作).
+    async def _record_knowledge_event(
+        self,
+        *,
+        agent_id: int,
+        action: str,
+        target_type: str,
+        target_id: int | None,
+        title: str,
+        detail: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> None:
+        try:
+            await self._repo.add_knowledge_event(
+                agent_id=agent_id,
+                action=action,
+                target_type=target_type,
+                target_id=target_id,
+                title=title,
+                detail=detail,
+                data=data,
+            )
+        except Exception:
+            logger.warning(
+                "记录知识变更历史失败 agent=%s action=%s", agent_id, action, exc_info=True
+            )
+
+    async def get_knowledge_history(
+        self,
+        owner_user_id: int,
+        agent_id: int,
+        *,
+        limit: int = 50,
+        before_id: int | None = None,
+    ) -> dict[str, Any]:
+        await self._get_owned_agent(owner_user_id, agent_id)
+        safe_limit = max(1, min(int(limit), 100))
+        rows = await self._repo.list_knowledge_events(
+            agent_id, limit=safe_limit + 1, before_id=before_id
+        )
+        has_more = len(rows) > safe_limit
+        selected = rows[:safe_limit]
+        items = [knowledge_event_out(row) for row in selected]
+        next_before_id = int(selected[-1].id) if has_more and selected else None
+        return {
+            "items": items,
+            "hasMore": has_more,
+            "nextBeforeId": next_before_id,
+        }
+
     # 【RAG-28】创建一条文本知识条目并同步执行摄取。
     #
     # 【执行流程】先归属校验;INSERT 一条 status=pending 的条目,拿到 id 后立即调 _ingest_item_and_refresh
@@ -480,7 +546,24 @@ class AgentService:
         item = await self._repo.create_item(
             agent_id=agent_id, title=title, content=content, status="pending"
         )
-        return await self._ingest_item_and_refresh(int(item.id))
+        result = await self._ingest_item_and_refresh(int(item.id))
+        title_out = str(result.get("title") or "")
+        content_out = str(result.get("content") or "")
+        await self._record_knowledge_event(
+            agent_id=agent_id,
+            action="item_created",
+            target_type="text",
+            target_id=int(item.id),
+            title=title_out,
+            data={
+                "title": title_out,
+                "content": content_out,
+                "status": result.get("status"),
+                "errorMsg": result.get("errorMsg"),
+                "charCount": len(content_out),
+            },
+        )
+        return result
 
     async def update_item(
         self,
@@ -495,6 +578,8 @@ class AgentService:
         item = await self._repo.get_item(item_id)
         if item is None or int(item.agent_id) != int(agent_id):
             raise NotFoundError("知识条目不存在")
+        old_title = str(item.title or "")
+        old_content = str(item.content or "")
         values: dict[str, Any] = {}
         if title is not None:
             values["title"] = title
@@ -502,7 +587,32 @@ class AgentService:
             values["content"] = content
         if values:
             await self._repo.update_item_fields(item_id, values)
-        return await self._ingest_item_and_refresh(item_id)
+        result = await self._ingest_item_and_refresh(item_id)
+        new_title = str(result.get("title") or "")
+        new_content = str(result.get("content") or "")
+        title_changed = new_title != old_title
+        content_changed = new_content != old_content
+        changed = title_changed or content_changed
+        event_data: dict[str, Any] = {
+            "title": new_title,
+            "content": new_content,
+            "status": result.get("status"),
+            "errorMsg": result.get("errorMsg"),
+            "charCount": len(new_content),
+            "titleChanged": title_changed,
+            "contentChanged": content_changed,
+        }
+        if changed:
+            event_data["previous"] = {"title": old_title, "content": old_content}
+        await self._record_knowledge_event(
+            agent_id=agent_id,
+            action="item_updated" if changed else "item_retried",
+            target_type="text",
+            target_id=int(item_id),
+            title=new_title,
+            data=event_data,
+        )
+        return result
 
     # 【RAG-29】调摄取后重新读取条目状态,摄取失败也不向调用方抛错。
     #
@@ -538,6 +648,20 @@ class AgentService:
                     item_id,
                     exc_info=True,
                 )
+        await self._record_knowledge_event(
+            agent_id=agent_id,
+            action="item_deleted",
+            target_type="text",
+            target_id=int(item_id),
+            title=str(item.title or ""),
+            data={
+                "title": str(item.title or ""),
+                "content": str(item.content or ""),
+                "status": item.status,
+                "errorMsg": item.error_msg,
+                "charCount": len(str(item.content or "")),
+            },
+        )
         logger.info("知识条目已删除 item=%s", item_id)
 
     # ── 知识文档 ──
@@ -581,9 +705,24 @@ class AgentService:
         except Exception:
             self._unlink_file_safe(str(storage_path), agent_id)
             raise
+        upload_data = {
+            "filename": original_name,
+            "mimeType": doc.mime_type,
+            "sizeBytes": int(doc.size_bytes),
+            "status": "queued",
+        }
         if self._producer is None:
             await self._repo.update_document_fields(
                 int(doc.id), {"status": "failed", "error_msg": "任务队列未装配"}
+            )
+            await self._record_knowledge_event(
+                agent_id=agent_id,
+                action="document_failed",
+                target_type="document",
+                target_id=int(doc.id),
+                title=original_name,
+                detail="任务队列未装配",
+                data={**upload_data, "status": "failed", "errorMsg": "任务队列未装配"},
             )
             self._unlink_file_safe(str(storage_path), agent_id)
             raise ApiError(503, "任务队列未就绪,请稍后重试", code="QUEUE_UNAVAILABLE")
@@ -599,10 +738,31 @@ class AgentService:
             await self._repo.update_document_fields(
                 int(doc.id), {"status": "failed", "error_msg": "文档摄取任务入队失败"}
             )
+            await self._record_knowledge_event(
+                agent_id=agent_id,
+                action="document_failed",
+                target_type="document",
+                target_id=int(doc.id),
+                title=original_name,
+                detail="文档摄取任务入队失败",
+                data={
+                    **upload_data,
+                    "status": "failed",
+                    "errorMsg": "文档摄取任务入队失败",
+                },
+            )
             self._unlink_file_safe(str(storage_path), agent_id)
             raise ApiError(
                 503, "文档摄取任务入队失败,请稍后重试", code="QUEUE_UNAVAILABLE"
             ) from exc
+        await self._record_knowledge_event(
+            agent_id=agent_id,
+            action="document_uploaded",
+            target_type="document",
+            target_id=int(doc.id),
+            title=original_name,
+            data=upload_data,
+        )
         logger.info("知识文档已上传 doc=%s agent=%s file=%s", doc.id, agent_id, original_name)
         return {"documentId": int(doc.id), "status": str(doc.status)}
 
@@ -636,4 +796,19 @@ class AgentService:
                     exc_info=True,
                 )
         self._unlink_file_safe(str(doc.storage_path), agent_id)
+        await self._record_knowledge_event(
+            agent_id=agent_id,
+            action="document_deleted",
+            target_type="document",
+            target_id=int(document_id),
+            title=str(doc.filename),
+            data={
+                "filename": str(doc.filename),
+                "mimeType": str(doc.mime_type),
+                "sizeBytes": int(doc.size_bytes),
+                "status": str(doc.status),
+                "chunkCount": int(doc.chunk_count or 0),
+                "errorMsg": doc.error_msg,
+            },
+        )
         logger.info("知识文档已删除 doc=%s agent=%s", document_id, agent_id)
