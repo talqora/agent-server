@@ -56,6 +56,9 @@
 # RAG-49 agents/responder.py:_reply_one(发送) —— 截断回复后以 bot 身份发送并 @ 提问者
 # RAG-50 bridge/client.py:send_message_bot —— 以 bot 身份发消息(clientMsgId 幂等)
 # RAG-51 context.py:close_core —— 进程退出时按与建立相反的顺序释放核心上下文资源
+# RAG-52 agents/router.py:enable_agent —— 接收启用 Agent 请求并委派服务层
+# RAG-53 agents/router.py:disable_agent —— 接收停用 Agent 请求并委派服务层
+# RAG-54 agents/service.py:set_agent_enabled —— 校验归属与开通状态后切 active/disabled 并返回最新视图
 
 from __future__ import annotations
 

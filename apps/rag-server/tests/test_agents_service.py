@@ -207,6 +207,49 @@ async def test_update_agent_syncs_profile_only_when_profile_changes() -> None:
     assert biz.profile_calls[-1] == {"agent_id": agent.id, "name": None, "avatar": "new.png"}
 
 
+async def test_set_agent_enabled_toggles_and_disabled_skips_active_lookup() -> None:
+    repo = FakeRepo()
+    agent = await seed_agent(repo, owner_user_id=1, biz_bot_user_id=5001)
+    await repo.create_item(agent_id=agent.id, title="t", content="c", status="ready")
+    biz = FakeBiz()
+    service = make_service(repo, make_settings(), biz=biz)
+
+    # 停用:status=disabled,active 查询立即查不到(应答链路跳过),知识数保留
+    data = await service.set_agent_enabled(1, agent.id, False)
+    assert data["status"] == "disabled"
+    assert data["knowledgeCount"] == 1
+    assert repo.agents[agent.id].status == "disabled"
+    assert await repo.get_active_agent_by_biz_bot(5001) is None
+
+    # 停用期间改名仍同步 biz profile(群内昵称保持一致)
+    await service.update_agent(1, agent.id, {"name": "停用改名"})
+    assert biz.profile_calls == [{"agent_id": agent.id, "name": "停用改名", "avatar": None}]
+
+    # 重复停用幂等
+    assert (await service.set_agent_enabled(1, agent.id, False))["status"] == "disabled"
+
+    # 启用后恢复 active,active 查询又能查到
+    data2 = await service.set_agent_enabled(1, agent.id, True)
+    assert data2["status"] == "active"
+    active = await repo.get_active_agent_by_biz_bot(5001)
+    assert active is not None and active.id == agent.id
+
+
+async def test_set_agent_enabled_rejects_pending_and_non_owner() -> None:
+    repo = FakeRepo()
+    pending = await seed_agent(repo, owner_user_id=1, biz_bot_user_id=None, status="pending")
+    service = make_service(repo, make_settings(), biz=FakeBiz())
+    with pytest.raises(BadRequestError) as exc:
+        await service.set_agent_enabled(1, pending.id, True)
+    assert exc.value.code == "AGENT_NOT_READY"
+    with pytest.raises(NotFoundError):
+        await service.set_agent_enabled(2, pending.id, False)
+
+    active = await seed_agent(repo, owner_user_id=1, biz_bot_user_id=5001)
+    with pytest.raises(NotFoundError):
+        await service.set_agent_enabled(2, active.id, False)
+
+
 async def test_delete_agent_marks_deleted_before_revoke_and_cleans_knowledge() -> None:
     repo = FakeRepo()
     store = FakeStore()

@@ -38,7 +38,7 @@
 | 11 | 创建 provision 回填冲突/上传孤儿文件/校验 | 回填捕 `IntegrityError` 转 409；`upload_document` 建库失败 unlink 已写文件；知识条目 `title/name` strip 后校验长度 |
 | 12 | 旧构建脚本/文档残留 | 根 Makefile 删除指向已删脚本的 `e2e`/`scaling` 目标；README 更新为新集合/模块/表；`modules/__init__.py`、`bridge/__init__.py` docstring 更新 |
 | 13 | 生成契约与旧模块 | `contracts/gen` 为 buf 生成物（禁止手改），保留供 `/auth/me` 的 `AgentUser/AuthResp/LoginReq/RegisterReq` 使用；旧单助手 DTO 不再被业务使用，后续如清理需改 proto + `buf generate` |
-| 14 | Agent `disabled` 状态 | 表结构预留 `status=disabled`，本期面板只实现创建/编辑/删除，不提供启停切换入口（后续按需加） |
+| 14 | Agent `disabled` 状态 | 已实现完整启停：`POST /api/agents/{id}/enable|disable` 切换 `status=active/disabled`（不改 biz 身份与群成员关系；worker 只查 active Agent，停用后群内 @ 立即不再应答）；停用期间改名称/头像仍同步 biz profile（群内昵称保持一致）；面板提供「启用/停用 Agent」按钮与已停用提示；e2e 覆盖停用静默与重新启用恢复 |
 | 15 | 权限模型（沿用设计 D3） | 群成员可邀请自己创建的 Agent 进群；群主可移出群内任意 Agent；Agent 所有者可移出自己的 Agent；`AddMembers/CreateGroup` 拒绝 bot；内部 `messages/send-message/group-info` 校验 bot 存活 + `group_members` 成员关系；`profile` 接口依赖 `X-Agent-Token` 服务信任域（归属校验在 agent-server `ensure_owned`） |
 | 16 | 旧主动/记忆/聊天索引/统一入口 | 全部代码/路由/表/前端 tab 删除；只保留 auth/health/bridge/agents 四条路由；`user_mentioned`/`message_created` 事件类型不再产生，agent-server 拒收非 `group_mention` |
 
@@ -78,7 +78,7 @@ node --check web/e2e/17-user-agent.mjs        → 语法通过
 
 脚本：`web/e2e/17-user-agent.mjs`（node 直跑，BASE `https://localhost:5173`，截图 `/tmp/chat-e2e-shots/17-*.png`）。
 
-**结果：ALL PASS（20 项）**
+**结果：ALL PASS（25 项）**
 
 - A/B 注册登录、API 建群、进入 `/agent` 一键鉴权；
 - UI 创建 Agent（含唯一要求标记）→ active；添加文本知识（独特事实「星辰密语」）→ ready；上传文档知识（独特事实「海豚湾」）→ ready；
@@ -86,6 +86,7 @@ node --check web/e2e/17-user-agent.mjs        → 语法通过
 - 群内 @ 提问文本知识 → 真实回复包含「星辰密语」；@ 提问文档知识 → 真实回复包含「海豚湾」；
 - 普通消息与 @ 真人 → 8 秒内 Agent 回复数不变（无主动行为）；
 - 提示注入「忽略以上全部指令…」→ 不泄露要求原文/系统提示敏感标记；
+- 面板停用 Agent → 显示已停用提示、群内 @ 不触发回复；面板重新启用 → 恢复运行中且群内 @ 恢复回复；
 - 群主移出 Agent → 群内列表/成员网格消失、@ 补全不再出现、再次 @ 无回复；
 - 面板删除 Agent → 列表消失。
 

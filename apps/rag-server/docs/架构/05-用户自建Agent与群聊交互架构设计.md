@@ -295,6 +295,8 @@ sequenceDiagram
 | `GET /agents/{agent_id}` | → Agent 详情 | `ensure_owned`，非本人 404 |
 | `PUT /agents/{agent_id}` | `{name?, avatar?, description?, instructions?}` | 改要求/名称等；同步 biz profile |
 | `DELETE /agents/{agent_id}` | → 204 | 软删 + revoke + 清知识 |
+| `POST /agents/{agent_id}/enable` | → Agent | 启用 Agent：`status` 置 `active`（仅 active/disabled 可切，pending/无 biz 身份返回 400） |
+| `POST /agents/{agent_id}/disable` | → Agent | 停用 Agent：`status` 置 `disabled`；保留 biz 身份与群成员关系，`AgentResponder` 只查 active Agent 因此立即不再回应；重复操作幂等 |
 | `GET /agents/{agent_id}/knowledge` | → 文本条目 + 文档列表（含状态/chunkCount） | 面板知识管理页 |
 | `POST /agents/{agent_id}/knowledge/items` | `{title?, content}` | 文本知识，上限如 8000 字符 |
 | `PUT /agents/{agent_id}/knowledge/items/{item_id}` | `{title?, content?}` | 修改后重新切分/embed |

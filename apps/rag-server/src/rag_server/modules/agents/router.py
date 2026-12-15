@@ -120,6 +120,31 @@ async def retry_provision(
     return _ok(data)
 
 
+# 【RAG-52】接收启用 Agent 的 HTTP 请求,恢复 status=active 并返回最新 Agent。
+#
+# 【执行流程】鉴权后装配服务层,调 service.set_agent_enabled(owner, agentId, True);
+# 服务层校验归属与开通状态后把 status 切回 active,结果包 _ok 返回。
+@router.post("/agents/{agent_id}/enable")
+async def enable_agent(
+    agent_id: int, user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep
+) -> JSONResponse:
+    data = await _service(ctx, producer).set_agent_enabled(user_id, agent_id, True)
+    return _ok(data)
+
+
+# 【RAG-53】接收停用 Agent 的 HTTP 请求,把 status 置 disabled 并保留群成员关系。
+#
+# 【执行流程】鉴权后装配服务层,调 service.set_agent_enabled(owner, agentId, False);
+# 服务层把 status 置 disabled(不撤销 biz 身份/不移出群,worker 只查 active Agent 因此不再应答),
+# 结果包 _ok 返回。
+@router.post("/agents/{agent_id}/disable")
+async def disable_agent(
+    agent_id: int, user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep
+) -> JSONResponse:
+    data = await _service(ctx, producer).set_agent_enabled(user_id, agent_id, False)
+    return _ok(data)
+
+
 # ── 知识管理 ──
 
 

@@ -302,10 +302,32 @@ class AgentService:
         count = await self._repo.count_knowledge(agent_id)
         return agent_out(agent, count)
 
+    # 【RAG-54】按启用/停用意图切换 Agent 的 status,停用后应答链路立即跳过该 Agent。
+    #
+    # 【执行流程】先按 owner 取 Agent(不存在/他人/已删统一 404);status 仍是 pending 或没有 biz bot 身份
+    # 时抛 400(身份还没开通不能启停);否则把目标状态算成 active 或 disabled,与当前状态不同就更新
+    # agents 行并刷新内存对象;启停不改 biz 身份与群成员关系,只影响 worker 查 active Agent 的结果;
+    # 最后带知识数返回最新视图(重复启用/停用是幂等空操作)。
+    async def set_agent_enabled(self, owner_user_id: int, agent_id: int, enabled: bool) -> dict[str, Any]:
+        agent = await self._get_owned_agent(owner_user_id, agent_id)
+        if agent.status == "pending" or agent.biz_bot_user_id is None:
+            raise BadRequestError("Agent 尚未完成开通,不能启停", code="AGENT_NOT_READY")
+        target = "active" if enabled else "disabled"
+        if agent.status != target:
+            updated = await self._repo.update_agent_fields(agent_id, {"status": target})
+            if updated is not None:
+                agent = updated
+        count = await self._repo.count_knowledge(agent_id)
+        return agent_out(agent, count)
+
     async def _sync_biz_profile(
         self, agent: Agent, *, name: str | None, avatar: str | None
     ) -> None:
-        if self._biz is None or agent.biz_bot_user_id is None or agent.status != "active":
+        if (
+            self._biz is None
+            or agent.biz_bot_user_id is None
+            or agent.status not in ("active", "disabled")
+        ):
             return
         try:
             await self._biz.update_agent_profile(int(agent.id), name=name, avatar=avatar)
