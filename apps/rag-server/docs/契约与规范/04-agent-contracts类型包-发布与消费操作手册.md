@@ -1,4 +1,4 @@
-# SOP · @talqora/agent-contracts 类型包：发布与消费操作手册
+# 04 · @talqora/agent-contracts 类型包：发布与消费操作手册
 
 > 面向零背景读者。先读术语表；所有专业名词首次出现即在同句给大白话解释。
 > 本文分两部分：**Part 1** 是可照抄的操作步骤（含已完成事项留档），**Part 2** 把 GitHub
@@ -243,4 +243,4 @@ GitHub Packages 后端把每个"包@版本"的 tarball 与元数据存在 GitHub
 | `agent-server/.github/workflows/proto.yml` | 契约校验（lint/breaking/freshness；buf 钉 1.71.0） |
 | `our-chat(web)/.npmrc` | `@talqora` 作用域路由 + `_authToken=${NODE_AUTH_TOKEN}` |
 | `our-chat(web)/Dockerfile`、`docker/docker-compose.prod.yml` | 构建期以 build-arg 注入 `NODE_AUTH_TOKEN` |
-| `agent-server/docs/技术方案/agent契约单一来源与类型包分发.md` | 设计与权衡（为什么这么架构） |
+| `agent-server/apps/rag-server/docs/契约与规范/02-agent契约单一来源与类型包分发.md` | 设计与权衡（为什么这么架构） |

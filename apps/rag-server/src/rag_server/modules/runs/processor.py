@@ -62,6 +62,14 @@ class RunProcessor:
                 memory=ctx.memories,
             )
 
+    # 【RAG-20】按队列 kind 分派一次 run,并统一包住 start → 执行 → complete/fail 生命周期。
+    #
+    # 【执行流程】先 get_run,查不到直接抛错(队列层会记录/重投);把本地 user id 写进
+    # billing_local_user_id 这个 contextvar —— worker 进程没有 JWT,靠它让 UsageReporter
+    # 反查出 biz subject 才能查额度、上报用量;然后 start 把 run 置为运行中,按 job.kind
+    # 分派:摄取跑 ingest 后 complete("ready"),agent 跑工具编排后 complete("done") 并回写
+    # 答案,其余走 demo 假步骤;异常统一 fail(记下原因)再抛出;finally 恢复 contextvar,
+    # 不恢复会让同一个消费协程里后续 job 计费记到上一个用户名下。
     async def process(self, job: RunJob) -> None:
         # biz 桥接事件:run_id 只是 inbound_events 行定位,runs 表无对应行,
         # 必须在 run_engine 查表之前短路(S2 再换成真正的编排)
@@ -95,6 +103,12 @@ class RunProcessor:
         finally:
             billing_local_user_id.reset(billing_token)
 
+    # 【RAG-21】把 agent 的 final_answer 回写成会话里的 assistant 消息,补齐对话历史。
+    #
+    # 【执行流程】run.conversation_id 为空(旧 /agent/tasks 的 run)直接返回不动;
+    # 否则 get_events_since(run_id, 0) 取全量事件,倒序找第一条 final_answer 取 content;
+    # 一个事务里插 role=assistant 的 Message 并把 Conversation.updated_at 推到 now 后提交。
+    # 整段 try/except:失败只记日志 —— run 事件流才是权威数据,消息只是可重建的视图。
     async def _persist_agent_answer(self, run: RunRecord) -> None:
         """统一入口 agent path:把 final_answer 回写为会话的 assistant 消息。
 

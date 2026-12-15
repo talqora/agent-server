@@ -19,6 +19,13 @@ router = APIRouter(tags=["agent"])
 TASK_MAX_CHARS = 2000
 
 
+# 【RAG-18】旧版 agent 任务入口:校验后建 run 入队,立刻返回 202 和 runId。
+#
+# 【执行流程】先校验 task 非空且不超过 2000 字符;ensure_owned 确认任务会话属于本人
+# (不是本人的会话直接 404,不建 run 也不入队);create_run 落一行 runs(挂 task_session_id),
+# producer.send 把 RunJob 投进 Pulsar,真正的工具编排在 worker 里跑;再 touch_on_submit
+# 刷新会话排序时间、为第一个任务回填标题;最后 202 返回 runId,进度让前端订阅
+# GET /api/runs/:runId/stream。
 @router.post("/agent/tasks", status_code=202)
 async def create_task(
     user_id: CurrentUserId,

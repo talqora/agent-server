@@ -25,13 +25,16 @@ ENV PATH="/app/.venv/bin:$PATH" \
 COPY requirements.lock.txt ./
 COPY packages/agent-core ./packages/agent-core
 COPY apps/rag-server ./apps/rag-server
-# workspace 依赖齐全性:requirements 含 ./apps/game-server 路径引用,需同上下文
-COPY apps/game-server ./apps/game-server
+# [2026-12-13] game-server 停用:本镜像不再 COPY/安装它(否则要求构建上下文带 apps/game-server,
+# 而 CI 已不再 scp 该目录 → COPY 报 "/apps/game-server: not found" 导致整个部署失败)。
+# 锁文件同步改为只导出 rag 依赖:uv export --format requirements-txt --no-dev --no-editable
+#   --package rag-server --no-emit-workspace --locked -o requirements.lock.txt
+# 恢复游戏模块时:game 镜像自己装 game-server 与 playwright,不要把 game 依赖倒灌回 rag 镜像。
 
 # 锁文件即真相(含 hash 校验);本地包不能进 requirements(pip 对目录路径无法验 hash),
 # 故单独装:--no-deps 依赖已在 requirements 里,按 agent-core → 业务包顺序
 RUN pip install --no-cache-dir -r requirements.lock.txt \
-    && pip install --no-cache-dir --no-deps ./packages/agent-core ./apps/rag-server ./apps/game-server
+    && pip install --no-cache-dir --no-deps ./packages/agent-core ./apps/rag-server
 
 # ========== 阶段二:运行 ==========
 FROM python:3.12-slim

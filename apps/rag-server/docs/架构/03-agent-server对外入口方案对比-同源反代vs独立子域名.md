@@ -1,4 +1,4 @@
-# agent-server 对外入口方案对比：nginx 同源反代 vs 独立子域名
+# 03 · agent-server 对外入口方案对比：nginx 同源反代 vs 独立子域名
 
 > 决策文档。背景：单台 7.4 GiB 服务器上，our-chat（IM 全栈）与 agent-server（AI 后端）同机部署，要决定**浏览器如何访问 agent-server**。
 > 结论先放这里：**单机场景选「方案 A 同源反代」**；理由见 §5。

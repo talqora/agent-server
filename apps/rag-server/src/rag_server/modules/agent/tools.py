@@ -76,6 +76,13 @@ def _as_string(value: Any) -> str:
 
 
 class ToolRegistry:
+    # 【RAG-26】启动时把四个工具注册成"名字 → (schema, 执行函数)"的字典。
+    #
+    # 【执行流程】构造函数里依次调 _retrieve_knowledge / _list_documents /
+    # _summarize_document / _organize,每个返回一个 AgentTool(schema 是给模型看的 JSON,
+    # run 是捕获了 session_factory、llm、retriever 的协程),再按 name 建 dict;
+    # schemas() 原样返回全部 schema 供 chat_with_tools 使用,get(name) 供执行时按名查找。
+    # 所有读库工具都按 ctx.user_id 过滤,语义检索统一走 RagRetriever(租户过滤写死在里面)。
     def __init__(
         self,
         *,
@@ -252,6 +259,12 @@ class ToolRegistry:
 
     # ── 工具实现 ──
 
+    # 【RAG-27】retrieve_knowledge 工具:语义检索用户资料,带编号返回命中片段。
+    #
+    # 【执行流程】取 query(非字符串一律当空串,因为模型可能给错类型),空就返回错误文本
+    # 让模型改参数;否则调 RagRetriever.retrieve(user_id, query, rag_top_k) —— 租户过滤在
+    # 检索器里写死;无命中返回"没有检索到相关资料",有命中拼成"[序号] (文档 id) 正文",
+    # 让模型能按编号引用来源,而不是笼统说"根据资料"。
     def _retrieve_knowledge(self) -> AgentTool:
         async def run(args: dict[str, Any], ctx: ToolContext) -> str:
             query = _as_string(args.get("query")).strip()
@@ -286,6 +299,11 @@ class ToolRegistry:
             run=run,
         )
 
+    # 【RAG-28】list_documents 工具:列出本人全部文档的编号、文件名、状态与片段数。
+    #
+    # 【执行流程】开 session 按 user_id 查 Document、created_at 倒序(最新上传在前);
+    # 一条都没有就返回"还没有上传任何文档",否则每行拼"文档 id:文件名(状态 x,y 片段)"。
+    # 模型通常先调它拿到编号,再用 summarize_document 逐个概括,所以 id 必须和摘要工具对得上。
     def _list_documents(self) -> AgentTool:
         async def run(_args: dict[str, Any], ctx: ToolContext) -> str:
             async with self._sf() as session:
@@ -318,6 +336,12 @@ class ToolRegistry:
             run=run,
         )
 
+    # 【RAG-29】summarize_document 工具:取某个文档的前 20 个片段,叫 LLM 概括要点。
+    #
+    # 【执行流程】先把 documentId 转 int(转不动就返回错误文本,让模型改参数);查文档时
+    # 同时带 id 和 user_id 条件,查不到就返回"不存在或无权访问",防止拿别人的 id 越权读;
+    # 再按 chunk_index 顺序取前 20 段,拼文本后截到 6000 字(防塞爆上下文)喂给 llm.chat,
+    # 系统提示限定 3-5 句且只输出概括本身;结果带上文档名返回,便于模型引用。
     def _summarize_document(self) -> AgentTool:
         async def run(args: dict[str, Any], ctx: ToolContext) -> str:
             try:
@@ -375,6 +399,12 @@ class ToolRegistry:
             run=run,
         )
 
+    # 【RAG-30】organize 工具:按文件名关键词把"某一类"文档先圈出来。
+    #
+    # 【执行流程】取 keyword(空则返回错误文本让模型改参数),用 ilike 做不区分大小写的
+    # 模糊匹配,并同样限定 user_id,按创建时间倒序;命中行的格式与 list_documents 一致
+    # (文档 id:文件名(状态,片段数)),于是模型可以拿着编号继续逐个 summarize_document,
+    # 形成"先筛类、再逐个摘要"的两步编排。
     def _organize(self) -> AgentTool:
         async def run(args: dict[str, Any], ctx: ToolContext) -> str:
             keyword = _as_string(args.get("keyword")).strip()

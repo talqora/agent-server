@@ -60,6 +60,13 @@ class CoreContext:
     user_store: SqlAlchemyUserStore
 
 
+# 【RAG-03】按依赖顺序建立 HTTP 与 worker 共用的核心上下文(所有连接在启动期就绪)。
+#
+# 【执行流程】先建数据库引擎与 session 工厂,再连 Redis 并据此造 EventBus(跨进程广播
+# run 事件)和 RunEngine(落库 run 与事件,并负责广播);随后造 Milvus 向量库客户端并
+# ensure_collection(幂等:缺就建集合+索引+load,不可达直接启动失败);再建 JWT 验签器、
+# 联合身份映射、计费客户端与 LLM 客户端(计费开关关闭时 usage_reporter 为 None,
+# LLM 调用就不查额度也不上报);最后打一行就绪日志并把这些对象装进 CoreContext 返回。
 async def build_core(settings: Settings) -> CoreContext:
     """建立核心上下文:DB / Redis / Milvus / LLM / 鉴权 / 运行引擎。"""
     engine = make_engine(settings.database_url)
@@ -190,6 +197,11 @@ async def build_core(settings: Settings) -> CoreContext:
     )
 
 
+# 【RAG-36】按建立的相反顺序释放上下文资源(进程退出时由 lifespan / worker 调用)。
+#
+# 【执行流程】先关 LLM 的 HTTP 连接池,再关计费客户端(两者都持长连接),然后关 Redis,
+# 最后 dispose 数据库引擎把连接全部还掉;顺序与 build_core 相反,是因为上层对象依赖下层,
+# 先关下层会让上层在收尾时踩到已关闭的连接。这里不做异常兜底,关闭失败向上抛给调用方记录。
 async def close_core(ctx: CoreContext) -> None:
     """释放核心上下文资源(顺序与建立相反)。"""
     await ctx.llm.close()

@@ -1,4 +1,4 @@
-# 05 · 契约生成与 FastAPI 整合方案（Python 侧）
+# 01 · 契约生成与 FastAPI 整合方案（Python 侧）
 
 > 决策回顾（01 §6.4）：**所有业务类型从统一 proto 生成并使用**——Node 版只有 `Citation` 一处消费
 > 生成类型、对外形状靠手写 DTO，属于开发偏离；重写纠正它。
@@ -72,7 +72,7 @@ return JSONResponse(content=wire(msg))                     # wire() = msg.to_dic
 
 - Run 流：`id: <sequenceNo>`、`event: <eventType>`、`data: 整条 run_event 行（camelCase）`；
 - 对话流：`event: token|done|error`，data 自带 `type` 字段（与 web 端解析逻辑逐字对齐）；
-- 断线补发（`Last-Event-ID`）与 watermark 去重逻辑见 02 文档，与序列化层无关。
+- 断线补发（`Last-Event-ID`）与 watermark 去重逻辑见 [Run 引擎与事件流](../执行引擎/01-Run引擎与事件流.md)，与序列化层无关。
 
 ---
 

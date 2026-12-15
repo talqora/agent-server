@@ -1,4 +1,4 @@
-# 统一智能体 Phase 1:意图路由收敛
+# 03 · 统一智能体 Phase 1:意图路由收敛
 
 > 状态:已落地(分支 `rag-agent`)
 > 目标:把割裂的「知识对话」(`/api/conversations`)与「agent 任务」(`/api/agent/tasks`)
