@@ -308,7 +308,9 @@ class AgentService:
     # 时抛 400(身份还没开通不能启停);否则把目标状态算成 active 或 disabled,与当前状态不同就更新
     # agents 行并刷新内存对象;启停不改 biz 身份与群成员关系,只影响 worker 查 active Agent 的结果;
     # 最后带知识数返回最新视图(重复启用/停用是幂等空操作)。
-    async def set_agent_enabled(self, owner_user_id: int, agent_id: int, enabled: bool) -> dict[str, Any]:
+    async def set_agent_enabled(
+        self, owner_user_id: int, agent_id: int, enabled: bool
+    ) -> dict[str, Any]:
         agent = await self._get_owned_agent(owner_user_id, agent_id)
         if agent.status == "pending" or agent.biz_bot_user_id is None:
             raise BadRequestError("Agent 尚未完成开通,不能启停", code="AGENT_NOT_READY")
