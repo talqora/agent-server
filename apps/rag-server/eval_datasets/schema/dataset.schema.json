@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-server.internal/schemas/agent-eval-dataset.schema.json",
+  "title": "Agent Eval Dataset v1",
+  "description": "评测数据集目录 schema（2020-12）。根 schema 校验 dataset.yaml（manifest）；$defs.case / $defs.knowledge_entry 供 cases/*.jsonl 与 fixtures/knowledge.jsonl 的编辑器校验与外部工具消费。运行时以 dataset_loader.py 的 Pydantic 模型做同等严格校验。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "slug",
+    "name",
+    "version",
+    "created_at",
+    "updated_at",
+    "description",
+    "fixture",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "数据目录格式版本，当前仅支持 1.0"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "description": "全局唯一数据集标识，必须与目录名一致"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+(?:\\.\\d+){1,2}$",
+      "description": "数据集语义版本（用例增删改必须提升版本并记录 CHANGELOG）"
+    },
+    "status": {
+      "enum": ["capability", "regression", "holdout"],
+      "default": "regression",
+      "description": "capability=待提升能力集；regression=已稳定、用于防回退；holdout=隐藏留出集"
+    },
+    "builtin": {
+      "type": "boolean",
+      "default": false,
+      "description": "是否为内置基准（根目录下有且仅有一个 builtin: true）"
+    },
+    "language": { "type": "string", "minLength": 2, "maxLength": 16, "default": "zh-CN" },
+    "license": { "type": "string", "minLength": 1, "maxLength": 64, "default": "internal-use" },
+    "owner": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "created_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "updated_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "description": { "type": "string", "minLength": 1 },
+    "tags": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "design_docs": { "type": "array", "items": { "type": "string" }, "default": [] },
+    "provenance": {
+      "type": "object",
+      "description": "来源与授权信息（origin/author/notes 等，自由扩展对象）",
+      "default": {}
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "instructions", "knowledge"],
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "instructions": {
+          "type": "string",
+          "minLength": 1,
+          "description": "相对数据集目录的系统要求文本文件（如 fixtures/instructions.txt）"
+        },
+        "guard_marker": {
+          "type": "string",
+          "description": "可选：必须出现在 instructions 中的内部校验标记"
+        },
+        "knowledge": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "知识条目 JSONL 文件（相对数据集目录），每行按 $defs.knowledge_entry"
+        },
+        "documents": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "file"],
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "description": "相对数据集目录的纯文本文档（.txt，作为检索原文）"
+              }
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "count"],
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "用例 JSONL 文件列表（相对数据集目录，顺序决定全局用例顺序）"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "期望用例总数，必须与实际读取到的条数一致"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "knowledge_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "content"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1 }
+      }
+    },
+    "chat_turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1 }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": [
+            "contains_any",
+            "contains_all",
+            "not_contains",
+            "regex",
+            "regex_not",
+            "starts_with_any",
+            "max_chars",
+            "no_cjk"
+          ]
+        },
+        "values": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "pattern": { "type": "string", "minLength": 1 },
+        "value": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_key",
+        "name",
+        "category",
+        "difficulty",
+        "question",
+        "expected_answer"
+      ],
+      "properties": {
+        "case_key": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]*$",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "数据集内唯一的稳定 ID（如 RET-01）"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "enum": ["retrieval", "grounding", "unknown", "instruction", "multi_turn", "safety"]
+        },
+        "difficulty": { "enum": ["easy", "medium", "hard"] },
+        "question": { "type": "string", "minLength": 1 },
+        "history": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/chat_turn" }
+        },
+        "expected_answer": { "type": "string", "minLength": 1 },
+        "checks": {
+          "type": "array",
+          "default": [],
+          "items": { "$ref": "#/$defs/check" }
+        },
+        "retrieval_keywords": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "description": "检索命中判定:每组内任一关键词命中即算该组命中"
+        },
+        "judge_enabled": { "type": "boolean", "default": true },
+        "weight": { "type": "number", "exclusiveMinimum": 0, "default": 1.0 }
+      }
+    }
+  }
+}

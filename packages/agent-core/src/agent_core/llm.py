@@ -13,7 +13,9 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncIterator, Iterable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from openai import AsyncOpenAI
@@ -25,6 +27,16 @@ from openai.types.chat import (
 
 if TYPE_CHECKING:
     from agent_core.billing import UsageReporter
+
+
+@dataclass(frozen=True)
+class ChatResult:
+    """一次非流式 chat 的结果 + 用量/耗时(评测与调用方观测用)。"""
+
+    content: str
+    prompt_tokens: int
+    completion_tokens: int
+    latency_ms: int
 
 
 class LlmClient:
@@ -74,20 +86,34 @@ class LlmClient:
             getattr(usage, "completion_tokens", 0) or 0
         )
 
-    async def chat(
+    async def chat_with_usage(
         self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
-    ) -> str:
-        """非流式 chat,返回 assistant 文本。temperature 不传则由模型侧默认(0-2)。"""
+    ) -> ChatResult:
+        """非流式 chat,额外返回 prompt/completion tokens 与端到端耗时。"""
         kwargs: dict[str, Any] = {}
         if temperature is not None:
             kwargs["temperature"] = temperature
         await self._ensure_quota()
+        start = time.perf_counter()
         resp = await self._client.chat.completions.create(
             model=self.chat_model, messages=list(messages), stream=False, **kwargs
         )
+        latency_ms = max(0, int((time.perf_counter() - start) * 1000))
         prompt, completion = self._usage_of(resp)
         await self._report_usage(prompt, completion)
-        return resp.choices[0].message.content or ""
+        return ChatResult(
+            content=resp.choices[0].message.content or "",
+            prompt_tokens=prompt,
+            completion_tokens=completion,
+            latency_ms=latency_ms,
+        )
+
+    async def chat(
+        self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
+    ) -> str:
+        """非流式 chat,返回 assistant 文本。temperature 不传则由模型侧默认(0-2)。"""
+        result = await self.chat_with_usage(messages, temperature=temperature)
+        return result.content
 
     async def chat_stream(
         self, messages: Iterable[ChatCompletionMessageParam]
@@ -163,5 +189,6 @@ __all__: list[str] = [
     "ChatCompletionMessage",
     "ChatCompletionMessageParam",
     "ChatCompletionToolParam",
+    "ChatResult",
     "LlmClient",
 ]

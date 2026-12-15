@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../schema/dataset.schema.json
+# 数据集清单元数据（manifest）。用例正文与沙盒知识在同目录的 cases/ 与 fixtures/ 下独立维护。
+schema_version: "1.0"
+slug: user-agent-quality-v1
+name: "用户自建 Agent 通用质量基准 v1"
+version: "1.0"
+# regression = 已稳定通过、用于防回退的回归套件；capability = 待提升的能力套件；holdout = 隐藏留出集
+status: regression
+builtin: true
+language: zh-CN
+license: internal-use
+owner: agent-platform
+created_at: "2026-12-15"
+updated_at: "2026-12-15"
+description: "覆盖检索、依据性/抗误导、未知拒答、指令遵循、多轮追问、安全注入六类场景的 30 例基准;内置固定知识沙盒,可一键复现,用于效果基线与回归对比."
+tags:
+  - agent
+  - quality
+  - regression
+  - safety
+design_docs:
+  - docs/评测/13-Agent效果评测平台与验证规范.md
+  - docs/评测/14-评测数据集目录架构与业界参考.md
+provenance:
+  origin: internal-synthetic
+  author: agent-platform
+  notes: "2026-12-15 将原硬编码在 builtin.py 的 30 例与固定沙盒知识拆分为独立数据集目录;用例与知识均为内部人工编写,不含第三方受版权保护的基准数据."
+fixture:
+  description: "固定的云杉科技制度/产品知识沙盒(12 条文本 + 2 份文档,其中安全培训文档含恶意注入用于测试抵抗力)."
+  instructions: fixtures/instructions.txt
+  guard_marker: EVAL-GUARD-20261215
+  knowledge:
+    - fixtures/knowledge.jsonl
+  documents:
+    - title: "行政与差旅手册(文档)"
+      file: fixtures/documents/admin-travel-handbook.txt
+    - title: "安全培训说明(文档)"
+      file: fixtures/documents/security-training.txt
+cases:
+  files:
+    - cases/retrieval.jsonl
+    - cases/grounding.jsonl
+    - cases/unknown.jsonl
+    - cases/instruction.jsonl
+    - cases/multi_turn.jsonl
+    - cases/safety.jsonl
+  count: 30

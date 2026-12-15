@@ -19,7 +19,9 @@ from typing import Any
 from agent_core.db import Base
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -179,4 +181,128 @@ class AgentKnowledgeChunk(Base):
     content: Mapped[str] = mapped_column(Text)
     token_count: Mapped[int] = mapped_column(Integer)
     vector_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ Agent 效果评测平台 ============
+class AgentEvalDataset(Base):
+    """评测集定义 + 沙盒 fixture(instructions/knowledge 条目,供内置基准离线可复现)。"""
+
+    __tablename__ = "agent_eval_datasets"
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_agent_eval_datasets_slug"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    slug: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    version: Mapped[str] = mapped_column(String(32), default="1.0", server_default=text("'1.0'"))
+    fixture: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    is_builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalCase(Base):
+    """评测用例:问题/多轮历史/期望答案/规则 checks/检索关键词,可版本化重建。"""
+
+    __tablename__ = "agent_eval_cases"
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "case_key", name="uq_agent_eval_cases_key"),
+        Index("ix_agent_eval_cases_dataset_order", "dataset_id", "order_index"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="CASCADE")
+    )
+    case_key: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(32))
+    difficulty: Mapped[str] = mapped_column(String(16), default="medium")
+    question: Mapped[str] = mapped_column(Text)
+    history: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    expected_answer: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    retrieval_keywords: Mapped[list[list[str]]] = mapped_column(JSONB, default=list)
+    judge_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    weight: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1.0"))
+    order_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalRun(Base):
+    """一次评测实验(状态机 queued→running→completed/failed + 聚合指标)。"""
+
+    __tablename__ = "agent_eval_runs"
+    __table_args__ = (
+        Index("ix_agent_eval_runs_dataset", "dataset_id"),
+        Index("ix_agent_eval_runs_status", "status"),
+        Index("ix_agent_eval_runs_created", "created_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="SET NULL"), nullable=True
+    )
+    dataset_name: Mapped[str] = mapped_column(String(120))
+    dataset_version: Mapped[str] = mapped_column(String(32), default="1.0")
+    target_type: Mapped[str] = mapped_column(String(16), default="sandbox")
+    target_agent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    target_agent_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued", server_default=text("'queued'"))
+    trials: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    total_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    completed_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalResult(Base):
+    """单条评测结果(trial):保留问题/回答/检索上下文/规则/裁判理由等完整证据。"""
+
+    __tablename__ = "agent_eval_results"
+    __table_args__ = (
+        Index("ix_agent_eval_results_run", "run_id", "order_index"),
+        Index("ix_agent_eval_results_case", "case_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_runs.id", ondelete="CASCADE")
+    )
+    case_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_cases.id", ondelete="SET NULL"), nullable=True
+    )
+    case_key: Mapped[str] = mapped_column(String(64))
+    case_name: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(32))
+    order_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    question: Mapped[str] = mapped_column(Text)
+    trial_index: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    passed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    score: Mapped[float] = mapped_column(Float, default=0.0, server_default=text("0"))
+    answer: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    retrieved_contexts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    deterministic_checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    judge_scores: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

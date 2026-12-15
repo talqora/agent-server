@@ -100,6 +100,18 @@ class Settings(BaseServiceSettings):
     # 回复长度上限(轻量校验:超出截断,防刷屏)
     group_agent_reply_max_chars: int = 500
 
+    # ── Agent 效果评测平台(异步 worker 执行)──
+    # 可选:评测数据集根目录(默认自动定位 apps/rag-server/eval_datasets,含 manifest/JSONL/fixtures)
+    eval_datasets_dir: str = ""
+    # 单次评测同时处理的案例数(控制 LLM 并发与成本)
+    eval_case_concurrency: int = 3
+    # 被测回答的采样温度:评测默认 0 降低随机噪声(日常采样/多样性与生产温度差异见 docs/评测/13)
+    eval_answer_temperature: float = 0.0
+    # 可选独立裁判模型;为空时复用主 LLM(记录 judge_model 供结果追溯)
+    eval_judge_base_url: str = ""
+    eval_judge_api_key: str = ""
+    eval_judge_model: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

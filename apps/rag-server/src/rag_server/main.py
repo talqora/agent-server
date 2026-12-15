@@ -59,6 +59,17 @@
 # RAG-52 agents/router.py:enable_agent —— 接收启用 Agent 请求并委派服务层
 # RAG-53 agents/router.py:disable_agent —— 接收停用 Agent 请求并委派服务层
 # RAG-54 agents/service.py:set_agent_enabled —— 校验归属与开通状态后切 active/disabled 并返回最新视图
+# RAG-55 evals/service.py:ensure_builtin_dataset —— 内置 30 例评测基准幂等 seed(按内容哈希更新)
+# RAG-56 evals/runner.py:AgentEvalRunner.run —— 异步执行评测(sandbox/agent 目标 + 规则/裁判 + 聚合)
+# RAG-57 evals/router.py:list_eval_datasets —— 内部端点:评测集列表(首次访问 seed 内置基准)
+# RAG-58 evals/router.py:list_eval_cases —— 内部端点:评测集用例详情
+# RAG-59 evals/router.py:list_eval_agents —— 内部端点:可评测 Agent 目标列表
+# RAG-60 evals/router.py:create_eval_run —— 内部端点:创建评测运行并入队 Pulsar
+# RAG-61 evals/router.py:list_eval_runs —— 内部端点:评测运行历史/进度
+# RAG-62 evals/router.py:get_eval_run —— 内部端点:单次运行详情(指标+逐题证据)
+# RAG-63 agents/processor.py:_spawn_eval —— worker 把 agent_eval 作业启动为后台任务(不阻塞群 @)
+# RAG-64 agents/processor.py:_run_eval_job —— 清空计费上下文后装配裁判并执行 AgentEvalRunner
+# RAG-65 evals/dataset_loader.py:load_builtin_dataset —— 从 eval_datasets/ 独立目录加载并严格校验内置评测数据集
 
 from __future__ import annotations
 
@@ -81,6 +92,7 @@ from rag_server.errors import install_error_handlers
 from rag_server.modules.agents.router import router as agents_router
 from rag_server.modules.auth.router import router as auth_router
 from rag_server.modules.bridge.router import router as bridge_router
+from rag_server.modules.evals.router import router as evals_router
 from rag_server.modules.health.router import router as health_router
 from rag_server.settings import get_settings
 
@@ -138,11 +150,13 @@ def create_app() -> FastAPI:
     # - auth:本地注册/登录 + /auth/me 一键鉴权
     # - bridge:biz 内部 webhook(/api/internal/agent/events,X-Agent-Token)
     # - agents:我的 Agent 面板 CRUD + 知识管理(用户态 JWT)
+    # - evals:Agent 评测平台内部 API(/api/internal/agent-eval/*,X-Agent-Token,供 biz 管理员代理)
     api_prefix = "/api"
     app.include_router(health_router, prefix=api_prefix)
     app.include_router(auth_router, prefix=api_prefix)
     app.include_router(bridge_router, prefix=api_prefix)
     app.include_router(agents_router, prefix=api_prefix)
+    app.include_router(evals_router, prefix=api_prefix)
     return app
 
 

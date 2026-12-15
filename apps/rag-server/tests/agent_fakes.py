@@ -511,6 +511,12 @@ def make_settings(tmp_path: Path | None = None, **overrides: Any) -> Any:
         "group_agent_context_max_chars": 2400,
         "group_agent_knowledge_max_chars": 3000,
         "group_agent_reply_max_chars": 500,
+        "eval_case_concurrency": 3,
+        "eval_datasets_dir": "",
+        "eval_answer_temperature": 0.0,
+        "eval_judge_base_url": "",
+        "eval_judge_api_key": "",
+        "eval_judge_model": "",
     }
     base.update(overrides)
     return SimpleNamespace(**base)
