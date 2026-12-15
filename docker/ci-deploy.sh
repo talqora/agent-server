@@ -44,6 +44,9 @@ docker network inspect oc-shared >/dev/null 2>&1 || docker network create oc-sha
   # /api/internal/billing/* 全量 401 → fail-open 放行、用量永远不落库(计费恒为 0),
   # 故必须硬失败。BIZ_BILLING_BASE_URL 默认走 compose(http://our-chat-biz:3007)。
   echo "BILLING_INTERNAL_TOKEN=${BILLING_INTERNAL_TOKEN:?BILLING_INTERNAL_TOKEN 未设置(需与 talqora biz 一致)}"
+  # Agent 桥接共享令牌:与 talqora biz 的 AGENT_SERVER_TOKEN 必须一致;空值会让创建 Agent 502、
+  # 群 @ webhook 全量 401,故与计费令牌一样硬失败。
+  echo "AGENT_INTERNAL_TOKEN=${AGENT_INTERNAL_TOKEN:?AGENT_INTERNAL_TOKEN 未设置(需与 talqora 的 AGENT_SERVER_TOKEN 一致)}"
 } > .env
 chmod 600 .env
 

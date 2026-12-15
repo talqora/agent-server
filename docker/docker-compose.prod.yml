@@ -31,7 +31,7 @@ x-rag-app-env: &rag-app-env
   PULSAR_SUBSCRIPTION: rag-worker
   MILVUS_ADDRESS: milvus:19530
   MILVUS_TOKEN: ${MILVUS_TOKEN:-}
-  MILVUS_COLLECTION: ${MILVUS_COLLECTION:-rag_knowledge_chunks}
+  MILVUS_COLLECTION: ${MILVUS_COLLECTION:-agent_knowledge_chunks}
   # 向量维度：必须与 LLM_EMBED_MODEL 输出一致（千问 text-embedding-v3 默认 1024）。换模型要重建集合！
   MILVUS_VECTOR_SIZE: ${MILVUS_VECTOR_SIZE:-1024}
   # 千问（DashScope）OpenAI 兼容端点；KEY 走 .env
@@ -52,6 +52,9 @@ x-rag-app-env: &rag-app-env
   BILLING_ENABLED: ${BILLING_ENABLED:-true}
   BIZ_BILLING_BASE_URL: ${BIZ_BILLING_BASE_URL:-http://our-chat-biz:3007}
   BILLING_INTERNAL_TOKEN: ${BILLING_INTERNAL_TOKEN:-}
+  # Agent 桥接:biz 事件 webhook / 内部资料拉取 / 发消息 / 身份开通撤销(经 oc-shared 直连 our-chat-biz)
+  BIZ_BASE_URL: ${BIZ_BASE_URL:-http://our-chat-biz:3007}
+  AGENT_INTERNAL_TOKEN: ${AGENT_INTERNAL_TOKEN:-}
 
 # ── [2026-12-13 下线] game-server（互动 H5 小游戏）通用环境 ──
 # 游戏模块不再部署；以下 anchor 与服务/卷定义保留为注释，便于将来恢复。

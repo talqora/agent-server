@@ -74,7 +74,13 @@ node --check web/e2e/17-user-agent.mjs        → 语法通过
 - 重启后 `GET http://localhost:3101/api/health` → `{"status":"ok","details":{"postgres":{"status":"up"},"milvus":{"status":"up"}}}`；worker 消费正常、对账循环运行；日志无本次相关异常。
 - 删除 Agent 后核验：`agent_knowledge_items/documents/chunks` 均为 0，Milvus `agent_knowledge_chunks` 行数为 0。
 
-### 3.3 Playwright 端到端（真实浏览器 + 真实 LLM/Embedding）
+### 3.3 生产部署配置（两仓同步补齐）
+
+- agent-server `docker/docker-compose.prod.yml`：`MILVUS_COLLECTION` 默认改为 `agent_knowledge_chunks`；新增 `BIZ_BASE_URL`（默认 `http://our-chat-biz:3007`，经 `oc-shared` 网络）与 `AGENT_INTERNAL_TOKEN`。
+- talqora `docker/docker-compose.prod.yml`：biz 新增 `AGENT_SERVER_URL`（默认 `http://agent-rag-http:3101`）与 `AGENT_SERVER_TOKEN`。
+- 两仓 `docker/ci-deploy.sh` 与 `.github/workflows/deploy.yml`：注入/校验共享令牌；**上线前需在两端 GitHub Environment `pro` 配置同名 Secret `AGENT_SHARED_TOKEN`（两侧值必须相同**，缺失时部署预检直接失败；也兼容 `AGENT_SERVER_TOKEN`/`AGENT_INTERNAL_TOKEN` 命名）。本地 dev 已有 `docker/.env.debug` 与 `apps/rag-server/.env` 配置。
+
+### 3.4 Playwright 端到端（真实浏览器 + 真实 LLM/Embedding）
 
 脚本：`web/e2e/17-user-agent.mjs`（node 直跑，BASE `https://localhost:5173`，截图 `/tmp/chat-e2e-shots/17-*.png`）。
 
