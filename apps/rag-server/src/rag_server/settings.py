@@ -1,7 +1,7 @@
 """rag-server 配置:公共项(agent-core BaseServiceSettings)+ 本服务专属项。
 
 命名空间约定(多服务纪律,见 docs/架构设计/01 §6.3):
-- PG schema: rag;Milvus collection: agent_knowledge_chunks;
+- PG schema: rag;Milvus collection: knowledge_base_chunks;
 - Pulsar topic: rag-runs;Redis 频道前缀: rag:。
 """
 
@@ -10,6 +10,7 @@ from pathlib import Path
 
 from agent_core.llm_providers import resolve_llm_base_url
 from agent_core.settings import BaseServiceSettings
+from pydantic import model_validator
 from pydantic_settings import SettingsConfigDict
 
 
@@ -29,12 +30,23 @@ class Settings(BaseServiceSettings):
     # ── Agent 面板 ──
     # 每用户可创建的 Agent 数量上限(不含已删除)
     max_agents_per_user: int = 10
+    # 每用户可创建的知识库数量上限
+    max_knowledge_bases_per_user: int = 20
     # worker 后台对账周期(秒):补偿 pending 开通与 deleted 清理
     agent_reconcile_interval_seconds: int = 60
 
     # ── 文档摄取 ──
     document_max_bytes: int = 10 * 1024 * 1024
-    document_storage_dir: str = "./storage/documents"
+    # 原始文档对象存储:生产 COS(S3 兼容私有桶)/ 本地 LocalStack;PG 只存元数据与 object_key
+    document_s3_endpoint: str = "http://localhost:4566"
+    document_s3_region: str = "us-east-1"
+    document_s3_bucket: str = "agent-documents"
+    document_s3_access_key: str = "minioadmin"
+    document_s3_secret_key: str = "minioadmin"
+    document_s3_prefix: str = "agent-documents/"
+    document_s3_force_path_style: bool = True
+    document_s3_connect_timeout_seconds: float = 10.0
+    document_s3_read_timeout_seconds: float = 60.0
     chunk_size: int = 800
     chunk_overlap: int = 100
     # 注意:DashScope 批量 embedding 单次 input ≤ 10 条(超限直接 400);
@@ -44,7 +56,7 @@ class Settings(BaseServiceSettings):
     # ── Milvus(向量库)──
     milvus_address: str = "localhost:19530"
     milvus_token: str = ""
-    milvus_collection: str = "agent_knowledge_chunks"
+    milvus_collection: str = "knowledge_base_chunks"
     milvus_vector_size: int = 768
 
     # ── LLM(OpenAI 兼容端点;本地默认 Ollama,生产千问等)──
@@ -65,6 +77,31 @@ class Settings(BaseServiceSettings):
     def resolved_llm_base_url(self) -> str:
         """按 llm_provider 解析 OpenAI 兼容 base_url(预设优先,custom 走显式配置)。"""
         return resolve_llm_base_url(self.llm_provider, self.llm_base_url)
+
+    @model_validator(mode="after")
+    def _validate_document_storage(self) -> "Settings":
+        """生产环境对象存储配置强校验:缺失/本机地址/弱默认凭证直接拒绝启动."""
+        if self.env != "production":
+            return self
+        required = {
+            "DOCUMENT_S3_ENDPOINT": self.document_s3_endpoint,
+            "DOCUMENT_S3_REGION": self.document_s3_region,
+            "DOCUMENT_S3_BUCKET": self.document_s3_bucket,
+            "DOCUMENT_S3_ACCESS_KEY": self.document_s3_access_key,
+            "DOCUMENT_S3_SECRET_KEY": self.document_s3_secret_key,
+        }
+        missing = [name for name, value in required.items() if not str(value or "").strip()]
+        if missing:
+            raise ValueError("生产环境文档对象存储配置缺失: " + ", ".join(missing))
+        endpoint = self.document_s3_endpoint.lower()
+        if "localhost" in endpoint or "127.0.0.1" in endpoint:
+            raise ValueError("生产环境 DOCUMENT_S3_ENDPOINT 不能指向本机地址")
+        if (
+            self.document_s3_access_key == "minioadmin"
+            or self.document_s3_secret_key == "minioadmin"
+        ):
+            raise ValueError("生产环境 DOCUMENT_S3_* 不能使用默认 minioadmin 凭据")
+        return self
 
     # ── 队列(Pulsar)──
     pulsar_topic: str = "rag-runs"

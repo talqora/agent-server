@@ -14,7 +14,7 @@ from agent_fakes import (
 )
 from rag_server.modules.agents.prompts import SAFETY_BASELINE, build_messages
 from rag_server.modules.agents.responder import AgentRateLimiter, AgentResponder
-from rag_server.modules.agents.retriever import RetrievedChunk
+from rag_server.modules.knowledge.retriever import RetrievedChunk
 
 
 async def seed_agent(
@@ -93,6 +93,8 @@ async def test_reply_full_chain_injects_instructions_knowledge_and_context() -> 
                 source_type="text",
                 source_id=1,
                 title="报销制度",
+                kb_id=1,
+                kb_name="制度库",
             )
         ]
     )
@@ -107,7 +109,12 @@ async def test_reply_full_chain_injects_instructions_knowledge_and_context() -> 
         {"conversation_id": "group_9", "limit": 20, "before_seq": 0, "bot_user_id": 7}
     ]
     assert retriever.calls == [
-        {"agent_id": agent.id, "query": "@小助手 报销流程是什么?", "top_k": 4}
+        {
+            "agent_id": agent.id,
+            "owner_user_id": 1,
+            "query": "@小助手 报销流程是什么?",
+            "top_k": 4,
+        }
     ]
     assert len(llm.calls) == 1
     system_prompt = llm.calls[0][0]["content"]

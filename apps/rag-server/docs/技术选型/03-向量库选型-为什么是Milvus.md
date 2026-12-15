@@ -1,6 +1,6 @@
 # 03 · 向量库选型：为什么选择 Milvus
 
-> 背景：Agent 知识库 / RAG 的向量存储决策。结论先行：**本项目选择 Milvus 作为向量数据库**——集合 `agent_knowledge_chunks`，standalone `2.5.4`，`pymilvus 3.0.1`，`AUTOINDEX` + `COSINE` + `Strong` 一致性，多租户隔离通过标量过滤 `agent_id` 下沉到唯一检索出口。
+> 背景：知识库 / RAG 的向量存储决策。结论先行：**本项目选择 Milvus 作为向量数据库**——集合 `knowledge_base_chunks`，standalone `2.5.4`，`pymilvus 3.0.1`，`AUTOINDEX` + `COSINE` + `Strong` 一致性，多租户隔离通过标量过滤 `agent_id` 下沉到唯一检索出口。
 >
 > 先纠正一个常见说法：**etcd 不是向量库**。etcd 是 Milvus 内部依赖的元数据存储，不存向量、不做相似度检索；详见 [04 · 元数据存储选型：为什么 Milvus 使用 etcd](./04-元数据存储选型-为什么Milvus使用etcd.md)。向量模型（embedding）的选型见 [05 · 向量模型选型：Embedding 模型对比与选择](./05-向量模型选型-Embedding模型对比与选择.md)。
 >
@@ -18,7 +18,7 @@
 | **ANN / 近似最近邻** | 不做全量逐个比对，而是用索引快速找出最相近的前 K 个；代价是有极小概率漏掉真正最近的点，用「召回率」衡量。 |
 | **HNSW / IVF / DiskANN** | 常见的 ANN 索引结构：HNSW 是图索引，查询快、占内存；IVF 先分桶再查；DiskANN 面向磁盘。 |
 | **AUTOINDEX** | Milvus 提供的自动索引配置入口：不手写索引参数，由 Milvus 按默认策略选择/配置索引。本项目当前使用它。 |
-| **Collection** | Milvus 里类似「一张表」的概念，包含固定 schema：主键、向量字段、标量字段和向量索引。本项目是 `agent_knowledge_chunks`。 |
+| **Collection** | Milvus 里类似「一张表」的概念，包含固定 schema：主键、向量字段、标量字段和向量索引。本项目是 `knowledge_base_chunks`。 |
 | **标量字段 / 标量过滤** | 普通类型字段（如 `agent_id INT64`）及其查询过滤条件（`agent_id == 7`）。让过滤发生在向量检索内部，而不是查完再过滤。 |
 | **一致性级别（Consistency Level）** | 写入后多久可被检索到。`Strong` 表示写入返回后立刻可查；`Bounded/Eventually` 更快但可能短暂读不到新数据。 |
 | **standalone** | Milvus 的单机模式：把查询、写入、索引等角色合并进一个 `milvus` 进程，但元数据（etcd）和对象存储（S3/MinIO/COS）仍外置。 |
@@ -37,8 +37,8 @@
 
 系统做两件事：
 
-1. **正文写 PostgreSQL**：`rag.agent_knowledge_chunks` 插入一行，得到 `chunk_id=42`，保存 `agent_id=7`、`chunk_index=0`、`content="内部报销流程：..."`。
-2. **向量写 Milvus**：集合 `agent_knowledge_chunks` 写入一个点：
+1. **正文写 PostgreSQL**：`rag.knowledge_base_chunks` 插入一行，得到 `chunk_id=42`，保存 `agent_id=7`、`chunk_index=0`、`content="内部报销流程：..."`。
+2. **向量写 Milvus**：集合 `knowledge_base_chunks` 写入一个点：
    `id="8bb127ab-..."`、`vector=[0.013, -0.221, ...]`、`agent_id=7`、`chunk_id=42`、`chunk_index=0`。
 
 之后群里有人 `@Agent` 问“5000 块以上谁审批？”：
@@ -64,12 +64,12 @@
 |---|---|---|
 | 服务端版本 | `milvusdb/milvus:v2.5.4`，`milvus run standalone` | `docker/docker-compose.dev.yml:94-121`；`docker/docker-compose.prod.yml:168-194` |
 | Python 客户端 | `pymilvus==3.0.1`（同步客户端，调用统一用 `asyncio.to_thread` 包装） | `requirements.lock.txt:1090`；`knowledge_store.py:1-12` |
-| 集合名 | `agent_knowledge_chunks`（不复用旧单助手集合） | `apps/rag-server/src/rag_server/settings.py:44-48`；`.env.example:24-27` |
+| 集合名 | `knowledge_base_chunks`（不复用旧单助手集合） | `apps/rag-server/src/rag_server/settings.py:44-48`；`.env.example:24-27` |
 | Schema | `id VARCHAR(64) PK`；`vector FLOAT_VECTOR`；`agent_id INT64`；`chunk_id INT64`；`chunk_index INT64` | `modules/agents/knowledge_store.py:75-82` |
 | 索引 / 度量 | 向量索引 `AUTOINDEX`，`metric_type="COSINE"` | `knowledge_store.py:61-65,83-86` |
 | 一致性 / 加载 | 创建集合时 `consistency_level="Strong"`；启动无论新建与否都 `load_collection` | `knowledge_store.py:88-100` |
 | 维度校验 | 启动 `ensure_collection`：不存在则建；存在则读 `vector` 字段 dim，与 `milvus_vector_size` 不一致直接抛 `RuntimeError` 阻止启动 | `knowledge_store.py:102-128` |
-| 唯一检索出口 | `search_by_agent(agent_id, vector, top_k)` 内写死 `filter=f"agent_id == {safe_agent_id}"`，参数先校验正整数；只回传 `agent_id/chunk_id/chunk_index` | `knowledge_store.py:157-190` |
+| 唯一检索出口 | `search_authorized(agent_id, vector, top_k)` 内写死 `filter=f"agent_id == {safe_agent_id}"`，参数先校验正整数；只回传 `agent_id/chunk_id/chunk_index` | `knowledge_store.py:157-190` |
 | 删除原语 | `delete_by_ids`（主键批量删）、`delete_by_agent`（按 `agent_id` 过滤删） | `knowledge_store.py:192-204` |
 | 健康检查 | `ping()` 调 `list_collections`；`build_core` 启动时先 `ensure_collection`，Milvus 不可达直接启动失败，无降级模式 | `knowledge_store.py:206-208`；`context.py:59-66` |
 
@@ -91,9 +91,9 @@ flowchart LR
 
 以文档摄取的第 3 个 chunk 为例：
 
-1. `rag-worker` 消费 Pulsar 的 `agent_knowledge_ingest` 消息，解析并切分文档（默认 `chunk_size=800`、`chunk_overlap=100`）。
+1. `rag-worker` 消费 Pulsar 的 `kb_knowledge_ingest` 消息，解析并切分文档（默认 `chunk_size=800`、`chunk_overlap=100`）。
 2. 按 `embed_batch` 分批调 embedding（应用默认 10 条；`LlmClient` 内部 `embed_batch_limit=10` 会再次兜底分批，避免 DashScope 单次 input >10 返回 400），得到每段文本的向量。
-3. 逐条在 PG 插入 `rag.agent_knowledge_chunks`，拿到 `chunk_id`，生成 `point_id = uuid4()` 作为 Milvus 主键及 PG 的 `vector_id`；组装 `KnowledgePoint(id=point_id, vector=[...], agent_id=7, chunk_id=..., chunk_index=3)`。
+3. 逐条在 PG 插入 `rag.knowledge_base_chunks`，拿到 `chunk_id`，生成 `point_id = uuid4()` 作为 Milvus 主键及 PG 的 `vector_id`；组装 `KnowledgePoint(id=point_id, vector=[...], agent_id=7, chunk_id=..., chunk_index=3)`。
 4. 批量 `upsert_chunks(points)` 写入 Milvus；集合是 `Strong` 一致，返回后立刻可检索。
 5. 编辑、重试或删除时走 `_clear_source`：先列出该来源旧分片的 `vector_id` → 删 Milvus 旧向量 → 成功后再删 PG 旧分片；删向量失败会中止并保留旧 PG 分片，避免悬空引用。
 
@@ -115,7 +115,7 @@ flowchart LR
 
 | # | 需求 | 具体表现 | 为什么重要 |
 |---|---|---|---|
-| 1 | 元数据隔离下沉到检索引擎 | 每个 Agent 只能检索自己的知识；`search_by_agent` 传 `filter="agent_id == N"` | 先查全库再应用层过滤既有越权风险又浪费带宽；过滤必须进 Milvus |
+| 1 | 元数据隔离下沉到检索引擎 | 每个 Agent 只能检索自己的知识；`search_authorized` 传 `filter="agent_id == N"` | 先查全库再应用层过滤既有越权风险又浪费带宽；过滤必须进 Milvus |
 | 2 | 写入后立即可读 | 用户刚保存/修改知识，群里马上 @Agent 提问 | 决定 `Strong` 一致性；否则出现「刚保存就查不到」的体验 bug |
 | 3 | 支持幂等重写与可靠删除 | 知识编辑、文档重试、删除 Agent 都要清向量；Pulsar 至少一次投递要求重跑幂等 | PG 权威 + 向量派生，需要「先清旧、再写新」可恢复 |
 | 4 | 单机资源可控 | 生产单机 7.4 GiB，已承载 PG / Redis / Pulsar / etcd / Milvus / rag-http / worker | 不能选默认吃 8G+ 内存的引擎；内存是硬约束 |
@@ -155,7 +155,7 @@ Milvus 是 Apache 2.0 开源的专用向量数据库，核心能力是：**存�
 ### 5.2 为什么选 Milvus（按本项目权重）
 
 1. **过滤 + 向量检索在同一引擎内完成，隔离模式已经在代码里固化**
-   `agent_id` 是普通标量字段，`search_by_agent` 构造 `search()` 时直接把 `filter=f"agent_id == {safe_agent_id}"` 传入。Agent 知识越权属于安全边界，Milvus 的标量过滤让这条纪律落在存储层，而不是依赖每个调用方自觉。
+   `agent_id` 是普通标量字段，`search_authorized` 构造 `search()` 时直接把 `filter=f"agent_id == {safe_agent_id}"` 传入。Agent 知识越权属于安全边界，Milvus 的标量过滤让这条纪律落在存储层，而不是依赖每个调用方自觉。
 
 2. **写入/删除/一致性原语匹配「PG 权威 + 向量派生」的双写模型**
    Milvus 支持按主键 `upsert`、按主键批量 `delete`、按标量 `delete`；配合 `Strong` 一致性和启动 `load_collection`，能实现写入立刻可查、重试前清旧向量、启动不可用即失败。这些行为已经在 `knowledge_store.py` 和 E2E 脚本里验证过。
@@ -167,7 +167,7 @@ Milvus 是 Apache 2.0 开源的专用向量数据库，核心能力是：**存�
    Apache 2.0 许可，支持 Docker standalone；生产 Milvus 的对象存储可以直接指向腾讯 COS（S3 兼容），与项目已有 COS 体系一致；`pymilvus` + Python 生态契合当前 FastAPI/SQLAlchemy 栈。相比闭源 SaaS，数据流向与私有化可控。
 
 5. **路径依赖与总迁移成本**
-   `agent-core` 的 `MilvusVectorStore`、`rag-server` 的 `AgentKnowledgeStore`、鉴权/安全测试、E2E 与文档都围绕 Milvus 语义构建（`search_by_user`/`search_by_agent`、`ensure_collection` 维度校验、双写清场）。除非出现明确触发条件（§8），继续使用 Milvus 是总成本更低的决策。
+   `agent-core` 的 `MilvusVectorStore`、`rag-server` 的 `KnowledgeChunkStore`、鉴权/安全测试、E2E 与文档都围绕 Milvus 语义构建（`search_by_user`/`search_authorized`、`ensure_collection` 维度校验、双写清场）。除非出现明确触发条件（§8），继续使用 Milvus 是总成本更低的决策。
 
 ### 5.3 选 Milvus 的代价与风险
 
@@ -212,7 +212,7 @@ Milvus 是 Apache 2.0 开源的专用向量数据库，核心能力是：**存�
 
 本项目没有选它，按权重是：
 
-1. **已有 Milvus 契约与安全纪律**：`search_by_agent` 把租户过滤写死在唯一出口、`ensure_collection` 启动维度校验、知识摄取幂等清理已有测试和 E2E 覆盖；迁到 pgvector 要重写这一层并重新证明不越权。
+1. **已有 Milvus 契约与安全纪律**：`search_authorized` 把租户过滤写死在唯一出口、`ensure_collection` 启动维度校验、知识摄取幂等清理已有测试和 E2E 覆盖；迁到 pgvector 要重写这一层并重新证明不越权。
 2. **增长路径**：Milvus standalone → 分布式、显式索引调优、混合/稀疏检索的升级路径更宽；未来到多模态/大规模知识库不必再次迁移。
 3. **PG 职责已经较重**：PG 同时承担业务权威表、事件、计费元数据等；把高维向量与 ANN 索引放进同一实例会与业务查询争内存/CPU，独立 Milvus 把向量负载隔离。
 4. **COS 对象存储已打通**：Milvus 用 COS 存段/索引对象的生产部署已跑通，无需新增系统设计。
@@ -242,7 +242,7 @@ Milvus 是 Apache 2.0 开源的专用向量数据库，核心能力是：**存�
 
 ### 8.1 结论
 
-**继续使用 Milvus standalone 2.5.4 + `agent_knowledge_chunks` 集合。** 决定性理由是：多租户标量过滤已经下沉为唯一出口的硬纪律、`Strong` 一致性符合刚写即查、删除/upsert 原语与幂等清场已经落到代码与测试、开源可自建且能对接腾讯 COS、未来量级增长有明确的索引与分布式升级路径。它在当前规模不是唯一可行解，但**综合迁移成本与演进空间是最合理的选择**。
+**继续使用 Milvus standalone 2.5.4 + `knowledge_base_chunks` 集合。** 决定性理由是：多租户标量过滤已经下沉为唯一出口的硬纪律、`Strong` 一致性符合刚写即查、删除/upsert 原语与幂等清场已经落到代码与测试、开源可自建且能对接腾讯 COS、未来量级增长有明确的索引与分布式升级路径。它在当前规模不是唯一可行解，但**综合迁移成本与演进空间是最合理的选择**。
 
 ### 8.2 何时重评
 

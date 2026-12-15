@@ -4,7 +4,8 @@
 # 本文件单独用:make middleware,或 cd docker && docker compose -f docker-compose.dev.yml up -d
 #
 # 端口偏移(5433/6380/19530)直接烤进默认值,避开 our-chat 的 5432/6379,两项目中间件可并行;
-# 故本文件零配置即可用(无需 .env)。Milvus 的 etcd/minio 仅内部使用,不向宿主机暴露端口。
+# 故本文件零配置即可用(无需 .env)。Milvus 的 etcd 不向宿主机暴露端口;
+# minio(LocalStack S3)除供 Milvus 容器内部访问外,还向宿主机暴露 4566 给本地 rag-server 仓储原始文档。
 name: agent-server
 
 services:
@@ -70,10 +71,9 @@ services:
       retries: 3
     networks: [agent-server]
 
-  # 对象存储：仅供 milvus 内部使用（不是应用侧 S3）。
-  # MinIO 官方镜像已从 Docker Hub 下架、quay.io 现需登录(HEAD 401),无法直接拉取；
-  # LocalStack 提供等价的 S3 兼容端点，容器内监听 4566（milvus 侧地址相应改为 minio:4566）。
-  # 桶由 milvus 首次启动时自动创建。
+  # 对象存储：同时供 Milvus 内部使用（容器内 minio:4566）与本地 rag-http/rag-worker
+  # 存 Agent 原始文档（宿主机 localhost:4566）。MinIO 官方镜像已从 Docker Hub 下架、quay.io 现需登录，
+  # 故用 LocalStack 提供等价 S3 兼容端点（容器内监听 4566）；bucket 由 ready 钩子脚本创建。
   minio:
     image: localstack/localstack:3
     container_name: agent-minio
@@ -82,8 +82,13 @@ services:
       SERVICES: s3
       DEFAULT_REGION: us-east-1
       PERSISTENCE: '1'
+      DOCUMENT_S3_BUCKET: ${DOCUMENT_S3_BUCKET:-agent-documents}
+      DOCUMENT_S3_REGION: ${DOCUMENT_S3_REGION:-us-east-1}
+    ports:
+      - '${MINIO_HOST_PORT:-4566}:4566'
     volumes:
       - minio_data:/var/lib/localstack
+      - ./localstack/init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'curl -sf http://localhost:4566/_localstack/health >/dev/null || exit 1']
       interval: 15s

@@ -10,7 +10,7 @@
 
 | 目标 | 设计含义 |
 |---|---|
-| 两个系统不直接读对方数据库 | biz 拥有用户/群/消息；agent-server 拥有 Agent/知识/向量；协作只经 HTTP 内部端点与事件。 |
+| 两个系统不直接读对方数据库 | biz 拥有用户/群/消息；agent-server 拥有 Agent/知识库/向量；协作只经 HTTP 内部端点与事件。 |
 | 服务信任域单一 | 两方向内部调用统一使用共享令牌 `X-Agent-Token`；业务用户态接口使用 JWT，不向 worker/内部存储传递用户凭证。 |
 | 触发精确且不打扰 | 只有群消息的结构化 `mentions` 命中存活 `type='bot'` 用户才产生事件；普通消息、仅 @ 真人、正文里写 `@名字` 都不触发。 |
 | 事件至少一次、处理幂等 | 事件按 `(serverMsgId, type)` 去重；回复按 `clientMsgId` 去重；知识摄取重跑前清场；跨服务双写靠重试与周期对账收敛。 |
@@ -34,7 +34,7 @@ flowchart LR
         Q[("Pulsar rag-runs")]
         W["rag-worker：应答 / 知识摄取 / 对账"]
         DB[("PostgreSQL rag schema")]
-        MV[("Milvus agent_knowledge_chunks")]
+        MV[("Milvus knowledge_base_chunks")]
     end
     U --> I
     M --> E
@@ -53,8 +53,8 @@ flowchart LR
 | `agent_accounts(agent_id, user_id, owner_user_id)` | biz | Agent 身份映射表：`agent_id` 为 agent-server 主键，`user_id` 为 bot 用户，`owner_user_id` 为真人所有者；是 biz 判定 Agent 所有权与邀请权限的唯一依据 |
 | `agent_bots` 旧表、`users.bot_group_id`、`user_agent_switches` | 已删除 | 旧单助手/群助手模型不再使用；Agent 可加入多个群，权限只看 `group_members` |
 | `rag.agents` | agent-server | `id`、`owner_user_id`（本地 `rag.users.id`）、`biz_bot_user_id`（biz `users.id`）、`name/avatar/description/instructions`、`status`（`pending/active/disabled/deleted`）、`cleaned_at` |
-| `rag.agent_knowledge_*` / `agent_documents` / `agent_knowledge_events` | agent-server | 知识条目、文档、分片正文、知识变更历史 |
-| Milvus `agent_knowledge_chunks` | agent-server | 仅存向量与 `agent_id/chunk_id/chunk_index` 标量字段；按 `agent_id` 过滤 |
+| `rag.knowledge_bases` / `knowledge_base_*` / `agent_knowledge_grants` | agent-server | 用户级知识库、条目、文档、分片正文、变更历史；Agent 授权关系（见架构 07） |
+| Milvus `knowledge_base_chunks` | agent-server | 仅存向量与 `owner_user_id/kb_id/chunk_id/chunk_index` 标量字段；按 owner + 授权 `kb_id` 集合过滤 |
 
 ### 2.1 身份键与映射纪律
 
@@ -133,7 +133,7 @@ sequenceDiagram
 ```
 
 - 改名/改头像先更新 `agents`，再同步 biz profile；失败只记日志，由对账/下次修改补齐（允许短暂不一致）。
-- `reconcile_pending_agents()` 周期扫描 `status=pending` 的 Agent 重试 provision；`reconcile_deleted_agents()` 扫描 `status=deleted AND cleaned_at IS NULL` 的 Agent 重试 revoke + 知识/向量清理，成功后写 `cleaned_at=now()`，避免重复操作。
+- `reconcile_pending_agents()` 周期扫描 `status=pending` 的 Agent 重试 provision；`reconcile_deleted_agents()` 扫描 `status=deleted AND cleaned_at IS NULL` 的 Agent 重试 biz revoke，成功后写 `cleaned_at=now()`；Agent 删除**不触碰知识库**（知识库为用户资产，`agent_knowledge_grants` 随 Agent 级联删除）。
 - 对账循环由 `rag-worker` 后台任务按 `AGENT_RECONCILE_INTERVAL_SECONDS`（默认 60 秒）运行，启动时先跑一次。当前未加跨副本分布式锁，多副本时需后续用 DB/Redis 锁收敛。
 
 ### 4.2 群内 @ 触发与事件流转
@@ -182,16 +182,16 @@ sequenceDiagram
 2. 通过 `biz_bot_user_id` 查 `status=active` 的 Agent；停用/删除/未开通跳过。
 3. 按 `(agent_id, group_id)` 做 60 秒滑动窗口限流（默认每分钟 3 次；进程内实现）。
 4. 以 bot 身份拉群消息（默认 20 条）与群资料；校验提问者不是 bot（纵深防御，防互触发）。
-5. 用触发消息内容检索 Agent 知识（`AgentKnowledgeRetriever`，只查本 Agent 知识）；检索失败降级为空知识继续应答。
+5. 用触发消息内容执行 `KnowledgeRetriever.retrieve_for_agent(agent_id, agent.owner_user_id, query, top_k)`：仅检索该 Agent 已授权（`permission=query`）且同 owner 的知识库；无授权直接为空；检索失败降级为空继续应答。
 6. 拼装 prompt（Agent instructions + 安全基线 + 参考资料 + 群消息原文），调用 LLM；计费 contextvar 设为 Agent 所有者本地 user id。
 7. 回复去空、超长截断（默认 500 字符），以 bot 身份发送，`clientMsgId=agent-reply-<serverMsgId>-<botUserId>` 幂等，`mentions` 只带真人提问者。
 
-### 4.4 删除 Agent（先止损后清理）
+### 4.4 删除 Agent（只止损身份，不删知识库）
 
 1. `DELETE /api/agents/{agent_id}` 将 `status` 置为 `deleted`（立即退出 active 查询，群内 @ 不再应答）。
 2. 调 biz revoke：删除该 bot 在所有群的 `group_members`、`users.status='deleted'`、推送 `groupMembersChanged`。
-3. 清理 PG 知识表与 Milvus 向量（`delete_by_agent`），清理知识历史。
-4. 全部成功写 `cleaned_at=now()`；任一步失败保留 `cleaned_at IS NULL`，进入 `reconcile_deleted_agents()` 周期重试；已清理完成的不会再次处理。
+3. `agent_knowledge_grants` 随 Agent 行级联删除；**不删除任何知识库、文本/文档、分片、向量或历史**（知识库归属用户，由用户在知识库面板独立删除）。
+4. revoke 成功写 `cleaned_at=now()`；失败保留 `cleaned_at IS NULL`，进入 `reconcile_deleted_agents()` 周期重试。
 
 ---
 
@@ -228,8 +228,9 @@ sequenceDiagram
 
 - [05 · 用户自建 Agent 与群聊 @ 交互架构设计](./05-用户自建Agent与群聊交互架构设计.md)
 - [鉴权与安全 02 · Agent 服务间授权与凭证边界](../鉴权与安全/02-Agent服务间授权与凭证边界.md)
-- [检索 01 · Agent 知识摄取与向量化](../检索/01-文档摄取与向量化.md)
-- [检索 02 · Agent 知识检索与群聊应答](../检索/02-检索与生成.md)
+- [架构 07 · 知识库与 Agent 授权架构设计](./07-知识库与Agent授权架构设计.md)
+- [检索 01 · 知识库知识摄取与向量化](../检索/01-文档摄取与向量化.md)
+- [检索 02 · 知识库检索与群聊应答](../检索/02-检索与生成.md)
 - [评测 15 · Agent 效果评测平台技术方案](../评测/15-Agent效果评测平台技术方案.md)
 - [架构 01 · 整体架构与请求链路](./01-整体架构与请求链路.md)
 
@@ -238,7 +239,7 @@ sequenceDiagram
 - `apps/rag-server/src/rag_server/modules/bridge/router.py`（入站端点、`X-Agent-Token` 常量时间校验、事件载荷解析与幂等）
 - `apps/rag-server/src/rag_server/modules/bridge/service.py`（`InboundEventService.record_event`）
 - `apps/rag-server/src/rag_server/modules/bridge/client.py`（`BizClient` 出站方法）
-- `apps/rag-server/src/rag_server/modules/agents/service.py`（创建/删除/对账/知识管理）
+- `apps/rag-server/src/rag_server/modules/agents/service.py`（创建/删除/对账；知识库管理在 modules/knowledge）
 - `apps/rag-server/src/rag_server/modules/agents/processor.py`（worker 分派与事件/文档任务处理）
 - `apps/rag-server/src/rag_server/modules/agents/responder.py`（群聊 @ 应答编排）
 - `talqora/biz/internal/service/agent.go`（事件判定与异步派发）

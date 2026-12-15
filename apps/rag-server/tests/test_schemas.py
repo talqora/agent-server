@@ -10,6 +10,10 @@ from rag_server.modules.agents.schemas import (
     AgentCreateReq,
     AgentOut,
     AgentUpdateReq,
+)
+from rag_server.modules.knowledge.schemas import (
+    AgentKbGrantsPutReq,
+    KnowledgeChatReq,
     KnowledgeItemCreateReq,
     KnowledgeItemOut,
     KnowledgeItemUpdateReq,
@@ -63,17 +67,17 @@ def test_response_models_camel_case() -> None:
         instructions="",
         biz_user_id=5001,
         status="active",
-        knowledge_count=3,
+        knowledge_base_count=3,
         created_at=ts,
         updated_at=ts,
     ).model_dump(mode="json", by_alias=True)
     assert agent["bizUserId"] == 5001
-    assert agent["knowledgeCount"] == 3
+    assert agent["knowledgeBaseCount"] == 3
     assert "createdAt" in agent and "created_at" not in agent
 
     item = KnowledgeItemOut(
         id=2,
-        agent_id=1,
+        kb_id=9,
         title="t",
         content="c",
         status="failed",
@@ -81,6 +85,35 @@ def test_response_models_camel_case() -> None:
         created_at=ts,
         updated_at=ts,
     ).model_dump(mode="json", by_alias=True)
-    assert item["agentId"] == 1
+    assert item["kbId"] == 9
     assert item["errorMsg"] == "boom"
     assert "error_msg" not in item
+
+
+def test_knowledge_chat_and_grant_schema_validation() -> None:
+    req = KnowledgeChatReq.model_validate(
+        {
+            "mode": "kb",
+            "kbId": 1,
+            "messages": [{"role": "user", "content": "问个问题"}],
+        }
+    )
+    assert req.kb_id == 1
+    with pytest.raises(ValidationError):
+        KnowledgeChatReq.model_validate(
+            {"mode": "kb", "messages": [{"role": "user", "content": "x"}]}
+        )
+    with pytest.raises(ValidationError):
+        KnowledgeChatReq.model_validate(
+            {"mode": "agent", "messages": [{"role": "user", "content": "x"}]}
+        )
+    with pytest.raises(ValidationError):
+        KnowledgeChatReq.model_validate(
+            {"mode": "all", "messages": [{"role": "assistant", "content": "x"}]}
+        )
+    grants = AgentKbGrantsPutReq.model_validate(
+        {"items": [{"kbId": 2}, {"kbId": 2}, {"kbId": 3, "permission": "query"}]}
+    )
+    assert [item.kb_id for item in grants.items] == [2, 3]
+    with pytest.raises(ValidationError):
+        AgentKbGrantsPutReq.model_validate({"items": [{"kbId": 2, "permission": "write"}]})

@@ -1,9 +1,9 @@
 """worker 任务处理器:消费 Pulsar RunJob,按 kind 分派。
 
 - agent_event:run_id=agent-event-<inbound_events.id> → 加载事件行(processed 幂等闸)
-  → 仅处理 group_mention → AgentResponder;
-- agent_knowledge_ingest:run_id=agent-doc-<agent_documents.id> → 解析/切分/embedding/
-  双写分片与向量(状态直接看 AgentDocument 行,不再使用旧 runs/run_events 表);
+  → 仅处理 group_mention → AgentResponder(按 Agent 授权知识库检索);
+- kb_knowledge_ingest:run_id=kb-doc-<knowledge_base_documents.id> → 从 COS 读原文件、
+  解析/切分/embedding/双写分片与向量(状态看 KnowledgeBaseDocument 行);
 - agent_eval:run_id=agent-eval-<agent_eval_runs.id> → 在后台 asyncio 任务中执行评测
   (不等它跑完就返回,避免长时间评测阻塞群 @ 事件消费)。
 
@@ -21,20 +21,21 @@ from agent_core.billing import billing_local_user_id, billing_subject
 from agent_core.queue import (
     RUN_JOB_KIND_AGENT_EVAL,
     RUN_JOB_KIND_AGENT_EVENT,
-    RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST,
+    RUN_JOB_KIND_KB_KNOWLEDGE_INGEST,
     RunJob,
 )
 from sqlalchemy import func, select, update
 
 from rag_server.context import CoreContext
 from rag_server.db.models import InboundEvent
-from rag_server.modules.agents.ingestion import AgentKnowledgeIngestion
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.responder import AgentResponder
-from rag_server.modules.agents.retriever import AgentKnowledgeRetriever
 from rag_server.modules.evals.judge import build_judge_llm
 from rag_server.modules.evals.repository import EvalRepository
 from rag_server.modules.evals.runner import AgentEvalRunner
+from rag_server.modules.knowledge.ingestion import KnowledgeIngestion
+from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
+from rag_server.modules.knowledge.retriever import KnowledgeRetriever
 
 
 class RunProcessor:
@@ -42,16 +43,18 @@ class RunProcessor:
         self._ctx = ctx
         self._logger = logging.getLogger("rag_server.processor")
         self._repo = AgentRepository(ctx.session_factory)
-        self._ingestion = AgentKnowledgeIngestion(
-            repo=self._repo,
+        self._knowledge_repo = KnowledgeBaseRepository(ctx.session_factory)
+        self._ingestion = KnowledgeIngestion(
+            repo=self._knowledge_repo,
             llm=ctx.llm,
             store=ctx.knowledge_store,
             settings=ctx.settings,
+            storage=ctx.document_storage,
         )
         self._responder: AgentResponder | None = None
         if ctx.biz_client is not None:
-            retriever = AgentKnowledgeRetriever(
-                repo=self._repo, llm=ctx.llm, store=ctx.knowledge_store
+            retriever = KnowledgeRetriever(
+                repo=self._knowledge_repo, llm=ctx.llm, store=ctx.knowledge_store
             )
             self._responder = AgentResponder(
                 repo=self._repo,
@@ -65,14 +68,14 @@ class RunProcessor:
 
     # 【RAG-11】按 job.kind 把 Pulsar 消费到的任务分派给对应处理器。
     #
-    # 【执行流程】kind 是 agent_event 交给 _process_agent_event,是 agent_knowledge_ingest 交给
+    # 【执行流程】kind 是 agent_event 交给 _process_agent_event,是 kb_knowledge_ingest 交给
     # _process_knowledge_ingest,是 agent_eval 解析 run_id 后丢进后台任务并立即返回(不阻塞消费),
     # 其它未知 kind 记警告忽略。
     async def process(self, job: RunJob) -> None:
         if job.kind == RUN_JOB_KIND_AGENT_EVENT:
             await self._process_agent_event(job)
             return
-        if job.kind == RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST:
+        if job.kind == RUN_JOB_KIND_KB_KNOWLEDGE_INGEST:
             await self._process_knowledge_ingest(job)
             return
         if job.kind == RUN_JOB_KIND_AGENT_EVAL:
@@ -111,6 +114,7 @@ class RunProcessor:
                 judge_llm=judge_llm,
                 settings=self._ctx.settings,
                 knowledge_store=self._ctx.knowledge_store,
+                knowledge_repo=self._knowledge_repo,
             )
             await runner.run(run_id)
         except Exception:
@@ -123,22 +127,21 @@ class RunProcessor:
             if owned:
                 await judge_llm.close()
 
-    # 【RAG-13】处理一条 agent_knowledge_ingest 作业,触发对应文档的异步摄取。
+    # 【RAG-13】解析 kb_knowledge_ingest 作业并触发对应知识库文档的异步摄取。
     #
-    # 【执行流程】从 run_id(agent-doc-<agent_documents.id>)解析文档 id,解析失败跳过;用 billing_local_user_id
-    # contextvar 记下作业里的 user_id(上传者本地用户 id),供本次 embedding 计费归属;再调
-    # ingestion.ingest_document 解析/切分/写向量,异常只记日志;finally 里 reset 计费变量。
+    # 【执行流程】从 run_id(kb-doc-<文档id>)解析文档 id(失败跳过)→把计费本地用户 id 放进 contextvar→
+    # 调 KnowledgeIngestion.ingest_document(异常记日志不重抛)→finally 恢复 contextvar。
     async def _process_knowledge_ingest(self, job: RunJob) -> None:
         try:
-            document_id = int(job.run_id.removeprefix("agent-doc-"))
+            document_id = int(job.run_id.removeprefix("kb-doc-"))
         except ValueError:
-            self._logger.warning("agent_knowledge_ingest run_id 无法解析,跳过: %s", job.run_id)
+            self._logger.warning("kb_knowledge_ingest run_id 无法解析,跳过: %s", job.run_id)
             return
         token = billing_local_user_id.set(job.user_id)
         try:
             await self._ingestion.ingest_document(document_id)
         except Exception:
-            self._logger.exception("知识文档摄取失败 doc=%s", document_id)
+            self._logger.exception("知识库文档摄取失败 doc=%s", document_id)
         finally:
             billing_local_user_id.reset(token)
 

@@ -19,10 +19,8 @@ from typing import Any, cast
 from agent_core.llm import ChatCompletionMessageParam, LlmClient
 
 from rag_server.db.models import AgentEvalCase, AgentEvalDataset, AgentEvalRun
-from rag_server.modules.agents.knowledge_store import AgentKnowledgeStore
 from rag_server.modules.agents.prompts import build_messages
 from rag_server.modules.agents.repository import AgentRepository
-from rag_server.modules.agents.retriever import AgentKnowledgeRetriever, RetrievedChunk
 from rag_server.modules.evals.checks import (
     JUDGE_DIMENSIONS,
     aggregate_results,
@@ -33,6 +31,9 @@ from rag_server.modules.evals.checks import (
 from rag_server.modules.evals.judge import LlmJudge
 from rag_server.modules.evals.repository import EvalRepository
 from rag_server.modules.evals.sandbox import SandboxRetriever
+from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
+from rag_server.modules.knowledge.retriever import KnowledgeRetriever, RetrievedChunk
+from rag_server.modules.knowledge.store import KnowledgeChunkStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.evals.runner")
@@ -96,7 +97,8 @@ class AgentEvalRunner:
         agent_repo: AgentRepository | Any,
         llm: LlmClient | Any,
         settings: Settings,
-        knowledge_store: AgentKnowledgeStore | Any | None = None,
+        knowledge_store: KnowledgeChunkStore | Any | None = None,
+        knowledge_repo: KnowledgeBaseRepository | Any | None = None,
         judge_llm: LlmClient | Any | None = None,
     ) -> None:
         self._repo = repo
@@ -104,6 +106,7 @@ class AgentEvalRunner:
         self._llm = llm
         self._settings = settings
         self._knowledge_store = knowledge_store
+        self._knowledge_repo = knowledge_repo
         self._judge_llm = judge_llm or llm
         self._judge = LlmJudge(self._judge_llm)
 
@@ -123,18 +126,20 @@ class AgentEvalRunner:
                 return await sandbox.retrieve(question, self._settings.rag_top_k)
 
             return sandbox.instructions, _retrieve_sandbox
-        if self._knowledge_store is None:
-            raise RuntimeError("真实 Agent 评测缺少知识向量库")
+        if self._knowledge_store is None or self._knowledge_repo is None:
+            raise RuntimeError("真实 Agent 评测缺少知识库检索依赖")
         agent_id = int(run.target_agent_id or 0)
         agent = await self._agent_repo.get_agent(agent_id)
         if agent is None or agent.status == "deleted":
             raise RuntimeError(f"目标 Agent 不存在或已删除: {agent_id}")
-        retriever = AgentKnowledgeRetriever(
-            repo=self._agent_repo, llm=self._llm, store=self._knowledge_store
+        retriever = KnowledgeRetriever(
+            repo=self._knowledge_repo, llm=self._llm, store=self._knowledge_store
         )
 
         async def _retrieve_agent(question: str) -> list[RetrievedChunk]:
-            return await retriever.retrieve(agent_id, question, self._settings.rag_top_k)
+            return await retriever.retrieve_for_agent(
+                agent_id, int(agent.owner_user_id), question, self._settings.rag_top_k
+            )
 
         return str(agent.instructions or ""), _retrieve_agent
 

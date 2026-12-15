@@ -7,7 +7,7 @@
 # 【RAG 链路索引】按序号从小到大读即可串起 Agent 后端主流程:
 # RAG-01 main.py:create_app(lifespan) —— 装配应用,启停核心上下文与队列生产者
 # RAG-02 context.py:build_core —— 建立 DB/Milvus/鉴权/计费/biz 客户端核心上下文
-# RAG-03 agents/knowledge_store.py:ensure_collection —— 启动时幂等建 Milvus 集合并校验维度
+# RAG-03 knowledge/store.py:ensure_collection —— 启动时幂等建 Milvus 知识库集合并校验向量维度
 # RAG-04 deps.py:get_ctx/get_producer —— 从 app.state 取出上下文与队列生产者
 # RAG-05 deps.py:get_session —— 为每个请求开数据库会话,请求结束自动关闭
 # RAG-06 deps.py:get_current_user —— 验签 token、映射本地用户 id 并登记计费身份
@@ -26,23 +26,23 @@
 # RAG-19 agents/service.py:update_agent —— 更新可改字段,改名/头像时同步 biz profile
 # RAG-20 bridge/client.py:update_agent_profile —— 调 biz 同步 bot 昵称/头像
 # RAG-21 agents/router.py:delete_agent —— 接收删除 Agent 请求
-# RAG-22 agents/service.py:delete_agent —— 置 deleted→注销 biz→清理知识→写 cleaned_at
+# RAG-22 agents/service.py:delete_agent —— 置 deleted→删授权→注销 biz→写 cleaned_at
 # RAG-23 bridge/client.py:revoke_agent —— 调 biz 注销 Agent 的 bot 身份并移出所有群
 # RAG-24 agents/service.py:reconcile_pending_agents —— 对账扫描 pending Agent 重试 biz 开通
 # RAG-25 agents/service.py:reconcile_deleted_agents —— 对账扫描 deleted 未清理 Agent 补齐清理
 # RAG-26 worker.py:_reconcile_loop —— 周期执行对账,异常记日志后继续下一轮
-# RAG-27 agents/router.py:create_knowledge_item —— 接收知识条目创建请求
-# RAG-28 agents/service.py:create_item —— 落 pending 条目并同步摄取
-# RAG-29 agents/service.py:_ingest_item_and_refresh —— 调摄取(失败只记日志)后重读条目返回
-# RAG-30 agents/ingestion.py:ingest_item —— 切分条目→清旧数据→双写→置 ready 或 failed
-# RAG-31 agents/router.py:upload_knowledge_document —— 读取上传文件字节并委派服务层
-# RAG-32 agents/service.py:upload_document —— 校验类型/大小,落盘建 queued 文档行并投递摄取作业
-# RAG-33 agents/ingestion.py:ingest_document —— 解析→切分→清场→双写→更新 ready/failed 与 chunk_count
-# RAG-34 agents/ingestion.py:_clear_source —— 重试前先删旧 Milvus 向量,成功后再删 PG 旧分片
-# RAG-35 agents/ingestion.py:_write_source —— 分批 embedding,先写 PG 分片再 upsert Milvus
-# RAG-36 agents/knowledge_store.py:upsert_chunks —— 批量 upsert 向量点,返回后即可检索
-# RAG-37 agents/knowledge_store.py:search_by_agent —— 强制按 agent_id 过滤的唯一向量检索出口
-# RAG-38 agents/retriever.py:retrieve —— 向量检索后按 agent_id 回查 PG 原文与来源标题
+# RAG-27 knowledge/router.py:create_knowledge_base —— 创建知识库入口
+# RAG-28 knowledge/service.py:create_base —— 校验上限并落库
+# RAG-29 knowledge/router.py:update_knowledge_base —— 更新知识库入口
+# RAG-30 knowledge/service.py:update_base —— 越权校验后更新
+# RAG-31 knowledge/router.py:delete_knowledge_base —— 删除知识库入口
+# RAG-32 knowledge/service.py:delete_base —— 先删COS再清库与向量
+# RAG-33 knowledge/router.py:get_knowledge —— 知识库内容总览入口
+# RAG-34 knowledge/service.py:get_knowledge —— 汇总条目与文档列表
+# RAG-35 knowledge/router.py:create_knowledge_item —— 新增文本条目入口
+# RAG-36 knowledge/service.py:create_item —— 落库并同步摄取
+# RAG-37 knowledge/store.py:search_authorized —— 授权过滤向量检索
+# RAG-38 knowledge/retriever.py:retrieve —— 检索后回查正文标题
 # RAG-39 agents/responder.py:handle_group_mention —— 解析事件字段,逐个被 @ bot 隔离处理
 # RAG-40 agents/responder.py:_reply_one(定位/限流/拉消息) —— 查 active Agent、过限流后拉群消息
 # RAG-41 bridge/client.py:pull_messages_bot —— 以 bot 身份拉会话最近消息
@@ -70,8 +70,46 @@
 # RAG-63 agents/processor.py:_spawn_eval —— worker 把 agent_eval 作业启动为后台任务(不阻塞群 @)
 # RAG-64 agents/processor.py:_run_eval_job —— 清空计费上下文后装配裁判并执行 AgentEvalRunner
 # RAG-65 evals/dataset_loader.py:load_builtin_dataset —— 从 eval_datasets/ 独立目录加载并严格校验内置评测数据集
-# RAG-66 agents/service.py:get_knowledge_history —— 知识变更历史查询(owner 校验 + beforeId 游标分页)
-# RAG-67 agents/router.py:list_knowledge_history —— 知识变更历史 HTTP 端点
+# RAG-66 knowledge/service.py:get_knowledge_history —— 历史游标分页查询
+# RAG-67 knowledge/router.py:get_knowledge_history —— 历史查询入口
+# RAG-68 knowledge/router.py:list_knowledge_bases —— 列表入口
+# RAG-69 knowledge/service.py:list_bases —— 列表视图
+# RAG-70 knowledge/router.py:get_knowledge_base —— 详情入口
+# RAG-71 knowledge/service.py:get_base —— 详情视图
+# RAG-72 knowledge/router.py:update_knowledge_item —— 更新条目入口
+# RAG-73 knowledge/service.py:update_item —— 更新条目并重摄
+# RAG-74 knowledge/service.py:_ingest_item_and_refresh —— 摄取后重读条目
+# RAG-75 knowledge/router.py:delete_knowledge_item —— 删除条目入口
+# RAG-76 knowledge/service.py:delete_item —— 删条目/分片/向量
+# RAG-77 knowledge/router.py:upload_knowledge_document —— 上传文档入口
+# RAG-78 knowledge/service.py:upload_document —— 存COS落库入队
+# RAG-79 knowledge/router.py:get_knowledge_document —— 文档状态入口
+# RAG-80 knowledge/service.py:get_document —— 文档状态视图
+# RAG-81 knowledge/router.py:delete_knowledge_document —— 删除文档入口
+# RAG-82 knowledge/service.py:delete_document —— 先删COS再清分片向量
+# RAG-83 knowledge/router.py:list_agent_knowledge_bases —— 授权列表入口
+# RAG-84 knowledge/router.py:replace_agent_knowledge_bases —— 整体替换授权入口
+# RAG-85 knowledge/service.py:list_agent_knowledge_bases —— 授权列表视图
+# RAG-86 knowledge/service.py:replace_agent_knowledge_bases —— 校验同owner并替换授权
+# RAG-87 knowledge/router.py:knowledge_base_chat —— 知识库对话入口
+# RAG-88 knowledge/chat.py:KnowledgeChatService.chat —— 三范围检索与回答引用
+# RAG-89 knowledge/retriever.py:retrieve_for_agent —— Agent授权集合检索
+# RAG-90 knowledge/ingestion.py:ingest_item —— 文本条目同步摄取
+# RAG-91 knowledge/ingestion.py:ingest_document —— 文档异步摄取
+# RAG-92 knowledge/ingestion.py:_clear_source —— 先删旧向量再删分片
+# RAG-93 knowledge/ingestion.py:_write_source —— 分批embedding双写
+# RAG-94 knowledge/store.py:upsert_chunks —— 批量upsert向量
+# RAG-95 knowledge/store.py:delete_by_ids —— 按主键删向量
+# RAG-96 knowledge/store.py:delete_by_kb —— 按kb删全部向量
+# RAG-97 knowledge/document_storage.py:build_document_key —— 生成COS对象key
+# RAG-98 knowledge/document_storage.py:put_bytes —— 写对象
+# RAG-99 knowledge/document_storage.py:get_bytes —— 读对象
+# RAG-100 knowledge/document_storage.py:delete —— 删对象
+# RAG-101 knowledge/service.py:_record_event —— 记录历史失败降级
+# RAG-102 knowledge/service.py:_delete_object_safe —— 补偿删除对象
+# RAG-103 knowledge/ingestion.py:_mark_document_failed —— 文档失败收尾
+# RAG-104 knowledge/ingestion.py:_mark_item_failed —— 条目失败收尾
+# RAG-105 knowledge/chat.py:build_chat_messages —— 拼系统/用户消息
 
 from __future__ import annotations
 
@@ -96,6 +134,7 @@ from rag_server.modules.auth.router import router as auth_router
 from rag_server.modules.bridge.router import router as bridge_router
 from rag_server.modules.evals.router import router as evals_router
 from rag_server.modules.health.router import router as health_router
+from rag_server.modules.knowledge.router import router as knowledge_router
 from rag_server.settings import get_settings
 
 logger = logging.getLogger("rag_server.main")
@@ -151,13 +190,15 @@ def create_app() -> FastAPI:
     # - health:探活
     # - auth:本地注册/登录 + /auth/me 一键鉴权
     # - bridge:biz 内部 webhook(/api/internal/agent/events,X-Agent-Token)
-    # - agents:我的 Agent 面板 CRUD + 知识管理(用户态 JWT)
+    # - agents:我的 Agent 面板 CRUD/启停(用户态 JWT)
+    # - knowledge:知识库面板 CRUD/内容管理/Agent 知识库授权/知识库对话(用户态 JWT)
     # - evals:Agent 评测平台内部 API(/api/internal/agent-eval/*,X-Agent-Token,供 biz 管理员代理)
     api_prefix = "/api"
     app.include_router(health_router, prefix=api_prefix)
     app.include_router(auth_router, prefix=api_prefix)
     app.include_router(bridge_router, prefix=api_prefix)
     app.include_router(agents_router, prefix=api_prefix)
+    app.include_router(knowledge_router, prefix=api_prefix)
     app.include_router(evals_router, prefix=api_prefix)
     return app
 

@@ -1,4 +1,4 @@
-"""worker RunProcessor 分派测试:agent_event / agent_knowledge_ingest 与异常隔离。"""
+"""worker RunProcessor 分派测试:agent_event / kb_knowledge_ingest 与异常隔离。"""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from typing import Any
 from agent_core.billing import billing_local_user_id
 from agent_core.queue import (
     RUN_JOB_KIND_AGENT_EVENT,
-    RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST,
+    RUN_JOB_KIND_KB_KNOWLEDGE_INGEST,
     RunJob,
 )
-from agent_fakes import FakeBiz, FakeLlm, FakeStore, make_settings
+from agent_fakes import FakeBiz, FakeDocumentStorage, FakeLlm, FakeStore, make_settings
 from rag_server.modules.agents.processor import RunProcessor
 
 
@@ -20,6 +20,7 @@ def make_processor(*, biz_client: Any = None, llm: Any = None) -> RunProcessor:
         session_factory=None,
         llm=llm or FakeLlm(),
         knowledge_store=FakeStore(),
+        document_storage=FakeDocumentStorage(),
         settings=make_settings(),
         biz_client=biz_client if biz_client is not None else FakeBiz(),
     )
@@ -131,6 +132,7 @@ async def test_agent_event_without_biz_channel_skips_responder_but_marks() -> No
         session_factory=None,
         llm=FakeLlm(),
         knowledge_store=FakeStore(),
+        document_storage=FakeDocumentStorage(),
         settings=make_settings(),
         biz_client=None,
     )
@@ -148,7 +150,7 @@ async def test_knowledge_ingest_dispatches_with_billing_owner() -> None:
     ingestion = FakeIngestion()
     processor._ingestion = ingestion  # type: ignore[assignment]
     await processor.process(
-        RunJob(run_id="agent-doc-42", user_id=7, kind=RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST)
+        RunJob(run_id="kb-doc-42", user_id=7, kind=RUN_JOB_KIND_KB_KNOWLEDGE_INGEST)
     )
     assert ingestion.doc_ids == [42]
     assert ingestion.billing_during == [7]
@@ -160,7 +162,7 @@ async def test_knowledge_ingest_error_isolated_and_resets_billing() -> None:
     ingestion = FakeIngestion(raise_on_ingest=True)
     processor._ingestion = ingestion  # type: ignore[assignment]
     await processor.process(  # 不抛异常
-        RunJob(run_id="agent-doc-43", user_id=8, kind=RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST)
+        RunJob(run_id="kb-doc-43", user_id=8, kind=RUN_JOB_KIND_KB_KNOWLEDGE_INGEST)
     )
     assert ingestion.doc_ids == [43]
     assert ingestion.billing_during == [8]
@@ -172,7 +174,7 @@ async def test_knowledge_ingest_bad_run_id_skipped() -> None:
     ingestion = FakeIngestion()
     processor._ingestion = ingestion  # type: ignore[assignment]
     await processor.process(
-        RunJob(run_id="bad-id", user_id=7, kind=RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST)
+        RunJob(run_id="bad-id", user_id=7, kind=RUN_JOB_KIND_KB_KNOWLEDGE_INGEST)
     )
     assert ingestion.doc_ids == []
 

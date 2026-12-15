@@ -1,7 +1,7 @@
 """worker 进程入口:无 HTTP,只消费 Pulsar 队列(rag-runs).
 
 - 与 HTTP 进程共享同一份核心上下文(DB/Milvus/LLM/biz 客户端);
-- 消费 job kind:agent_event(群 @ 应答)与 agent_knowledge_ingest(知识文档摄取);
+- 消费 job kind:agent_event(群 @ 应答)、kb_knowledge_ingest(知识库文档摄取)与 agent_eval(评测);
 - 后台周期对账:补偿 pending 开通与 deleted 清理(启动立即跑一次,之后按间隔);
 - 优雅退出:收到 SIGTERM/SIGINT → 停止拉新消息 → 处理完手头消息 → 停止对账 → 关闭退出.
 """
@@ -17,7 +17,6 @@ from agent_core.logging import setup_logging
 from agent_core.queue import RunJobConsumer
 
 from rag_server.context import CoreContext, build_core, close_core
-from rag_server.modules.agents.ingestion import AgentKnowledgeIngestion
 from rag_server.modules.agents.processor import RunProcessor
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.service import AgentService
@@ -44,22 +43,11 @@ def _log_reconcile_failure(task: asyncio.Task[None]) -> None:
 
 
 def build_reconcile_service(ctx: CoreContext) -> AgentService:
-    """按 CoreContext 装配用于周期对账的 AgentService(无需 HTTP producer)."""
-    repo = AgentRepository(ctx.session_factory)
-    ingestion = AgentKnowledgeIngestion(
-        repo=repo,
-        llm=ctx.llm,
-        store=ctx.knowledge_store,
-        settings=ctx.settings,
-    )
+    """按 CoreContext 装配用于周期对账的 AgentService(只对账 biz 身份)."""
     return AgentService(
-        repo=repo,
+        repo=AgentRepository(ctx.session_factory),
         settings=ctx.settings,
-        llm=ctx.llm,
-        store=ctx.knowledge_store,
-        ingestion=ingestion,
         biz=ctx.biz_client,
-        producer=None,
         user_store=ctx.user_store,
     )
 

@@ -21,7 +21,7 @@ from agent_core.llm import ChatCompletionMessageParam, LlmClient
 
 from rag_server.modules.agents.prompts import build_messages
 from rag_server.modules.agents.repository import AgentRepository
-from rag_server.modules.agents.retriever import AgentKnowledgeRetriever, RetrievedChunk
+from rag_server.modules.knowledge.retriever import RetrievedChunk
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.agents.responder")
@@ -46,6 +46,14 @@ class BizBridge(Protocol):
         mentions: list[Any] | None = None,
         extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]: ...
+
+
+class KnowledgeRetrieverProtocol(Protocol):
+    """群应答依赖的授权检索能力(由 knowledge.retriever.KnowledgeRetriever 提供)."""
+
+    async def retrieve_for_agent(
+        self, agent_id: int, owner_user_id: int, query: str, top_k: int
+    ) -> list[RetrievedChunk]: ...
 
 
 class AgentRateLimiter:
@@ -146,9 +154,10 @@ class AgentResponder:
         llm: LlmClient,
         biz: BizBridge,
         settings: Settings,
-        retriever: AgentKnowledgeRetriever | None = None,
+        retriever: KnowledgeRetrieverProtocol | None = None,
         limiter: AgentRateLimiter | None = None,
     ) -> None:
+        # retriever 类型见上方 Protocol;调用方传入知识库域 KnowledgeRetriever
         self._repo = repo
         self._llm = llm
         self._biz = biz
@@ -275,8 +284,11 @@ class AgentResponder:
             knowledge: list[RetrievedChunk] = []
             if query and self._retriever is not None:
                 try:
-                    knowledge = await self._retriever.retrieve(
-                        int(agent.id), query, self._settings.rag_top_k
+                    knowledge = await self._retriever.retrieve_for_agent(
+                        int(agent.id),
+                        int(agent.owner_user_id),
+                        query,
+                        self._settings.rag_top_k,
                     )
                 except Exception:
                     logger.warning(

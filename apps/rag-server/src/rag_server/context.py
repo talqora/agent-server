@@ -16,8 +16,9 @@ from agent_core.llm import LlmClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from rag_server.db.adapters import SqlAlchemyUserStore
-from rag_server.modules.agents.knowledge_store import AgentKnowledgeStore
 from rag_server.modules.bridge.client import BizClient
+from rag_server.modules.knowledge.document_storage import DocumentStorage, S3DocumentStorage
+from rag_server.modules.knowledge.store import KnowledgeChunkStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -33,8 +34,10 @@ class CoreContext:
     jwt_verifier: JwtVerifier
     federated: FederatedIdentity
     llm: LlmClient
-    # Agent 知识向量库(Milvus agent_knowledge_chunks)
-    knowledge_store: AgentKnowledgeStore
+    # 知识库向量库(Milvus knowledge_base_chunks;owner+kb_id 过滤)
+    knowledge_store: KnowledgeChunkStore
+    # 知识库原始文档对象存储(COS/S3 兼容)
+    document_storage: DocumentStorage
     # token 计费:调用前查额度/调用后上报(billing_enabled=false 时为 None)
     usage_reporter: UsageReporter | None
     billing_client: BillingClient | None
@@ -56,7 +59,7 @@ async def build_core(settings: Settings) -> CoreContext:
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
 
-    knowledge_store = AgentKnowledgeStore(
+    knowledge_store = KnowledgeChunkStore(
         address=settings.milvus_address,
         token=settings.milvus_token,
         collection=settings.milvus_collection,
@@ -64,6 +67,18 @@ async def build_core(settings: Settings) -> CoreContext:
     )
     # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败
     await knowledge_store.ensure_collection()
+
+    # 原始文档对象存储:配置错误在 Settings 校验阶段即失败;不在启动时强制探活 COS
+    document_storage = S3DocumentStorage(
+        endpoint=settings.document_s3_endpoint,
+        region=settings.document_s3_region,
+        bucket=settings.document_s3_bucket,
+        access_key=settings.document_s3_access_key,
+        secret_key=settings.document_s3_secret_key,
+        force_path_style=settings.document_s3_force_path_style,
+        connect_timeout=settings.document_s3_connect_timeout_seconds,
+        read_timeout=settings.document_s3_read_timeout_seconds,
+    )
 
     user_store = SqlAlchemyUserStore(session_factory)
     jwt_verifier = JwtVerifier(
@@ -101,11 +116,12 @@ async def build_core(settings: Settings) -> CoreContext:
     )
 
     logger.info(
-        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, billing=%s)",
+        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, document_s3_bucket=%s, billing=%s)",
         settings.env,
         engine.url.render_as_string(hide_password=True),
         settings.milvus_address,
         settings.milvus_collection,
+        settings.document_s3_bucket,
         "on" if usage_reporter is not None else "off",
     )
     return CoreContext(
@@ -116,6 +132,7 @@ async def build_core(settings: Settings) -> CoreContext:
         federated=federated,
         llm=llm,
         knowledge_store=knowledge_store,
+        document_storage=document_storage,
         usage_reporter=usage_reporter,
         billing_client=billing_client,
         biz_client=biz_client,
@@ -129,6 +146,7 @@ async def build_core(settings: Settings) -> CoreContext:
 # 顺序与 build_core 相反是为了让上层客户端先断、底层连接池后释放。
 async def close_core(ctx: CoreContext) -> None:
     """释放核心上下文资源(顺序与建立相反)。"""
+    await ctx.document_storage.close()
     await ctx.llm.close()
     if ctx.billing_client is not None:
         await ctx.billing_client.close()

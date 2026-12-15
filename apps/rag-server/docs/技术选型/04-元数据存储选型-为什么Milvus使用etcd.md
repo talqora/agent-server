@@ -1,6 +1,6 @@
 # 04 · 元数据存储选型：为什么 Milvus 使用 etcd
 
-> 背景：Agent 知识库 / RAG 的向量存储选型说明之一。结论先行：**etcd 不是向量数据库**，它不存向量、不做相似度检索；它是 Milvus 的控制面元数据存储，负责集合 schema、段/索引元数据、节点注册与协调状态等少量但关键的信息。本项目使用 `quay.io/coreos/etcd:v3.5.18`，只作为 Milvus 的内部依赖，业务代码从不直接连接 etcd。
+> 背景：知识库 / RAG 的向量存储选型说明之一。结论先行：**etcd 不是向量数据库**，它不存向量、不做相似度检索；它是 Milvus 的控制面元数据存储，负责集合 schema、段/索引元数据、节点注册与协调状态等少量但关键的信息。本项目使用 `quay.io/coreos/etcd:v3.5.18`，只作为 Milvus 的内部依赖，业务代码从不直接连接 etcd。
 >
 > 向量库选择（Milvus）见 [03 · 向量库选型：为什么是 Milvus](./03-向量库选型-为什么是Milvus.md)；embedding 模型见 [05 · 向量模型选型：Embedding 模型对比与选择](./05-向量模型选型-Embedding模型对比与选择.md)。
 >
@@ -39,7 +39,7 @@
 一次典型查询「在 Agent 7 的知识里找与问题最相近的 6 个 chunk」：
 
 1. 客户端把查询向量发给 Milvus（gRPC 19530）。
-2. Milvus 从 etcd 知道集合 `agent_knowledge_chunks` 的 schema、索引定义以及有哪些 segment 已加载到 Query Node。
+2. Milvus 从 etcd 知道集合 `knowledge_base_chunks` 的 schema、索引定义以及有哪些 segment 已加载到 Query Node。
 3. Milvus 在 Query Node 内存/对象存储加载的段里做 `COSINE` 检索并按 `agent_id == 7` 过滤。
 4. 返回 `chunk_id` 与分数；应用回 PostgreSQL 查正文。
 

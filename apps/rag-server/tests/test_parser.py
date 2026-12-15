@@ -1,4 +1,4 @@
-"""文档解析与文件名归一化单测(从旧 documents 模块迁移到 agents)。"""
+"""文档解析与文件名归一化单测(知识库域)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import io
 import zipfile
 
 import pytest
-from rag_server.modules.agents.parser import extname, is_supported, parse_to_text
-from rag_server.modules.agents.service import normalize_filename
+from rag_server.modules.knowledge.parser import extname, is_supported, parse_to_text
+from rag_server.modules.knowledge.service import normalize_filename
 
 
 def test_normalize_filename_ascii_noop() -> None:

@@ -1,4 +1,4 @@
-"""Agent 域单测共用的内存 fake(不依赖 Postgres / Milvus / Pulsar / biz)。"""
+"""Agent/知识库域单测共用的内存 fake(不依赖 Postgres / Milvus / Pulsar / biz / COS)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,9 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_core.billing import billing_local_user_id
-from rag_server.modules.agents.knowledge_store import (
-    KnowledgeHit,
-    KnowledgePoint,
-)
 from rag_server.modules.bridge.client import BizAPIError
+from rag_server.modules.knowledge.document_storage import DocumentStorageError
+from rag_server.modules.knowledge.store import KnowledgeHit, KnowledgePoint
 
 
 def now() -> datetime:
@@ -20,21 +18,16 @@ def now() -> datetime:
 
 
 class FakeRepo:
-    """AgentRepository 的内存实现(方法与生产实现一一对应)。"""
+    """AgentRepository 内存实现."""
 
     def __init__(self) -> None:
         self.agents: dict[int, Any] = {}
-        self.items: dict[int, Any] = {}
-        self.documents: dict[int, Any] = {}
-        self.chunks: dict[int, Any] = {}
-        self.knowledge_events: list[Any] = []
+        self.grant_counts: dict[int, int] = {}
         self._seq = 0
 
     def _next_id(self) -> int:
         self._seq += 1
         return self._seq
-
-    # ── Agent ──
 
     async def list_agents(self, owner_user_id: int) -> list[Any]:
         return [
@@ -46,10 +39,8 @@ class FakeRepo:
     async def count_agents(self, owner_user_id: int) -> int:
         return len(await self.list_agents(owner_user_id))
 
-    async def count_knowledge(self, agent_id: int) -> int:
-        items = [i for i in self.items.values() if int(i.agent_id) == int(agent_id)]
-        docs = [d for d in self.documents.values() if int(d.agent_id) == int(agent_id)]
-        return len(items) + len(docs)
+    async def count_knowledge_base_grants(self, agent_id: int) -> int:
+        return int(self.grant_counts.get(int(agent_id), 0))
 
     async def get_agent(self, agent_id: int) -> Any | None:
         return self.agents.get(int(agent_id))
@@ -65,16 +56,20 @@ class FakeRepo:
         return None
 
     async def list_agents_by_status(self, status: str) -> list[Any]:
-        return [
-            a for a in sorted(self.agents.values(), key=lambda r: int(r.id)) if a.status == status
-        ]
+        return sorted(
+            [a for a in self.agents.values() if a.status == status],
+            key=lambda a: int(a.id),
+        )
 
     async def list_deleted_agents_to_clean(self) -> list[Any]:
-        return [
-            a
-            for a in sorted(self.agents.values(), key=lambda r: int(r.id))
-            if a.status == "deleted" and getattr(a, "cleaned_at", None) is None
-        ]
+        return sorted(
+            [
+                a
+                for a in self.agents.values()
+                if a.status == "deleted" and a.cleaned_at is None
+            ],
+            key=lambda a: int(a.id),
+        )
 
     async def create_agent(
         self,
@@ -113,24 +108,115 @@ class FakeRepo:
         agent.updated_at = now()
         return agent
 
-    # ── 知识条目 ──
+    async def delete_knowledge_grants(self, agent_id: int) -> None:
+        self.grant_counts.pop(int(agent_id), 0)
 
-    async def list_items(self, agent_id: int) -> list[Any]:
-        return [
-            i
-            for i in sorted(self.items.values(), key=lambda r: int(r.id))
-            if int(i.agent_id) == int(agent_id)
-        ]
+
+class FakeKnowledgeRepo:
+    """KnowledgeBaseRepository 内存实现(共享 FakeRepo 校验 Agent 归属)."""
+
+    def __init__(self, agent_repo: FakeRepo | None = None) -> None:
+        self.agent_repo = agent_repo
+        self.bases: dict[int, Any] = {}
+        self.items: dict[int, Any] = {}
+        self.documents: dict[int, Any] = {}
+        self.chunks: dict[int, Any] = {}
+        self.events: list[Any] = []
+        self.grants: dict[tuple[int, int], str] = {}
+        self._seq = 0
+
+    def _next_id(self) -> int:
+        self._seq += 1
+        return self._seq
+
+    # ── 知识库 ──
+
+    async def list_bases(self, owner_user_id: int) -> list[Any]:
+        return sorted(
+            [b for b in self.bases.values() if int(b.owner_user_id) == int(owner_user_id)],
+            key=lambda b: int(b.id),
+        )
+
+    async def count_bases(self, owner_user_id: int) -> int:
+        return len(await self.list_bases(owner_user_id))
+
+    async def get_base(self, kb_id: int) -> Any | None:
+        return self.bases.get(int(kb_id))
+
+    async def create_base(self, *, owner_user_id: int, name: str, description: str) -> Any:
+        kb_id = self._next_id()
+        timestamp = now()
+        kb = SimpleNamespace(
+            id=kb_id,
+            owner_user_id=owner_user_id,
+            name=name,
+            description=description,
+            created_at=timestamp,
+            updated_at=timestamp,
+        )
+        self.bases[kb_id] = kb
+        return kb
+
+    async def update_base_fields(self, kb_id: int, values: dict[str, Any]) -> Any | None:
+        kb = self.bases.get(int(kb_id))
+        if kb is None:
+            return None
+        for key, value in values.items():
+            setattr(kb, key, value)
+        kb.updated_at = now()
+        return kb
+
+    async def delete_base(self, kb_id: int) -> None:
+        kid = int(kb_id)
+        self.bases.pop(kid, None)
+        for store in (self.items, self.documents, self.chunks):
+            for key in [k for k, v in store.items() if int(v.kb_id) == kid]:
+                store.pop(key, None)
+        self.events = [e for e in self.events if int(e.kb_id) != kid]
+        self.grants = {
+            key: val for key, val in self.grants.items() if int(key[1]) != kid
+        }
+
+    async def count_items(self, kb_id: int) -> int:
+        return sum(1 for v in self.items.values() if int(v.kb_id) == int(kb_id))
+
+    async def count_documents(self, kb_id: int) -> int:
+        return sum(1 for v in self.documents.values() if int(v.kb_id) == int(kb_id))
+
+    async def count_chunks(self, kb_id: int) -> int:
+        return sum(1 for v in self.chunks.values() if int(v.kb_id) == int(kb_id))
+
+    async def list_owned_kb_ids(
+        self, owner_user_id: int, kb_ids: list[int] | tuple[int, ...] | None = None
+    ) -> list[int]:
+        candidates = set(int(k) for k in kb_ids) if kb_ids is not None else None
+        return sorted(
+            int(b.id)
+            for b in self.bases.values()
+            if int(b.owner_user_id) == int(owner_user_id)
+            and (candidates is None or int(b.id) in candidates)
+        )
+
+    # ── 文本条目 ──
+
+    async def list_items(self, kb_id: int) -> list[Any]:
+        return sorted(
+            [i for i in self.items.values() if int(i.kb_id) == int(kb_id)],
+            key=lambda i: int(i.id),
+            reverse=True,
+        )
 
     async def get_item(self, item_id: int) -> Any | None:
         return self.items.get(int(item_id))
 
-    async def create_item(self, *, agent_id: int, title: str, content: str, status: str) -> Any:
+    async def create_item(
+        self, *, kb_id: int, title: str, content: str, status: str
+    ) -> Any:
         item_id = self._next_id()
         timestamp = now()
         item = SimpleNamespace(
             id=item_id,
-            agent_id=agent_id,
+            kb_id=kb_id,
             title=title,
             content=content,
             status=status,
@@ -153,14 +239,14 @@ class FakeRepo:
     async def delete_item(self, item_id: int) -> None:
         self.items.pop(int(item_id), None)
 
-    # ── 知识文档 ──
+    # ── 文档 ──
 
-    async def list_documents(self, agent_id: int) -> list[Any]:
-        return [
-            d
-            for d in sorted(self.documents.values(), key=lambda r: int(r.id))
-            if int(d.agent_id) == int(agent_id)
-        ]
+    async def list_documents(self, kb_id: int) -> list[Any]:
+        return sorted(
+            [d for d in self.documents.values() if int(d.kb_id) == int(kb_id)],
+            key=lambda d: int(d.id),
+            reverse=True,
+        )
 
     async def get_document(self, document_id: int) -> Any | None:
         return self.documents.get(int(document_id))
@@ -168,22 +254,22 @@ class FakeRepo:
     async def create_document(
         self,
         *,
-        agent_id: int,
+        kb_id: int,
         filename: str,
         mime_type: str,
         size_bytes: int,
-        storage_path: str,
+        object_key: str,
         status: str,
     ) -> Any:
         doc_id = self._next_id()
         timestamp = now()
         doc = SimpleNamespace(
             id=doc_id,
-            agent_id=agent_id,
+            kb_id=kb_id,
             filename=filename,
             mime_type=mime_type,
             size_bytes=size_bytes,
-            storage_path=storage_path,
+            object_key=object_key,
             status=status,
             error_msg=None,
             chunk_count=0,
@@ -205,15 +291,15 @@ class FakeRepo:
     async def delete_document(self, document_id: int) -> None:
         self.documents.pop(int(document_id), None)
 
-    # ── 知识分片 ──
+    # ── 分片 ──
 
     async def list_chunks_by_source(
-        self, *, agent_id: int, source_type: str, source_id: int
+        self, *, kb_id: int, source_type: str, source_id: int
     ) -> list[Any]:
         rows = [
             c
             for c in self.chunks.values()
-            if int(c.agent_id) == int(agent_id)
+            if int(c.kb_id) == int(kb_id)
             and c.source_type == source_type
             and int(c.source_id) == int(source_id)
         ]
@@ -222,18 +308,18 @@ class FakeRepo:
     async def create_chunk(
         self,
         *,
-        agent_id: int,
+        kb_id: int,
         source_type: str,
         source_id: int,
         chunk_index: int,
         content: str,
         token_count: int,
         vector_id: str,
-    ) -> int:
+    ) -> Any:
         chunk_id = self._next_id()
-        self.chunks[chunk_id] = SimpleNamespace(
+        chunk = SimpleNamespace(
             id=chunk_id,
-            agent_id=agent_id,
+            kb_id=kb_id,
             source_type=source_type,
             source_id=source_id,
             chunk_index=chunk_index,
@@ -242,36 +328,67 @@ class FakeRepo:
             vector_id=vector_id,
             created_at=now(),
         )
-        return chunk_id
+        self.chunks[chunk_id] = chunk
+        return chunk
 
-    async def delete_chunks_by_source(self, *, source_type: str, source_id: int) -> None:
-        for chunk_id in [
+    async def get_chunks_by_ids(
+        self, *, kb_ids: list[int] | tuple[int, ...], chunk_ids: list[int]
+    ) -> list[Any]:
+        allowed_kb = {int(k) for k in kb_ids}
+        wanted = {int(c) for c in chunk_ids}
+        return [
+            c
+            for c in self.chunks.values()
+            if int(c.id) in wanted and int(c.kb_id) in allowed_kb
+        ]
+
+    async def delete_chunks_by_source(
+        self, *, kb_id: int, source_type: str, source_id: int
+    ) -> None:
+        for cid in [
             cid
             for cid, c in self.chunks.items()
-            if c.source_type == source_type and int(c.source_id) == int(source_id)
+            if int(c.kb_id) == int(kb_id)
+            and c.source_type == source_type
+            and int(c.source_id) == int(source_id)
         ]:
-            self.chunks.pop(chunk_id, None)
+            self.chunks.pop(cid, None)
 
-    async def delete_chunks_by_agent(self, agent_id: int) -> None:
-        for chunk_id in [cid for cid, c in self.chunks.items() if int(c.agent_id) == int(agent_id)]:
-            self.chunks.pop(chunk_id, None)
+    async def get_kb_names(self, kb_ids: list[int] | tuple[int, ...]) -> dict[int, str]:
+        wanted = {int(k) for k in kb_ids}
+        return {
+            int(b.id): str(b.name)
+            for b in self.bases.values()
+            if int(b.id) in wanted
+        }
 
-    async def delete_items_by_agent(self, agent_id: int) -> None:
-        for item_id in [i for i, row in self.items.items() if int(row.agent_id) == int(agent_id)]:
-            self.items.pop(item_id, None)
-
-    async def delete_documents_by_agent(self, agent_id: int) -> None:
-        for doc_id in [
-            d for d, row in self.documents.items() if int(row.agent_id) == int(agent_id)
-        ]:
-            self.documents.pop(doc_id, None)
-
-    # ── 知识变更历史 ──
-
-    async def add_knowledge_event(
+    async def get_source_titles(
         self,
         *,
-        agent_id: int,
+        kb_ids: list[int] | tuple[int, ...],
+        source_type: str,
+        source_ids: list[int],
+    ) -> dict[int, str]:
+        wanted_kb = {int(k) for k in kb_ids}
+        wanted_ids = {int(i) for i in source_ids}
+        if source_type == "text":
+            return {
+                int(i.id): str(i.title or "")
+                for i in self.items.values()
+                if int(i.kb_id) in wanted_kb and int(i.id) in wanted_ids
+            }
+        return {
+            int(d.id): str(d.filename or "")
+            for d in self.documents.values()
+            if int(d.kb_id) in wanted_kb and int(d.id) in wanted_ids
+        }
+
+    # ── 历史 ──
+
+    async def add_event(
+        self,
+        *,
+        kb_id: int,
         action: str,
         target_type: str,
         target_id: int | None,
@@ -279,10 +396,9 @@ class FakeRepo:
         detail: str | None = None,
         data: dict[str, Any] | None = None,
     ) -> Any:
-        event_id = self._next_id()
         event = SimpleNamespace(
-            id=event_id,
-            agent_id=agent_id,
+            id=self._next_id(),
+            kb_id=kb_id,
             action=action,
             target_type=target_type,
             target_id=target_id,
@@ -291,46 +407,83 @@ class FakeRepo:
             data=data or {},
             created_at=now(),
         )
-        self.knowledge_events.append(event)
+        self.events.append(event)
         return event
 
-    async def list_knowledge_events(
-        self, agent_id: int, *, limit: int, before_id: int | None = None
+    async def list_events(
+        self, kb_id: int, *, limit: int, before_id: int | None = None
     ) -> list[Any]:
-        rows = [
-            e for e in self.knowledge_events if int(e.agent_id) == int(agent_id)
-        ]
+        rows = [e for e in self.events if int(e.kb_id) == int(kb_id)]
         if before_id is not None:
             rows = [e for e in rows if int(e.id) < int(before_id)]
         rows.sort(key=lambda e: int(e.id), reverse=True)
         return rows[:limit]
 
-    async def delete_knowledge_events_by_agent(self, agent_id: int) -> None:
-        self.knowledge_events = [
-            e for e in self.knowledge_events if int(e.agent_id) != int(agent_id)
-        ]
+    # ── Agent 授权 ──
 
-    async def get_chunks_by_ids(self, *, agent_id: int, chunk_ids: list[int]) -> list[Any]:
-        wanted = {int(cid) for cid in chunk_ids}
-        return [
-            c
-            for c in self.chunks.values()
-            if int(c.agent_id) == int(agent_id) and int(c.id) in wanted
-        ]
+    def _agent_owned(self, owner_user_id: int, agent_id: int) -> Any | None:
+        if self.agent_repo is None:
+            return None
+        agent = self.agent_repo.agents.get(int(agent_id))
+        if (
+            agent is None
+            or int(agent.owner_user_id) != int(owner_user_id)
+            or agent.status == "deleted"
+        ):
+            return None
+        return agent
 
-    async def get_source_titles(self, *, source_type: str, source_ids: list[int]) -> dict[int, str]:
-        wanted = {int(sid) for sid in source_ids}
-        if source_type == "text":
-            return {
-                int(i): str(row.title or "") for i, row in self.items.items() if int(i) in wanted
-            }
-        if source_type == "doc":
-            return {
-                int(d): str(row.filename or "")
-                for d, row in self.documents.items()
-                if int(d) in wanted
-            }
-        return {}
+    async def list_agent_grants(
+        self, *, owner_user_id: int, agent_id: int
+    ) -> list[tuple[Any, str]]:
+        if self._agent_owned(owner_user_id, agent_id) is None:
+            return []
+        rows: list[tuple[Any, str]] = []
+        for (aid, kid), permission in sorted(self.grants.items()):
+            if int(aid) != int(agent_id):
+                continue
+            kb = self.bases.get(int(kid))
+            if kb is not None and int(kb.owner_user_id) == int(owner_user_id):
+                rows.append((kb, permission))
+        rows.sort(key=lambda pair: int(pair[0].id))
+        return rows
+
+    async def get_agent_authorized_kb_ids(
+        self, *, agent_id: int, owner_user_id: int
+    ) -> list[int]:
+        if self._agent_owned(owner_user_id, agent_id) is None:
+            return []
+        return sorted(
+            int(kid)
+            for (aid, kid), permission in self.grants.items()
+            if int(aid) == int(agent_id)
+            and permission == "query"
+            and int(kid) in self.bases
+            and int(self.bases[int(kid)].owner_user_id) == int(owner_user_id)
+        )
+
+    async def replace_agent_grants(
+        self,
+        *,
+        owner_user_id: int,
+        agent_id: int,
+        kb_ids: list[int] | tuple[int, ...],
+        permission: str = "query",
+    ) -> bool:
+        if self._agent_owned(owner_user_id, agent_id) is None:
+            return False
+        unique = sorted({int(k) for k in kb_ids if int(k) > 0})
+        for kb_id in unique:
+            kb = self.bases.get(kb_id)
+            if kb is None or int(kb.owner_user_id) != int(owner_user_id):
+                return False
+        for key in [k for k in self.grants if int(k[0]) == int(agent_id)]:
+            self.grants.pop(key, None)
+        for kb_id in unique:
+            self.grants[(int(agent_id), kb_id)] = permission
+        if self.agent_repo is not None:
+            self.agent_repo.grant_counts[int(agent_id)] = len(unique)
+        return True
 
 
 class FakeLlm:
@@ -364,15 +517,18 @@ class FakeLlm:
 
 
 class FakeStore:
+    """KnowledgeChunkStore 内存 fake(支持授权检索记录与按库删除)."""
+
     def __init__(self) -> None:
         self.points: dict[str, KnowledgePoint] = {}
         self.upsert_calls: list[list[KnowledgePoint]] = []
         self.delete_ids_calls: list[list[str]] = []
-        self.delete_agent_calls: list[int] = []
+        self.delete_kb_calls: list[int] = []
         self.search_calls: list[dict[str, Any]] = []
         self.search_results: list[KnowledgeHit] | None = None
         self.pinged = 0
         self.fail_delete_ids = False
+        self.fail_delete_kb = False
 
     async def upsert_chunks(self, points: list[KnowledgePoint]) -> None:
         self.upsert_calls.append(list(points))
@@ -386,17 +542,36 @@ class FakeStore:
         for vector_id in vector_ids:
             self.points.pop(vector_id, None)
 
-    async def delete_by_agent(self, agent_id: int) -> None:
-        self.delete_agent_calls.append(int(agent_id))
-        for point_id in [pid for pid, p in self.points.items() if int(p.agent_id) == int(agent_id)]:
-            self.points.pop(point_id, None)
+    async def delete_by_kb(self, kb_id: int) -> None:
+        self.delete_kb_calls.append(int(kb_id))
+        if self.fail_delete_kb:
+            raise RuntimeError("删除知识库向量失败")
+        for pid in [pid for pid, p in self.points.items() if int(p.kb_id) == int(kb_id)]:
+            self.points.pop(pid, None)
 
-    async def search_by_agent(
-        self, agent_id: int, vector: list[float], top_k: int
+    async def search_authorized(
+        self,
+        owner_user_id: int,
+        kb_ids: list[int] | tuple[int, ...],
+        vector: list[float],
+        top_k: int,
     ) -> list[KnowledgeHit]:
-        self.search_calls.append({"agent_id": agent_id, "vector": vector, "top_k": top_k})
+        self.search_calls.append(
+            {
+                "owner_user_id": owner_user_id,
+                "kb_ids": list(kb_ids),
+                "vector": vector,
+                "top_k": top_k,
+            }
+        )
         if self.search_results is not None:
-            return list(self.search_results)[:top_k]
+            allowed = {int(k) for k in kb_ids}
+            owner = int(owner_user_id)
+            return [
+                hit
+                for hit in self.search_results
+                if int(hit.owner_user_id) == owner and int(hit.kb_id) in allowed
+            ][:top_k]
         return []
 
     async def ping(self) -> None:
@@ -413,7 +588,6 @@ class FakeBiz:
         self.fail_revoke = False
         self.next_bot_id = 5000
         self.on_revoke: Any = None
-        # pull/send(for responder tests)
         self.messages: list[dict[str, Any]] = [
             {"id": 123, "senderId": 42, "content": "@小助手 你好", "type": "text"}
         ]
@@ -440,10 +614,7 @@ class FakeBiz:
         self.next_bot_id += 1
         return {
             "success": True,
-            "data": {
-                "botUserId": self.next_bot_id,
-                "username": f"agent_user_{agent_id}",
-            },
+            "data": {"botUserId": self.next_bot_id, "username": f"agent_user_{agent_id}"},
         }
 
     async def update_agent_profile(
@@ -517,6 +688,38 @@ class FakeProducer:
         self.sent.append(job)
 
 
+class FakeDocumentStorage:
+    """对象存储内存 fake:dict[key, bytes],可注入失败模拟 COS/S3 异常."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.content_types: dict[str, str] = {}
+        self.deleted_keys: list[str] = []
+        self.fail_put = False
+        self.fail_get = False
+        self.fail_delete = False
+
+    async def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        if self.fail_put:
+            raise DocumentStorageError("对象存储写入失败(Test)")
+        self.objects[key] = data
+        self.content_types[key] = content_type
+
+    async def get_bytes(self, key: str) -> bytes:
+        if self.fail_get or key not in self.objects:
+            raise DocumentStorageError("对象存储读取失败(NoSuchKey)")
+        return self.objects[key]
+
+    async def delete(self, key: str) -> None:
+        if self.fail_delete:
+            raise DocumentStorageError("对象存储删除失败(Test)")
+        self.deleted_keys.append(key)
+        self.objects.pop(key, None)
+
+    async def close(self) -> None:
+        return None
+
+
 class FakeUserStore:
     def __init__(self, mapping: dict[int, str] | None = None) -> None:
         self.mapping = mapping or {}
@@ -531,8 +734,17 @@ class FakeRetriever:
         self.raise_on_retrieve = raise_on_retrieve
         self.calls: list[dict[str, Any]] = []
 
-    async def retrieve(self, agent_id: int, query: str, top_k: int) -> list[Any]:
-        self.calls.append({"agent_id": agent_id, "query": query, "top_k": top_k})
+    async def retrieve_for_agent(
+        self, agent_id: int, owner_user_id: int, query: str, top_k: int
+    ) -> list[Any]:
+        self.calls.append(
+            {
+                "agent_id": agent_id,
+                "owner_user_id": owner_user_id,
+                "query": query,
+                "top_k": top_k,
+            }
+        )
         if self.raise_on_retrieve:
             raise RuntimeError("检索失败")
         return list(self.chunks)
@@ -541,14 +753,23 @@ class FakeRetriever:
 def make_settings(tmp_path: Path | None = None, **overrides: Any) -> Any:
     base: dict[str, Any] = {
         "max_agents_per_user": 10,
+        "max_knowledge_bases_per_user": 20,
         "document_max_bytes": 1024 * 1024,
-        "document_storage_dir": str(tmp_path / "storage") if tmp_path else "/tmp/rag-test-storage",
+        "document_s3_endpoint": "http://localhost:4566",
+        "document_s3_region": "us-east-1",
+        "document_s3_bucket": "agent-documents",
+        "document_s3_access_key": "minioadmin",
+        "document_s3_secret_key": "minioadmin",
+        "document_s3_prefix": "agent-documents/",
+        "document_s3_force_path_style": True,
+        "document_s3_connect_timeout_seconds": 10.0,
+        "document_s3_read_timeout_seconds": 60.0,
         "chunk_size": 50,
         "chunk_overlap": 10,
         "embed_batch": 2,
         "milvus_address": "localhost:19530",
         "milvus_token": "",
-        "milvus_collection": "agent_knowledge_chunks",
+        "milvus_collection": "knowledge_base_chunks",
         "milvus_vector_size": 3,
         "rag_top_k": 4,
         "group_agent_context_limit": 20,

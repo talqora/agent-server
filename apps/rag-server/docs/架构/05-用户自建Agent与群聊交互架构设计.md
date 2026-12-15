@@ -7,16 +7,18 @@
 >
 > **项目定位声明**：个人学习项目，**不保留向后兼容**。被新模型替代的旧代码、旧表、旧 UI（旧群助手、主动引擎、单助手面板及其记忆/聊天索引等）直接删除，不写迁移/回填/兼容分支。
 
+> **知识库域重构说明（2026-12-15，现行模型以上述架构 07 为准）**：Agent 不再直接持有/上传知识。知识库（用户级资产）独立管理，Agent 仅在 Agent 面板通过用户授权获得所选知识库的 `query` 只读检索权限；旧 `/agents/{id}/knowledge*` 接口、`AgentKnowledgePage` 与 `agent_knowledge_*` 表已被移除，详见 [架构 07](./07-知识库与Agent授权架构设计.md)。本文以下关于 Agent 内联知识的描述属于历史设计背景，接口/数据模型/权限以架构 07 与 检索 01/02 为准。
+>
 ---
 
 ## 0. TL;DR
 
-- **多 Agent**：一个用户可创建多个属于自己的 Agent；每个 Agent 有名称/头像/简介/要求（instructions）/知识（文本条目 + 文档）。
+- **多 Agent**：一个用户可创建多个属于自己的 Agent；每个 Agent 有名称/头像/简介/要求（instructions），并通过知识库授权关联用户的知识库（见架构 07）。
 - **身份**：Agent 在 biz 侧对应一个 `type='bot'` 的用户账号（不可登录、不可被搜索/加好友），biz 新表 `agent_accounts` 记录 `agent_id ↔ bot 用户 id ↔ 所有者`；agent-server 的 `agents` 表保存定义与配置。
 - **邀请进群**：Agent 所有者（且是群成员）调用 biz「邀请 Agent 进群」接口，往 `group_members` 写一行（与真实群成员等价）；一个 Agent 可同时加入多个群。
 - **授权统一**：群内 Agent 的读写权只认 `group_members` 成员关系；biz 现有 `bot_group_id` 单群绑定直接删除。
 - **触发**：只有消息的结构化 `mentions` 中包含 Agent 的 biz 用户 id 才触发；关键词/名字提及不触发；发送者是 bot 的消息不派发（防互触发循环）。**事件只有 `group_mention` 一种**。
-- **知识隔离**：Agent 知识使用独立 PG 表 + 新 Milvus 集合 `agent_knowledge_chunks`（按 `agent_id` 过滤），不复用个人知识库 `rag_knowledge_chunks`；Agent 只能读自己的知识，不能访问所有者个人资料。
+- **知识隔离**：知识归属用户级知识库（`knowledge_bases`），Agent 仅可按 `agent_knowledge_grants(permission=query)` 检索被授权的知识库；Milvus 集合 `knowledge_base_chunks` 按 `owner_user_id + kb_id` 过滤，详见架构 07。
 - **不做主动行为**：`user_mentioned` / `message_created` 事件、`proactive` 模块、10302 助手提醒、草稿、代答、记忆/聊天索引等旧单助手能力**全部删除**，不留兼容代码与旧表。
 - **旧代码清零**：旧群助手（每群 `agent_bot_<gid>`、`agent_bots`、`/group/agent/*`、`bot_group_id`）与旧单助手面板/后端（`unified`、`conversations`、`task_sessions`、旧 `agent` runner/tools、`documents` 用户级接口、`memory`、`chat_index`、`proactive`）整体删除；只复用平台底座（auth/JWKS、`agent_core` 的 llm/vector/queue、文档解析/切分/embedding 工具、biz 消息与群基础设施）。
 
@@ -46,7 +48,7 @@
 | D3 | 群邀请权限：**群成员可邀请自己创建的 Agent 进群**；群主可移出群内任意 Agent；Agent 所有者可移出自己的 Agent | 「自己的 Agent 自己带来」；群主保留群治理兜底（是否需群主审批见 §11） |
 | D4 | 触发条件：仅当消息结构化 `mentions` 含 Agent 的 biz user id 且发送者为真人时派发 `group_mention`；bot 发出的消息不派发 | 严格满足「必须显式 @」；防 Agent 互触发死循环 |
 | D5 | 群内 Agent 读写校验以 `group_members` 为准；删除 `users.bot_group_id` 及所有基于它的校验 | 支持一个 Agent 加入多个群，授权逻辑唯一 |
-| D6 | Agent 知识独立存储（新 PG 表 + 新 Milvus 集合 `agent_knowledge_chunks`，按 `agent_id` 过滤） | 不污染旧个人知识库集合；向量 schema 干净重建；权限边界清晰 |
+| D6 | Agent 知识独立存储（新 PG 表 + 新 Milvus 集合 `knowledge_base_chunks`，按 `agent_id` 过滤） | 不污染旧个人知识库集合；向量 schema 干净重建；权限边界清晰 |
 | D7 | 主动引擎相关代码/表/接口/UI 全量删除；旧单助手面板及后端模块一并删除 | 需求明确「不做主动行为」且为学习项目，无需保留历史包袱 |
 | D8 | 旧群助手不做迁移与兼容（不回填、不保留路由、不保留 `legacy_group` 类型） | 学习项目，旧群聊数据可直接丢弃/重建；新模型一个入口一套代码 |
 | D9 | 本期群内应答采用「直接 RAG 注入」而非多步 tool calling | 延迟/成本可控、回复短；工具编排留待后续版本 |
@@ -135,7 +137,7 @@ flowchart TD
     subgraph AS["agent-server"]
         HTTP["rag-http<br/>Agent CRUD + 知识上传 + webhook"]
         DB[("PG rag<br/>agents / agent_knowledge_*")]
-        VEC[("Milvus<br/>agent_knowledge_chunks")]
+        VEC[("Milvus<br/>knowledge_base_chunks")]
         MQ[("Pulsar rag-runs")]
         W["rag-worker"]
         RESP["AgentResponder<br/>群内 @ 应答编排"]
@@ -160,7 +162,7 @@ flowchart TD
     RESP -->|"按 biz_bot_user_id 查 Agent"| DB
     RESP -->|"限流(agent×群)"| RESP
     RESP -->|"bot 模式拉群消息/群资料"| API
-    RESP -->|"search_by_agent(agent_id)"| VEC
+    RESP -->|"search_authorized(agent_id)"| VEC
     RESP -->|"回查 chunk 原文"| DB
     RESP -->|"要求 + 知识 + 群消息(防注入)"| LLM
     LLM -->|"回复文本"| RESP
@@ -219,9 +221,9 @@ sequenceDiagram
     BZ-->>W: 本群最近 N 条消息
     W->>BZ: GET /api/internal/agent/group-info?groupId=...&botUserId=...
     BZ-->>W: 群名 + 成员昵称
-    W->>MV: search_by_agent(agent_id, query=触发消息向量, top_k)
+    W->>MV: search_authorized(owner_user_id, 授权 kb_ids, query=触发消息向量, top_k)
     MV-->>W: chunk_id + score
-    W->>PG: 回查 agent_knowledge_chunks 原文
+    W->>PG: 回查 knowledge_base_chunks 原文
     W->>LLM: system=要求+安全基线; context=知识块+群消息原文 → 生成回复
     LLM-->>W: 回复文本
     W->>BZ: POST /api/internal/agent/send-message {botUserId, conversationId, clientMsgId, content}
@@ -240,19 +242,19 @@ sequenceDiagram
 | 表 / 集合 | 关键字段 | 说明 |
 |---|---|---|
 | `rag.agents` | `id BIGINT PK`、`owner_user_id INT NOT NULL`（`rag.users.id`）、`biz_bot_user_id BIGINT UNIQUE NULL`、`name VARCHAR(64) NOT NULL`、`avatar VARCHAR(255) NULL`、`description VARCHAR(500) NULL`、`instructions TEXT NOT NULL DEFAULT ''`、`status VARCHAR(16) NOT NULL DEFAULT 'active'`（`active` / `disabled` / `deleted`）、`cleaned_at TIMESTAMPTZ NULL`、`created_at`、`updated_at` | Agent 定义权威表；索引 `(owner_user_id, status)`；`biz_bot_user_id` 唯一；`cleaned_at` 标记删除后的 biz revoke + 知识/向量清理已完成（对账只扫 `deleted AND cleaned_at IS NULL`，见 §4.4） |
-| `rag.agent_knowledge_items` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`title VARCHAR(120) NOT NULL DEFAULT ''`、`content TEXT NOT NULL`、`status VARCHAR(16)`（`pending` / `ready` / `failed`）、`error_msg TEXT NULL`、`created_at`、`updated_at` | 文本知识条目（用户直接输入的知识） |
-| `rag.agent_documents` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`filename`、`mime_type`、`size_bytes`、`storage_path`、`status VARCHAR(32)`（`queued` / `processing` / `ready` / `failed`）、`error_msg`、`chunk_count`、`created_at`、`updated_at` | Agent 知识文档元数据；异步摄取状态机 |
-| `rag.agent_knowledge_chunks` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`source_type VARCHAR(8)`（`text` / `doc`）、`source_id BIGINT NOT NULL`、`chunk_index INT`、`content TEXT`、`token_count INT`、`vector_id VARCHAR(64)`、`created_at` | 知识分片正文（PG 权威）；索引 `(agent_id, source_type, source_id)` |
-| `rag.agent_knowledge_events` | `id BIGSERIAL PK`、`agent_id BIGINT NOT NULL`（FK→`agents.id` ON DELETE CASCADE）、`action VARCHAR(32)`、`target_type VARCHAR(16)`（`text` / `document`）、`target_id BIGINT NULL`、`title VARCHAR(160)`、`detail TEXT NULL`、`data JSONB`（快照，含修改前/后内容、错误信息、chunkCount 等）、`created_at` | 知识库变更历史（append-only）：记录文本条目/文档的新增、更新、重试、删除与文档摄取成功/失败快照；条目/文档删除后历史仍保留；索引 `(agent_id, id)` 支持游标分页；Agent 删除清理时一并删除（迁移 `e6a7c8d9f0b1`） |
-| Milvus `agent_knowledge_chunks` | `id VARCHAR(64) PK`、`vector FLOAT_VECTOR`、`agent_id INT64`、`chunk_id INT64`、`chunk_index INT64` | 新集合；`search_by_agent` 把 `agent_id == X` 过滤写死（与旧 `search_by_user` 同纪律）；不复用 `rag_knowledge_chunks` |
+| `rag.knowledge_base_items` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`title VARCHAR(120) NOT NULL DEFAULT ''`、`content TEXT NOT NULL`、`status VARCHAR(16)`（`pending` / `ready` / `failed`）、`error_msg TEXT NULL`、`created_at`、`updated_at` | 文本知识条目（用户直接输入的知识） |
+| `rag.knowledge_base_documents` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`filename`、`mime_type`、`size_bytes`、`object_key`（私有 COS 对象 key）、`status VARCHAR(32)`（`queued` / `processing` / `ready` / `failed`）、`error_msg`、`chunk_count`、`created_at`、`updated_at` | Agent 知识文档元数据；原始文件在私有 COS，异步摄取状态机 |
+| `rag.knowledge_base_chunks` | `id BIGINT PK`、`agent_id BIGINT NOT NULL`、`source_type VARCHAR(8)`（`text` / `doc`）、`source_id BIGINT NOT NULL`、`chunk_index INT`、`content TEXT`、`token_count INT`、`vector_id VARCHAR(64)`、`created_at` | 知识分片正文（PG 权威）；索引 `(agent_id, source_type, source_id)` |
+| `rag.knowledge_base_events` | `id BIGSERIAL PK`、`agent_id BIGINT NOT NULL`（FK→`agents.id` ON DELETE CASCADE）、`action VARCHAR(32)`、`target_type VARCHAR(16)`（`text` / `document`）、`target_id BIGINT NULL`、`title VARCHAR(160)`、`detail TEXT NULL`、`data JSONB`（快照，含修改前/后内容、错误信息、chunkCount 等）、`created_at` | 知识库变更历史（append-only）：记录文本条目/文档的新增、更新、重试、删除与文档摄取成功/失败快照；条目/文档删除后历史仍保留；索引 `(agent_id, id)` 支持游标分页；Agent 删除清理时一并删除（迁移 `e6a7c8d9f0b1`） |
+| Milvus `knowledge_base_chunks` | `id VARCHAR(64) PK`、`vector FLOAT_VECTOR`、`agent_id INT64`、`chunk_id INT64`、`chunk_index INT64` | 新集合；`search_authorized` 把 `agent_id == X` 过滤写死（与旧 `search_by_user` 同纪律）；不复用 `rag_knowledge_chunks` |
 | `rag.inbound_events` | 保留（旧表沿用，结构不变） | webhook 幂等落库；`(server_msg_id, event_type)` 唯一键；本期 `event_type` 只会有 `group_mention` |
 
 **知识写入/检索设计**：
 
-- 文本条目：`POST /api/agents/{id}/knowledge/items` 落库后切分（复用 `documents/splitter.py` 逻辑移到新模块）并 embed，写入 `agent_knowledge_chunks` + Milvus；小文本可在请求内完成，失败置 `failed` 可重试；
-- 文档：复用 `documents/parser.py` 解析 + 切分 + embedding 管线；上传后入 Pulsar 新 job kind `agent_knowledge_ingest`，worker 处理后更新 `agent_documents.status/chunk_count`（不复用旧 `runs/run_events` 表，状态直接看文档行）；重试幂等：写前按 `(agent_id, source_id)` 清旧分片与向量；
+- 文本条目：`POST /api/agents/{id}/knowledge/items` 落库后切分（复用 `documents/splitter.py` 逻辑移到新模块）并 embed，写入 `knowledge_base_chunks` + Milvus；小文本可在请求内完成，失败置 `failed` 可重试；
+- 文档：复用 `documents/parser.py` 解析 + 切分 + embedding 管线；上传后入 Pulsar 新 job kind `kb_knowledge_ingest`，worker 处理后更新 `knowledge_base_documents.status/chunk_count`（不复用旧 `runs/run_events` 表，状态直接看文档行）；重试幂等：写前按 `(agent_id, source_id)` 清旧分片与向量；
 - 删除条目/文档：先删 PG 分片再删 Milvus 向量（与现有文档删除纪律一致）；
-- 检索：`AgentKnowledgeRetriever.retrieve(agent_id, query, top_k)` → embed → Milvus `search_by_agent` → PG 回查原文，**始终按 `agent_id` 过滤**。
+- 检索：`KnowledgeRetriever.retrieve(agent_id, query, top_k)` → embed → Milvus `search_authorized` → PG 回查原文，**始终按 `agent_id` 过滤**。
 
 ### 4.2 biz 侧（PostgreSQL public schema）
 
@@ -289,24 +291,20 @@ sequenceDiagram
 
 ### 5.1 agent-server 面板 API（用户态 JWT，`/api` 前缀）
 
+> 知识库已重构为用户级独立资产：知识库 CRUD/内容/历史/对话接口在 `/api/knowledge-bases*`，Agent 授权接口在 `/api/agents/{agent_id}/knowledge-bases`，完整契约见 [架构 07](./07-知识库与Agent授权架构设计.md) §5；旧 `/agents/{agent_id}/knowledge*` 接口与表结构已移除。
+
 | 方法与路径 | 入参 / 出参 | 说明 |
 |---|---|---|
-| `GET /agents` | → `[{id,name,avatar,description,instructions,bizUserId,status,knowledgeCount,createdAt}]` | 列出当前用户的 Agent（仅 owner） |
+| `GET /agents` | → `[{id,name,avatar,description,instructions,bizUserId,status,knowledgeBaseCount,createdAt}]` | 列出当前用户的 Agent（仅 owner；`knowledgeBaseCount` 为已授权知识库数量） |
 | `POST /agents` | `{name, avatar?, description?, instructions?}` → Agent | 校验长度/数量上限 → pending → biz provision → active；provision 失败保留 pending 返回 502 |
 | `POST /agents/{agent_id}/provision` | → Agent | pending 状态手动重试 biz provision（幂等补偿入口，实施新增） |
 | `GET /agents/{agent_id}` | → Agent 详情 | `ensure_owned`，非本人 404 |
 | `PUT /agents/{agent_id}` | `{name?, avatar?, description?, instructions?}` | 改要求/名称等；同步 biz profile |
-| `DELETE /agents/{agent_id}` | → 204 | 软删 + revoke + 清知识 |
+| `DELETE /agents/{agent_id}` | → 204 | 软删 + revoke；不删除知识库（知识库归属用户），仅清理该 Agent 的知识库授权关系 |
 | `POST /agents/{agent_id}/enable` | → Agent | 启用 Agent：`status` 置 `active`（仅 active/disabled 可切，pending/无 biz 身份返回 400） |
 | `POST /agents/{agent_id}/disable` | → Agent | 停用 Agent：`status` 置 `disabled`；保留 biz 身份与群成员关系，`AgentResponder` 只查 active Agent 因此立即不再回应；重复操作幂等 |
-| `GET /agents/{agent_id}/knowledge` | → 文本条目 + 文档列表（含状态/chunkCount） | 知识管理页（概览统计/列表/详情） |
-| `GET /agents/{agent_id}/knowledge/history?limit=&beforeId=` | → `{items:[{id,action,targetType,targetId,title,detail,data,createdAt}],hasMore,nextBeforeId}` | 知识变更历史；owner 校验 + `beforeId` 游标分页（每页 ≤100，默认 50）；条目/文档删除后仍保留快照 |
-| `POST /agents/{agent_id}/knowledge/items` | `{title?, content}` | 文本知识，上限如 8000 字符 |
-| `PUT /agents/{agent_id}/knowledge/items/{item_id}` | `{title?, content?}` | 修改后重新切分/embed |
-| `DELETE /agents/{agent_id}/knowledge/items/{item_id}` | → 204 | 删正文与向量 |
-| `POST /agents/{agent_id}/knowledge/documents` | multipart `file` | 异步摄取，返回 `{documentId}`；面板轮询文档状态 |
-| `GET /agents/{agent_id}/knowledge/documents/{document_id}` | → `{status,chunkCount,errorMsg?}` | 摄取进度查询（polling） |
-| `DELETE /agents/{agent_id}/knowledge/documents/{document_id}` | → 204 | 删元数据/分片/向量/文件 |
+| `GET /agents/{agent_id}/knowledge-bases` | → `[{kbId,name,description,permission,updatedAt}]` | 列出该 Agent 已授权知识库（owner 校验） |
+| `PUT /agents/{agent_id}/knowledge-bases` | `{items:[{kbId, permission?}]}` | 整体替换授权集合；仅同 owner 知识库，当前仅 `query` 只读检索权限；详见架构 07 §5.2 |
 
 字段约束示例（遵循 pydantic 守边界策略）：`name` 1–32 字符，`instructions` ≤ 4000 字符，每用户 Agent 数上限（配置项，默认 10），单文件沿用 `document_max_bytes=10MB`。
 
@@ -355,7 +353,7 @@ sequenceDiagram
 3. **限流**：按 `(agent_id, group_id)` 滑动窗口（默认每分钟 N 次，配置项；进程内实现，生产多副本后续换 Redis——沿用既有遗留项）。
 4. **拉上下文**：`pull_messages_bot` 拉本群最近 N 条（`group_agent_context_limit`）；`pull_group_info` 拉群名/成员昵称；群资料失败可不带群名/昵称继续，群消息为空则结束。
 5. **知识与要求注入**：
-   - `query` 取触发消息原文（`payload.content`，缺省则取消息列表最后一条匹配 `serverMsgId` 的文本）；embed 后 `search_by_agent(agent_id, query, top_k=rag_top_k)` → PG 回查正文；
+   - `query` 取触发消息原文（`payload.content`，缺省则取消息列表最后一条匹配 `serverMsgId` 的文本）；embed 后 `search_authorized(owner_user_id, 授权 kb_ids, query, top_k=rag_top_k)` → PG 回查正文；
    - 知识块以「参考资料」标签包裹并做长度截断（如 3000 字符）、标注来源标题；
    - `agents.instructions`（所有者写的**要求**）作为 system 的权威角色/风格/边界说明；为空时使用默认角色说明。
 6. **Prompt 组装（防提示注入）**：
@@ -373,7 +371,7 @@ sequenceDiagram
 - 知识变更（增/改/删）后保证「PG 正文 + Milvus 向量」一致：先落 PG 权威，再同步向量；失败置 `failed` 提供重试；删除时两边清理。
 - **默认头像与头像配置（2026-12-15 增强）**：默认 Agent 头像托管在 COS 静态目录 `static/agent/default-avatar.jpg`（本地打包图兜底），空值/旧 emoji 数据统一回退默认头像，覆盖 Agent 列表、编辑器、知识页、群资料 Agent 列表与成员网格、@ 候选及聊天消息；Agent 编辑器移除头像文本输入，复用设置中心链路：本地选择 JPG/PNG → `CropperModal` 1:1 裁剪 → `/user/uploads/uploadImg` 上传 COS → 预览/支持恢复默认，保存 Agent 时随 `avatar` 字段落库并同步 biz bot `users.avatar`；新建 Agent 默认携带默认头像 URL。
 - **知识管理独立子页面（2026-12-15 增强）**：Agent 编辑器内仅保留知识库概览卡片（文本/文档/分片统计与状态提示），点击「管理知识库」进入独立路由 `/agent/:agentId/knowledge`（返回带 `?agent=<id>` 保持选中）；子页面提供概览统计、文本知识/文档/变更历史三视图：文本支持搜索、状态筛选、展开全文、右侧抽屉新建/编辑、失败重试、删除；文档支持拖拽/多选上传（顺序队列）、队列/处理中状态每 2s 轮询、失败原因展示与删除；所有删除/停用/删除 Agent 使用全局统一确认弹窗 `ConfirmDialog`（危险样式 + Esc/遮罩取消 + busy 防重复），不再使用浏览器原生 `confirm`。
-- **知识历史数据**：`agent_knowledge_events` 追加记录 `item_created/item_updated/item_retried/item_deleted/document_uploaded/document_ready/document_failed/document_deleted`；更新事件保存修改前后完整快照（标题/正文/状态/错误）；历史页以时间线展示并支持展开对比修改前后与分页加载更多；历史写入失败只告警不阻断主操作（快照事件与知识主表同源）。
+- **知识历史数据**：`knowledge_base_events` 追加记录 `item_created/item_updated/item_retried/item_deleted/document_uploaded/document_ready/document_failed/document_deleted`；更新事件保存修改前后完整快照（标题/正文/状态/错误）；历史页以时间线展示并支持展开对比修改前后与分页加载更多；历史写入失败只告警不阻断主操作（快照事件与知识主表同源）。
 - **聊天头像统一与用户详情页（2026-12-15 增强）**：私聊/群聊消息头像统一使用 `globalComponents/chatAvatar`（统一处理真人与 Agent 头像、加载失败兜底、点击语义与可访问性），点击头像（含本人、群成员、群内 Agent）或群资料成员格/左侧栏本人头像统一进入路由 `/profile/:userId`；头像与群昵称通过路由 state 作为首屏种子，真人再调 `/user/searchUser` 刷新公开资料与好友关系；详情页 `globalComponents/userDetail` 按好友关系分支：本人（账号资料/邮箱，无好友操作）、好友（备注行内编辑/发消息/语音/视频）、待验证（等待对方验证）、收到申请（通过验证/拒绝）、已拒绝、陌生人（来源群聊/群昵称 + 添加到通讯录）、群内 Agent（说明仅群内 @ 应答，不支持私聊/加好友/通话）；回复通过好友后本地与 WS `friendListChanged` 实时切换好友态；通讯录右侧复用同一详情面板，旧 FriendModal/AddFriendModal/ProfileCard 已删除；biz 好友查询同步修正：列表/搜索/关系判断只认 `status='accepted'`，搜索接口补充昵称/简介。
 - 面板只做 Agent 管理，不再有旧的文档库/对话/记忆/主动中心 tab（见 §8）。
 
@@ -392,7 +390,7 @@ sequenceDiagram
 | `modules/bridge/` 旧能力 | 删除 `/bots` 登记、旧 `AgentEventReq` 的 `user_mentioned`/`message_created` 字段分支、`BizClient` 的 `pull_messages_for`/`pull_conversations_for`/`sync_settings` 等旧方法；保留/新增 provision/profile/revoke/pull_messages_bot/pull_group_info/send_message_bot |
 | `modules/health`、`modules/auth` | 保留（`agentView` 仍需 `/auth/me` 一键鉴权） |
 | ORM 模型 / 表 | 删除 `AgentBot`、`UserProfile`、`Memory`、`ProactiveDecision`、`DraftedReply`、`UserAgentSettings`、`Conversation`、`Message`、`TaskSession`、`RouteDecision`、旧 `Document`/`DocumentChunk`、旧 `Run`/`RunEvent`；新迁移 `DROP` 对应表（`inbound_events`、`users` 保留） |
-| `shared/retrieval.py` 旧检索器、`context.py` 旧装配、`main.py` 旧路由注册、`runs/` 旧 worker 处理器 | 随旧模块删除/重写；worker 改为消费 `agent_event` + `agent_knowledge_ingest` |
+| `shared/retrieval.py` 旧检索器、`context.py` 旧装配、`main.py` 旧路由注册、`runs/` 旧 worker 处理器 | 随旧模块删除/重写；worker 改为消费 `agent_event` + `kb_knowledge_ingest` |
 | 旧配置项 `group_agent_enabled` 等仅服务旧路径的开关 | 清理，只保留新 Agent 配置 |
 
 **talqora（biz）**
@@ -454,7 +452,7 @@ sequenceDiagram
 |---|---|---|---|
 | P0 清理旧代码 | 两仓 + web | 按 §6.3 删除旧模块/路由/表/前端 tab；agent-server 迁移建新表并 DROP 旧表；biz 迁移建 `agent_accounts` 并 DROP `bot_group_id` / `user_agent_switches`；清理旧单测/旧配置 | 两仓编译通过、旧接口/旧页面彻底不存在；全仓 grep 无旧模块活跃引用 |
 | P0 新底座（biz） | biz | provision/profile/revoke 内部端点；`messages/send-message/group-info` 改成员关系校验（仅 bot 模式）；`DispatchAgentEvents` 只保留 `group_mention` + bot 发送者防护；invite/remove/list 用户端点；group info 成员返回 `type/agentId` | go test；curl 验证 provision 幂等、invite 权限、非成员 bot 拉取/发送被拒 |
-| P0 新底座（agent-server） | agent-server | 新迁移 `agents` / 知识表；Milvus `agent_knowledge_chunks` + `search_by_agent`；Agent CRUD + 知识管理 API + 知识摄取 worker job；biz client 新方法；`AgentResponder` 重写（要求 + 知识 RAG + 群上下文/防注入/限流/幂等回复） | pytest：Agent CRUD、知识摄取与隔离、@ 命中应答、非 @ 静默、限流、LLM 异常静默、注入对抗 |
+| P0 新底座（agent-server） | agent-server | 新迁移 `agents` / 知识表；Milvus `knowledge_base_chunks` + `search_authorized`；Agent CRUD + 知识管理 API + 知识摄取 worker job；biz client 新方法；`AgentResponder` 重写（要求 + 知识 RAG + 群上下文/防注入/限流/幂等回复） | pytest：Agent CRUD、知识摄取与隔离、@ 命中应答、非 @ 静默、限流、LLM 异常静默、注入对抗 |
 | P1 前端 Agent UI | web | agentView 重写为我的 Agent + 知识/要求编辑；chatView 多 Agent 徽标/@ 补全/邀请与移出 | tsc + vitest；Playwright e2e（见 §10） |
 | P2 收尾 | 两仓 | 同步模块目录技术文档、对账任务/清理脚本、监控指标（agent_create/mention_reply/限流/失败率） | e2e 全绿 + 文档同步 |
 
@@ -465,7 +463,7 @@ sequenceDiagram
 **单测 / 集成**
 
 - Agent CRUD：创建（含 biz provision 幂等/失败重试）、改名同步、删除（先不可用再清理）、非 owner 访问 404；上限与字段校验。
-- 知识：文本条目/文档摄取、失败重试、删除清向量；`search_by_agent` 严格隔离（Agent A 检索不到 Agent B 知识）。
+- 知识：文本条目/文档摄取、失败重试、删除清向量；`search_authorized` 严格隔离（Agent A 检索不到 Agent B 知识）。
 - 应答：`group_mention` → Agent 查询 → 限流 → 知识 RAG + instructions 进入 prompt → 回复；`clientMsgId` 幂等；LLM 异常/空回复静默；bot 发送者不触发；多 bot 同消息逐个处理。
 - 触发边界：普通消息、仅 @ 真人、仅正文写「@名字」均不产生 `group_mention`；worker 收到非法/未知事件类型无动作。
 - 旧代码清除：旧接口返回 404、旧模块不可导入、数据库旧表已 DROP。

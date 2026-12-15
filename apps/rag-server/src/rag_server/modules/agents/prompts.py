@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from rag_server.modules.agents.retriever import RetrievedChunk
+from rag_server.modules.knowledge.retriever import RetrievedChunk
 
 DEFAULT_INSTRUCTIONS = "你是一个友好、乐于助人的群内助手,按需简短回答群成员的问题。"
 

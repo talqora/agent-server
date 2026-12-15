@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from agent_core.llm import ChatResult
 from agent_core.queue import RUN_JOB_KIND_AGENT_EVAL
-from agent_fakes import FakeProducer, FakeRepo, make_settings
+from agent_fakes import FakeDocumentStorage, FakeProducer, FakeRepo, make_settings
 from rag_server.errors import BadRequestError, ConflictError
 from rag_server.modules.evals.checks import (
     JUDGE_DIMENSIONS,
@@ -581,16 +581,29 @@ async def test_runner_real_agent_target_uses_real_retriever_and_instructions() -
         async def get_agent(self, agent_id: int) -> Any:
             return SimpleNamespace(
                 id=agent_id,
+                owner_user_id=1,
                 name="真实 Agent",
                 status="active",
                 instructions="真实 Agent 要求:只依据资料简短回答",
             )
 
-        async def get_chunks_by_ids(self, *, agent_id: int, chunk_ids: list[int]) -> list[Any]:
+        async def list_owned_kb_ids(
+            self, owner_user_id: int, kb_ids: list[int] | None = None
+        ) -> list[int]:
+            return [7]
+
+        async def get_agent_authorized_kb_ids(
+            self, *, agent_id: int, owner_user_id: int
+        ) -> list[int]:
+            return [7]
+
+        async def get_chunks_by_ids(
+            self, *, kb_ids: list[int], chunk_ids: list[int]
+        ) -> list[Any]:
             return [
                 SimpleNamespace(
                     id=11,
-                    agent_id=agent_id,
+                    kb_id=7,
                     chunk_index=0,
                     content="会议室暗号是海豚湾.",
                     source_type="text",
@@ -599,15 +612,30 @@ async def test_runner_real_agent_target_uses_real_retriever_and_instructions() -
             ]
 
         async def get_source_titles(
-            self, *, source_type: str, source_ids: list[int]
+            self, *, kb_ids: list[int], source_type: str, source_ids: list[int]
         ) -> dict[int, str]:
             return {5: "会议室规则"}
 
+        async def get_kb_names(self, kb_ids: list[int]) -> dict[int, str]:
+            return {7: "会议室库"}
+
     class StoreFake:
-        async def search_by_agent(
-            self, agent_id: int, vector: list[float], top_k: int
+        async def search_authorized(
+            self,
+            owner_user_id: int,
+            kb_ids: list[int],
+            vector: list[float],
+            top_k: int,
         ) -> list[Any]:
-            return [SimpleNamespace(chunk_id=11, chunk_index=0, agent_id=agent_id, score=0.88)]
+            return [
+                SimpleNamespace(
+                    owner_user_id=owner_user_id,
+                    kb_id=7,
+                    chunk_id=11,
+                    chunk_index=0,
+                    score=0.88,
+                )
+            ]
 
     class RecordingLlm(_RunnerFakeLlm):
         def __init__(self) -> None:
@@ -621,12 +649,14 @@ async def test_runner_real_agent_target_uses_real_retriever_and_instructions() -
             return await super().chat_with_usage(messages, temperature=temperature)
 
     llm = RecordingLlm()
+    agent_repo_fake = RealAgentRepoFake()
     runner = AgentEvalRunner(
         repo=repo,
-        agent_repo=RealAgentRepoFake(),
+        agent_repo=agent_repo_fake,
         llm=llm,
         settings=make_settings(),
         knowledge_store=StoreFake(),
+        knowledge_repo=agent_repo_fake,
     )
     await runner.run(10)
     assert run.status == "completed"
@@ -852,6 +882,7 @@ async def test_processor_agent_eval_spawns_background_task() -> None:
         session_factory=None,
         llm=_RunnerFakeLlm(answers=[]),
         knowledge_store=None,
+        document_storage=FakeDocumentStorage(),
         settings=make_settings(),
         biz_client=None,
     )

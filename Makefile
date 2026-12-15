@@ -8,7 +8,8 @@
 #            make test / lint / proto
 #
 # 中间件(postgres/redis/pulsar/etcd/minio/milvus)跑 docker;业务跑宿主机热重载。
-# 端口偏移见 docker/docker-compose.dev.yml(5433/6380/6650/19530,避开 our-chat)。
+# 端口偏移见 docker/docker-compose.dev.yml(5433/6380/6650/19530/4566,避开 our-chat);
+# LocalStack S3(minio 服务)同时供 Milvus 与本地 Agent 原始文档存储。
 
 DEV_COMPOSE := docker/docker-compose.dev.yml
 APP_DIR     := apps/rag-server
@@ -24,6 +25,8 @@ COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compos
 dev: env deps middleware
 	@printf '⏳ 等待 PostgreSQL'; \
 	until docker exec agent-postgres pg_isready -U agent >/dev/null 2>&1; do printf '.'; sleep 1; done; echo ' ✓'
+	@printf '⏳ 等待 LocalStack S3'; \
+	until [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-minio 2>/dev/null)" = "healthy" ]; do printf '.'; sleep 1; done; echo ' ✓'
 	@echo '⏩ 应用数据库迁移'; cd $(APP_DIR) && uv run alembic upgrade head
 	@echo '▶ rag-http(HTTP):3101 · rag-worker(Ctrl-C 全部停止)'
 	@trap 'kill 0' INT TERM EXIT; \
@@ -82,9 +85,10 @@ proto-sync:
 start: env deps middleware
 	@printf '⏳ 等待 PostgreSQL'; \
 	until docker exec agent-postgres pg_isready -U agent >/dev/null 2>&1; do printf '.'; sleep 1; done; echo ' ✓'
-	@printf '⏳ 等待 Milvus/Pulsar 就绪(冷启动较慢)'; \
+	@printf '⏳ 等待 Milvus/Pulsar/LocalStack S3 就绪(冷启动较慢)'; \
 	until [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-milvus 2>/dev/null)" = "healthy" ] && \
-	      [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-pulsar 2>/dev/null)" = "healthy" ]; do printf '.'; sleep 2; done; echo ' ✓'
+	      [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-pulsar 2>/dev/null)" = "healthy" ] && \
+	      [ "$$(docker inspect -f '{{.State.Health.Status}}' agent-minio 2>/dev/null)" = "healthy" ]; do printf '.'; sleep 2; done; echo ' ✓'
 	@echo '⏩ 应用数据库迁移'; cd $(APP_DIR) && uv run alembic upgrade head
 	@echo '▶ 后台启动 rag-http:3101 + rag-worker'
 	@( cd $(APP_DIR) && nohup uv run rag-http >> /tmp/rag-http.log 2>&1 & echo $$! > /tmp/rag-http.pid )

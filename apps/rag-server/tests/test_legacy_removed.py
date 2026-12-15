@@ -55,11 +55,21 @@ def test_legacy_models_removed_and_new_models_present() -> None:
         "User",
         "InboundEvent",
         "Agent",
+        "KnowledgeBase",
+        "KnowledgeBaseItem",
+        "KnowledgeBaseDocument",
+        "KnowledgeBaseChunk",
+        "KnowledgeBaseEvent",
+        "AgentKnowledgeGrant",
+    ):
+        assert hasattr(models, new_name), new_name
+    for old_name in (
         "AgentKnowledgeItem",
         "AgentDocument",
         "AgentKnowledgeChunk",
+        "AgentKnowledgeEvent",
     ):
-        assert hasattr(models, new_name), new_name
+        assert not hasattr(models, old_name), old_name
 
 
 def test_routes_only_new_surface() -> None:
@@ -70,11 +80,19 @@ def test_routes_only_new_surface() -> None:
     assert "/api/internal/agent/events" in paths
     assert "/api/agents" in paths
     assert "/api/agents/{agent_id}" in paths
-    assert "/api/agents/{agent_id}/knowledge" in paths
-    assert "/api/agents/{agent_id}/knowledge/items" in paths
-    assert "/api/agents/{agent_id}/knowledge/documents" in paths
     assert "/api/agents/{agent_id}/provision" in paths
+    assert "/api/agents/{agent_id}/knowledge-bases" in paths
+    assert "/api/knowledge-bases" in paths
+    assert "/api/knowledge-bases/{kb_id}" in paths
+    assert "/api/knowledge-bases/{kb_id}/knowledge" in paths
+    assert "/api/knowledge-bases/{kb_id}/knowledge/items" in paths
+    assert "/api/knowledge-bases/{kb_id}/knowledge/documents" in paths
+    assert "/api/knowledge-bases/chat" in paths
+    assert "/api/agents/{agent_id}/knowledge" not in paths
+    assert "/api/agents/{agent_id}/knowledge/items" not in paths
+    assert "/api/agents/{agent_id}/knowledge/documents" not in paths
     forbidden_prefixes = (
+        "/api/agents/{agent_id}/knowledge/",
         "/api/documents",
         "/api/conversations",
         "/api/task-sessions",
@@ -99,8 +117,9 @@ def test_settings_cleaned() -> None:
         database_url="postgresql+asyncpg://u:p@localhost/db",
     )
     assert settings.max_agents_per_user == 10
+    assert settings.max_knowledge_bases_per_user == 20
     assert settings.agent_reconcile_interval_seconds == 60
-    assert settings.milvus_collection == "agent_knowledge_chunks"
+    assert settings.milvus_collection == "knowledge_base_chunks"
     for old_attr in ("group_agent_enabled", "history_limit", "agent_max_iterations"):
         assert not hasattr(settings, old_attr)
     assert settings.group_agent_rate_limit_per_min == 3

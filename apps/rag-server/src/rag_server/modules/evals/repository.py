@@ -14,12 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from rag_server.db.models import (
     Agent,
-    AgentDocument,
     AgentEvalCase,
     AgentEvalDataset,
     AgentEvalResult,
     AgentEvalRun,
-    AgentKnowledgeItem,
+    AgentKnowledgeGrant,
 )
 
 
@@ -145,15 +144,10 @@ class EvalRepository:
     # ── 评测目标 Agent 列表 ──
 
     async def list_agents_for_eval(self) -> list[dict[str, Any]]:
-        """列出可评测的 Agent(非 deleted),附知识源数量;只返回管理需要的摘要字段."""
-        item_counts = (
-            select(AgentKnowledgeItem.agent_id, func.count().label("cnt"))
-            .group_by(AgentKnowledgeItem.agent_id)
-            .subquery()
-        )
-        doc_counts = (
-            select(AgentDocument.agent_id, func.count().label("cnt"))
-            .group_by(AgentDocument.agent_id)
+        """列出可评测的 Agent(非 deleted),附已授权知识库数量;只返回管理需要的摘要字段."""
+        grant_counts = (
+            select(AgentKnowledgeGrant.agent_id, func.count().label("cnt"))
+            .group_by(AgentKnowledgeGrant.agent_id)
             .subquery()
         )
         async with self._sf() as session:
@@ -165,12 +159,9 @@ class EvalRepository:
                     Agent.description,
                     Agent.status,
                     Agent.owner_user_id,
-                    (func.coalesce(item_counts.c.cnt, 0) + func.coalesce(doc_counts.c.cnt, 0)).label(
-                        "knowledge_count"
-                    ),
+                    func.coalesce(grant_counts.c.cnt, 0).label("knowledge_count"),
                 )
-                .outerjoin(item_counts, item_counts.c.agent_id == Agent.id)
-                .outerjoin(doc_counts, doc_counts.c.agent_id == Agent.id)
+                .outerjoin(grant_counts, grant_counts.c.agent_id == Agent.id)
                 .where(Agent.status != "deleted")
                 .order_by(Agent.id.desc())
             )

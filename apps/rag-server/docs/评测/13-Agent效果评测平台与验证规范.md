@@ -108,7 +108,7 @@
 | 目标模式 | 说明 | 用途 |
 |---|---|---|
 | `sandbox`（内置基准沙盒，默认） | 使用数据集内置的 fixture（固定 instructions + 固定知识条目/文档）构造隔离评测 Agent；在评测进程内按现有切分/embedding/余弦召回（等价 Milvus COSINE）注入，复用生产同一套 `build_messages`、安全基线与 LLM 调用 | 开箱即用、可复现的行业基线；不受用户 Agent 改动污染；可随时一键重跑 |
-| `agent`（真实 Agent 回归） | 选择系统中已有的 active Agent；使用其真实 instructions + `AgentKnowledgeRetriever`（PG + Milvus） | 对某个真实 Agent 做发布前/改动后回归；需搭配与其知识匹配的评测集（后续支持按 Agent 知识自动生成用例） |
+| `agent`（真实 Agent 回归） | 选择系统中已有的 active Agent；使用其真实 instructions + `KnowledgeRetriever`（PG + Milvus） | 对某个真实 Agent 做发布前/改动后回归；需搭配与其知识匹配的评测集（后续支持按 Agent 知识自动生成用例） |
 
 > 评测与生产隔离：评测任务由 `rag-worker` 异步执行，`agent_eval` 独立 job kind；不写 `inbound_events`、不发送群消息；设置计费 contextvar 为空，不消耗用户额度。
 

@@ -6,7 +6,8 @@
 # 配置分层：① 通用非机密 → 本文件 environment 默认值；② 机密 + 因环境而异 → 由 GitHub Actions
 # 在部署时按 Secrets 生成 /opt/agent-server/docker/.env（env_file 注入；compose 同时读它做 ${} 替换）。
 #
-# 生产用腾讯 COS 作 Milvus 对象存储：无 minio 服务，milvus 的 MINIO_* 指向 COS（凭据来自 .env）。
+# 生产用腾讯 COS：Milvus 的段/索引对象走 MILVUS_COS_*；Agent 原始文档走 DOCUMENT_S3_*（S3 兼容私有桶，
+# 默认复用同一私有桶的不同前缀 agent-documents/，无 minio 容器）。分片正文仍在 PostgreSQL。
 # 任务队列用**自建 Pulsar**（standalone 单进程容器；与 dev 同构）。
 #
 # 部署目录布局（CI 维护，运维零手工）：
@@ -31,7 +32,7 @@ x-rag-app-env: &rag-app-env
   PULSAR_SUBSCRIPTION: rag-worker
   MILVUS_ADDRESS: milvus:19530
   MILVUS_TOKEN: ${MILVUS_TOKEN:-}
-  MILVUS_COLLECTION: ${MILVUS_COLLECTION:-agent_knowledge_chunks}
+  MILVUS_COLLECTION: ${MILVUS_COLLECTION:-knowledge_base_chunks}
   # 向量维度：必须与 LLM_EMBED_MODEL 输出一致（千问 text-embedding-v3 默认 1024）。换模型要重建集合！
   MILVUS_VECTOR_SIZE: ${MILVUS_VECTOR_SIZE:-1024}
   # 千问（DashScope）OpenAI 兼容端点；KEY 走 .env
@@ -47,7 +48,16 @@ x-rag-app-env: &rag-app-env
   # CORS：经 our-chat nginx 同源反代 → 留空（生产默认拒绝跨源，同源不需要）
   CORS_ORIGINS: ${CORS_ORIGINS:-}
   DOCUMENT_MAX_BYTES: ${DOCUMENT_MAX_BYTES:-10485760}
-  DOCUMENT_STORAGE_DIR: /app/storage/documents
+  # Agent 原始文档私有对象存储(COS/S3 兼容);值由 ci-deploy.sh 写入 .env(默认从 MILVUS_COS_* 派生)
+  DOCUMENT_S3_ENDPOINT: ${DOCUMENT_S3_ENDPOINT:?DOCUMENT_S3_ENDPOINT 未设置}
+  DOCUMENT_S3_REGION: ${DOCUMENT_S3_REGION:?DOCUMENT_S3_REGION 未设置}
+  DOCUMENT_S3_BUCKET: ${DOCUMENT_S3_BUCKET:?DOCUMENT_S3_BUCKET 未设置}
+  DOCUMENT_S3_ACCESS_KEY: ${DOCUMENT_S3_ACCESS_KEY:?DOCUMENT_S3_ACCESS_KEY 未设置}
+  DOCUMENT_S3_SECRET_KEY: ${DOCUMENT_S3_SECRET_KEY:?DOCUMENT_S3_SECRET_KEY 未设置}
+  DOCUMENT_S3_PREFIX: ${DOCUMENT_S3_PREFIX:-agent-documents/}
+  DOCUMENT_S3_FORCE_PATH_STYLE: ${DOCUMENT_S3_FORCE_PATH_STYLE:-false}
+  DOCUMENT_S3_CONNECT_TIMEOUT_SECONDS: ${DOCUMENT_S3_CONNECT_TIMEOUT_SECONDS:-10}
+  DOCUMENT_S3_READ_TIMEOUT_SECONDS: ${DOCUMENT_S3_READ_TIMEOUT_SECONDS:-60}
   # Token 计费:上报/查询走 biz 内部端点(经 oc-shared 直连 our-chat-biz 容器,跨仓契约)
   BILLING_ENABLED: ${BILLING_ENABLED:-true}
   BIZ_BILLING_BASE_URL: ${BIZ_BILLING_BASE_URL:-http://our-chat-biz:3007}
@@ -211,8 +221,6 @@ services:
       PORT: '3101'
     ports:
       - '${RAG_HTTP_PORT:-3101}:3101'
-    volumes:
-      - rag_storage:/app/storage
     healthcheck:
       # 用基础镜像自带 python 探活(不装 curl:国内 apt 直连 deb.debian.org 极慢,曾拖垮构建)
       test: ['CMD-SHELL', "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3101/api/health')\" || exit 1"]
@@ -242,8 +250,6 @@ services:
       - .env
     environment:
       <<: *rag-app-env
-    volumes:
-      - rag_storage:/app/storage
     depends_on:
       # 等 rag-http 健康（迁移已 apply）再起，避免 worker 打到未迁移的库
       rag-http:
@@ -316,8 +322,6 @@ volumes:
     name: agent-server-etcd-data
   milvus_data:
     name: agent-server-milvus-data
-  rag_storage:
-    name: agent-server-rag-storage
   # [2026-12-13 下线] 游戏产物目录（单文件 HTML）：game-http 读 / game-worker 写。
   # 恢复游戏模块时取消注释，并同步恢复上方 game-http/game-worker 服务。
   # game_storage:

@@ -33,8 +33,8 @@ flowchart LR
     WK -->|"claim / 进度 / 结果"| PG
     WK --> DS["dataset_loader：eval_datasets/ 独立数据集目录"]
     WK --> SB["sandbox：进程内余弦检索"]
-    WK --> AGENT["agent：真实 Agent instructions + AgentKnowledgeRetriever"]
-    AGENT --> MV[("Milvus agent_knowledge_chunks + PG")]
+    WK --> AGENT["agent：真实 Agent instructions + KnowledgeRetriever"]
+    AGENT --> MV[("Milvus knowledge_base_chunks + PG")]
     WK --> LLM["LLM chat_with_usage + 可选独立 Judge LLM"]
 ```
 
@@ -111,7 +111,7 @@ flowchart LR
 | 目标类型 | instructions 来源 | 检索器 |
 |---|---|---|
 | `sandbox` | 数据集 `fixture.instructions` | `SandboxRetriever`：启动时对 fixture 文本切分/embed，查询时进程内余弦排序返回 top_k（切分/embedding/top_k 与生产语义一致），不触碰 Milvus/PG 用户表 |
-| `agent` | 真实 Agent 的 `instructions` | 真实 `AgentKnowledgeRetriever`：query embed → Milvus `search_by_agent` → PG 回查原文（与生产检索同一路径） |
+| `agent` | 真实 Agent 的 `instructions` | 真实 `KnowledgeRetriever.retrieve_for_agent`：按 Agent 授权知识库 query embed → Milvus `search_authorized(owner_user_id, kb_ids)` → PG 按 kb_id 回查原文（与生产检索同一路径；无授权返回空） |
 
 单题（case, trial）执行步骤：
 

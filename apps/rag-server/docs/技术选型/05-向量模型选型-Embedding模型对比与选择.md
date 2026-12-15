@@ -1,6 +1,6 @@
 # 05 · 向量模型选型：Embedding 模型对比与选择
 
-> 背景：Agent 知识库 / RAG 的文本向量化（embedding）决策。结论先行：**本地开发默认 `nomic-embed-text`（768 维，Ollama），生产默认通义 `text-embedding-v3`（1024 维，DashScope），本地联调实际使用 `text-embedding-v4`（1024 维）；chat 与 embedding 通过 OpenAI 兼容协议分离为两个可独立替换的端点**。维度必须与 Milvus 的 `MILVUS_VECTOR_SIZE` 对齐；更换模型版本即使维度相同也必须重建集合重嵌入。
+> 背景：知识库 / RAG 的文本向量化（embedding）决策。结论先行：**本地开发默认 `nomic-embed-text`（768 维，Ollama），生产默认通义 `text-embedding-v3`（1024 维，DashScope），本地联调实际使用 `text-embedding-v4`（1024 维）；chat 与 embedding 通过 OpenAI 兼容协议分离为两个可独立替换的端点**。维度必须与 Milvus 的 `MILVUS_VECTOR_SIZE` 对齐；更换模型版本即使维度相同也必须重建集合重嵌入。
 >
 > 向量库（Milvus）见 [03 · 向量库选型：为什么是 Milvus](./03-向量库选型-为什么是Milvus.md)；etcd/对象存储见 [04 · 元数据存储选型：为什么 Milvus 使用 etcd](./04-元数据存储选型-为什么Milvus使用etcd.md)。
 >
@@ -102,7 +102,7 @@
 
 1. **v3 与 v4 都是 1024 维，但向量空间不兼容**：生产默认 v3、本地实际 v4；如果只改模型名或 HTTP/worker 配置不一致，启动维度校验会通过，但查询和写入向量不在同一个空间，召回随机变差且没有报错。**换版本必须新集合 + 全量重嵌入 + 双端同步切换**。
 2. **本地 nomic（768）→ 云端（1024）**：必须同步改 `MILVUS_VECTOR_SIZE=1024`；已有 768 维集合时启动会报维度不一致，需要新建/重建集合，当前没有自动迁移。
-3. **集合名固定 `agent_knowledge_chunks`**：没有模型/维度版本信息；建议迁移时用带版本的新集合（如 `agent_knowledge_chunks_v4_1024`）做蓝绿切换与回滚。
+3. **集合名固定 `knowledge_base_chunks`**：没有模型/维度版本信息；建议迁移时用带版本的新集合（如 `knowledge_base_chunks_v4_1024`）做蓝绿切换与回滚。
 4. **HTTP 与 worker 必须同配置**：`rag-http` 与 `rag-worker` 都执行 `ensure_collection` 和 embedding；只重启/只改一个进程的环境变量会导致读写向量空间错位。切换时两个角色一起更新、一起重启。
 
 ---
@@ -157,12 +157,12 @@
 > 核心原则：**旧集合不动，新集合重建，双集合对比，蓝绿切换，可回滚。**
 
 1. **基线**：用当前模型跑完整评测（检索指标 + 端到端答案 + 延迟/成本），保存结果。
-2. **选型 POC**：新模型（如 Qwen3-Embedding-0.6B 或 text-embedding-v4）用同一批知识离线重嵌入到新集合，例如 `agent_knowledge_chunks_v4_1024`，保持 `agent_id/chunk_id/chunk_index` 映射；用同一批问题对比。
+2. **选型 POC**：新模型（如 Qwen3-Embedding-0.6B 或 text-embedding-v4）用同一批知识离线重嵌入到新集合，例如 `knowledge_base_chunks_v4_1024`，保持 `agent_id/chunk_id/chunk_index` 映射；用同一批问题对比。
 3. **配置准备**：更新 `.env` / compose：
    - `LLM_EMBED_MODEL=<新模型>`
    - `LLM_EMBED_BASE_URL` / `LLM_EMBED_API_KEY`（如与 chat 不同源）
    - `MILVUS_VECTOR_SIZE=<新维度>`
-   - `MILVUS_COLLECTION=agent_knowledge_chunks_<模型/维度>`（建议带版本；避免覆盖旧集合）
+   - `MILVUS_COLLECTION=knowledge_base_chunks_<模型/维度>`（建议带版本；避免覆盖旧集合）
 4. **数据迁移**：后台批量重嵌入所有未删除 Agent 的文本条目与文档 chunk，写入新集合；校验 chunk 数量、抽样命中与维度一致。
 5. **蓝绿切换**：`rag-http` 与 `rag-worker` **同时**更新配置并重启；观察 `/health`（Milvus 可达、维度校验通过）、接口延迟、评测回归与业务反馈。
 6. **回滚**：观察期内保留旧集合与旧配置，切回即可（集合名与维度显式区分，无需重新嵌入）。

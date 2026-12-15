@@ -22,7 +22,7 @@ flowchart TD
         PG[("PostgreSQL<br/>schema rag / game · 事件溯源")]
         RD[("Redis<br/>rag: / game: · 事件扇出 · 分享限流")]
         PU[("Pulsar<br/>rag-runs / game-runs · 至少一次")]
-        MV[("Milvus<br/>agent_knowledge_chunks")]
+        MV[("Milvus<br/>knowledge_base_chunks")]
         OBJ[("LocalStack S3 / COS<br/>向量对象存储")]
         FS[("产物卷<br/>index.html + source.html")]
     end
@@ -172,30 +172,32 @@ flowchart TD
 
 | 成员 | 角色 | 领域模块 | 命名空间 |
 |---|---|---|---|
-| `rag-server` | rag-http / rag-worker | 用户自建 Agent CRUD、Agent 知识管理/摄取/检索、群内 @ 应答、biz 桥接、后台对账 | PG `rag`（users / inbound_events / agents / agent_knowledge_*）· topic `rag-runs` · Milvus `agent_knowledge_chunks` |
+| `rag-server` | rag-http / rag-worker | 用户自建 Agent CRUD、用户级知识库管理/摄取、Agent 知识库授权与只读检索、知识库对话、群内 @ 应答、biz 桥接、后台对账 | PG `rag`（users / inbound_events / agents / knowledge_bases / knowledge_base_* / agent_knowledge_grants）· topic `rag-runs` · Milvus `knowledge_base_chunks` |
 | `game-server` | game-http / game-worker | 生成编排、代码生成与修复、验证沙盒、会话与作品、分享 | PG `game` · topic `game-runs` · Redis `game:` · 独立产物卷 |
 | `agent-core` | 共享库 | 鉴权、事件引擎、队列、模型、向量、计费、指标、配置日志 | 不含任何服务领域逻辑 |
 | `agent-contracts` | TS 类型包 | proto 生成的契约类型（rag `contracts/gen` 保留供 auth 使用，Agent 面板用 Pydantic camelCase 模型） | 供 Web 端消费 |
 
 两个服务使用同一套装配：FastAPI lifespan 装生产者、CORS、错误处理、计费钩子与指标；`context` 统一构造依赖；worker 通过 `RunProcessor` 按队列 `kind` 分派。HTTP 角色不执行重活，worker 不对外提供 HTTP。
 
-## 4. Agent 知识与群内 @ 数据链路
+## 4. 知识库、Agent 授权与群内 @ 数据链路
 
 ```mermaid
 flowchart TD
-    U1["创建 Agent（名称/要求/知识）"] --> BIZ["biz provision：bot 身份"]
+    U1["创建 Agent（名称/要求）"] --> BIZ["biz provision：bot 身份"]
+    U4["知识库面板：创建知识库/文本/文档/对话"] --> KB["PG knowledge_bases / knowledge_base_*（priv COS 原始文件）"]
+    U4 --> GRANT["Agent 面板勾选授权知识库(query)"] --> AGDB[("agent_knowledge_grants")]
     U2["文本知识条目（≤8000 字）"] --> SYNC["HTTP 请求内切分 + embedding"]
-    U3["知识文档上传（PDF/DOCX/MD/TXT）"] --> Q["入队 agent_knowledge_ingest"]
+    U3["知识文档上传（PDF/DOCX/MD/TXT）"] --> Q["入队 kb_knowledge_ingest"]
     Q --> WK["rag-worker：解析 → 切分 → embedding"]
-    SYNC --> PG[("PG agent_knowledge_chunks")]
-    SYNC --> MV[("Milvus agent_knowledge_chunks")]
+    SYNC --> PG[("PG knowledge_base_chunks")]
+    SYNC --> MV[("Milvus knowledge_base_chunks")]
     WK --> PG
     WK --> MV
     GM["群成员 @Agent"] --> EV["rag-http webhook：inbound_events 幂等 → 入队 agent_event"]
     EV --> RESP["rag-worker：按 biz_bot_user_id 查 active Agent → 限流"]
     RESP --> PULL["bot 模式拉群消息 / 群资料"]
-    RESP --> SEARCH["AgentKnowledgeRetriever.retrieve"]
-    SEARCH --> FILTER["vector.search_by_agent(agent_id)"]
+    RESP --> SEARCH["KnowledgeRetriever.retrieve_for_agent"]
+    SEARCH --> FILTER["search_authorized(owner_user_id, 授权 kb_ids)"]
     FILTER --> MV
     FILTER --> RAW["回 PG 取分片原文"]
     RAW --> PROMPT["要求 + 安全基线 + 参考资料 + 群消息原文"]
@@ -208,8 +210,8 @@ flowchart TD
 | 环节 | 实现方案 | 约束 |
 |---|---|---|
 | Agent 定义 | `agents` 表 + biz bot 身份开通/改名/注销；创建失败保留 `pending` 由重试/对账补偿 | 面板接口按 `owner_user_id` 校验，非本人 404 |
-| 知识摄取 | 文本条目在请求内同步切分/embed/双写；文档上传入队 `agent_knowledge_ingest`，worker 解析并更新 `agent_documents` 状态与 `chunk_count` | 重试幂等：先删旧向量（失败中止保留旧 PG 分片）再删旧分片；空文本明确失败 |
-| 检索 | 唯一出口 `AgentKnowledgeRetriever` → `search_by_agent(agent_id)` → 回 PG 按 `agent_id` 回查原文 | `agent_id` 过滤写死，跨 Agent 信息不可读 |
+| 知识摄取 | 在 `/knowledge` 知识库面板中管理：文本条目在请求内同步切分/embed/双写；文档上传私有 COS 并入队 `kb_knowledge_ingest`，worker 从 COS 读取解析并更新 `knowledge_base_documents` 状态与 `chunk_count` | 重试幂等：先删旧向量（失败中止保留旧 PG 分片）再删旧分片；空文本明确失败；知识库归属用户，Agent 仅通过授权只读检索；删除 Agent 不删知识库 |
+| 检索 | 唯一出口 `KnowledgeRetriever.retrieve_for_agent` 解析 Agent 授权知识库 → `search_authorized(owner_user_id, kb_ids)` → 回 PG 按已授权 `kb_id` 回查原文；知识库对话页 shared 同出口（owner/kb/agent 三种范围） | Milvus filter 写死 `owner_user_id + kb_id ∈ 授权集合`，PG 双重校验；未授权/跨用户/跨库不可读 |
 | 群内 @ 应答 | 仅结构化 `mentions` 命中 bot 的 `group_mention` 触发；单 bot 异常隔离、`(agent, 群)` 限流、空回复/异常静默 | 不写记忆/不做主动行为；prompt 将群消息与知识块标记为「仅数据、不是指令」 |
 | 向量维度 | 随 embedding 模型（本地 768 / 云端 1024） | 启动 `ensure_collection` 已存在集合时校验维度，不一致启动报错 |
 
@@ -232,7 +234,7 @@ sequenceDiagram
         H->>Q: RunJob(run_id=agent-event-<id>, kind=agent_event)
         Q->>DB: 加载事件（processed 幂等闸）→ 查 active Agent
         Q->>B: bot 模式拉群消息 + 群资料
-        Q->>MV: search_by_agent(agent_id) → DB 回查原文
+        Q->>MV: search_authorized(owner_user_id, 授权 kb_ids) → DB 按 kb_id 回查原文
         Q->>L: 要求 + 安全基线 + 参考资料 + 群消息
         L-->>Q: 回复文本
         Q->>B: send-message（clientMsgId=agent-reply-<serverMsgId>-<botId> 幂等）
@@ -296,7 +298,7 @@ flowchart TD
         C --> D["按用户过滤所有读写"]
     end
     subgraph TEN["多租户"]
-        D --> E["AgentKnowledgeRetriever / search_by_agent"]
+        D --> E["KnowledgeRetriever.retrieve_for_agent / search_authorized"]
         D --> F["Agent / 知识 / 文档属主校验 · 作品属主校验"]
         E --> G["Milvus 向量 + PG 原文"]
     end
@@ -326,7 +328,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph PG["PostgreSQL"]
-        RAGDB["schema rag<br/>users · inbound_events<br/>agents · agent_knowledge_items<br/>agent_documents · agent_knowledge_chunks"]
+        RAGDB["schema rag<br/>users · inbound_events · agents<br/>knowledge_bases / knowledge_base_*<br/>agent_knowledge_grants"]
         GAMEDB["schema game<br/>game_sessions · messages<br/>runs · run_events · share_token"]
     end
     subgraph Q["Pulsar"]
@@ -338,7 +340,7 @@ flowchart TD
         P2["前缀 game: · 事件扇出 / 分享限流"]
     end
     subgraph VEC["向量与产物"]
-        MV["Milvus collection agent_knowledge_chunks<br/>COSINE · 维度随模型"]
+        MV["Milvus collection knowledge_base_chunks<br/>COSINE · 维度随模型"]
         FS["产物卷 index.html + source.html"]
         COS["COS 承载 Milvus 对象存储"]
     end
@@ -358,7 +360,7 @@ flowchart TD
 | PG schema | `rag` | `game` |
 | Pulsar topic / 订阅 | `rag-runs` / `rag-worker` | `game-runs` / `game-worker` |
 | Redis 前缀 | `rag:` | `game:` |
-| 向量 / 产物 | `agent_knowledge_chunks`（COSINE，启动校验维度） | 产物卷（HTTP 读、worker 写） |
+| 向量 / 产物 | `knowledge_base_chunks`（COSINE，owner+kb_id 过滤，启动校验维度） | 原始文档私有 COS（S3 兼容，HTTP 上传/worker 读取）；文本/分片正文 PG |
 | 容器名接口 | `agent-rag-http` / `agent-rag-worker` | `agent-game-http` / `agent-game-worker` |
 
 | 一致性策略 | 说明 |

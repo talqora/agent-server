@@ -2,13 +2,17 @@
 
 保留:
 - users:本地/联合身份映射;
-- inbound_events:biz 事件 webhook 幂等接收表。
+- inbound_events:biz 事件 webhook 幂等接收表;
+- agents:用户自建 Agent 定义;
+- agent_eval_*:Agent 效果评测平台。
 
-新增(用户自建 Agent 与群聊 @ 交互):
-- agents:Agent 定义权威表;
-- agent_knowledge_items:文本知识条目;
-- agent_documents:知识文档元数据(异步摄取状态);
-- agent_knowledge_chunks:知识分片正文(PG 权威,向量存 Milvus agent_knowledge_chunks)。
+知识库域(独立于 Agent,通过 agent_knowledge_grants 显式授权):
+- knowledge_bases:知识库定义与所有者;
+- knowledge_base_items:文本知识条目;
+- knowledge_base_documents:文档元数据与原对象 key;
+- knowledge_base_chunks:分片正文(PG 权威,向量存 Milvus knowledge_base_chunks);
+- knowledge_base_events:知识库变更历史(append-only);
+- agent_knowledge_grants:Agent ↔ 知识库授权关系(permission=query)。
 """
 
 from __future__ import annotations
@@ -119,13 +123,34 @@ class Agent(Base):
     )
 
 
-# ============ Agent 文本知识条目 ============
-class AgentKnowledgeItem(Base):
-    __tablename__ = "agent_knowledge_items"
-    __table_args__ = (Index("ix_agent_knowledge_items_agent", "agent_id"), {"schema": SCHEMA})
+# ============ 知识库(用户级资产) ============
+class KnowledgeBase(Base):
+    """用户知识库定义;owner_user_id 是唯一归属与权限锚点(本期不做用户间共享)."""
+
+    __tablename__ = "knowledge_bases"
+    __table_args__ = (Index("ix_knowledge_bases_owner_id", "owner_user_id", "id"), {"schema": SCHEMA})
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    agent_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"))
+    owner_user_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(String(500), default="", server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ 知识库文本条目 ============
+class KnowledgeBaseItem(Base):
+    __tablename__ = "knowledge_base_items"
+    __table_args__ = (Index("ix_knowledge_base_items_kb", "kb_id"), {"schema": SCHEMA})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
     title: Mapped[str] = mapped_column(String(120), default="", server_default=text("''"))
     content: Mapped[str] = mapped_column(Text)
     # pending / ready / failed
@@ -139,17 +164,20 @@ class AgentKnowledgeItem(Base):
     )
 
 
-# ============ Agent 知识文档元数据 ============
-class AgentDocument(Base):
-    __tablename__ = "agent_documents"
-    __table_args__ = (Index("ix_agent_documents_agent", "agent_id"), {"schema": SCHEMA})
+# ============ 知识库文档元数据 ============
+class KnowledgeBaseDocument(Base):
+    __tablename__ = "knowledge_base_documents"
+    __table_args__ = (Index("ix_knowledge_base_documents_kb", "kb_id"), {"schema": SCHEMA})
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    agent_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"))
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
     filename: Mapped[str] = mapped_column(String(255))
     mime_type: Mapped[str] = mapped_column(String(128))
     size_bytes: Mapped[int] = mapped_column(Integer)
-    storage_path: Mapped[str] = mapped_column(String(512))
+    # 原始文档在对象存储(COS/S3)中的完整对象 key(含配置前缀);bucket 由环境配置决定
+    object_key: Mapped[str] = mapped_column(String(512))
     # queued / processing / ready / failed
     status: Mapped[str] = mapped_column(String(32))
     error_msg: Mapped[str | None] = mapped_column(Text)
@@ -160,13 +188,13 @@ class AgentDocument(Base):
     )
 
 
-# ============ Agent 知识分片(PG 权威) ============
-class AgentKnowledgeChunk(Base):
-    __tablename__ = "agent_knowledge_chunks"
+# ============ 知识库分片(PG 权威) ============
+class KnowledgeBaseChunk(Base):
+    __tablename__ = "knowledge_base_chunks"
     __table_args__ = (
         Index(
-            "ix_agent_knowledge_chunks_source",
-            "agent_id",
+            "ix_knowledge_base_chunks_source",
+            "kb_id",
             "source_type",
             "source_id",
         ),
@@ -174,7 +202,9 @@ class AgentKnowledgeChunk(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    agent_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"))
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
     source_type: Mapped[str] = mapped_column(String(8))  # text / doc
     source_id: Mapped[int] = mapped_column(BigInteger)
     chunk_index: Mapped[int] = mapped_column(Integer)
@@ -184,31 +214,57 @@ class AgentKnowledgeChunk(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-# ============ Agent 知识变更历史(append-only) ============
-class AgentKnowledgeEvent(Base):
+# ============ 知识库变更历史(append-only) ============
+class KnowledgeBaseEvent(Base):
     """知识库变更历史快照:文本条目/文档的增删改、重试与摄取结果。
 
-    只追加不更新,按 (agent_id, id) 倒序分页查询;条目/文档删除后历史仍保留快照,
-    便于在知识管理子页面回看历史数据;Agent 删除清理时一并清除。
+    只追加不更新,按 (kb_id, id) 倒序分页查询;条目/文档删除后历史仍保留快照,
+    知识库删除时随表清理。
     """
 
-    __tablename__ = "agent_knowledge_events"
+    __tablename__ = "knowledge_base_events"
     __table_args__ = (
-        Index("ix_agent_knowledge_events_agent_id_id", "agent_id", "id"),
+        Index("ix_knowledge_base_events_kb_id_id", "kb_id", "id"),
         {"schema": SCHEMA},
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    agent_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"))
-    # item_created / item_updated / item_retried / item_deleted / document_uploaded / document_ready / document_failed / document_deleted
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
     action: Mapped[str] = mapped_column(String(32))
-    # text / document
     target_type: Mapped[str] = mapped_column(String(16))
     target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     title: Mapped[str] = mapped_column(String(160), default="", server_default=text("''"))
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ Agent 知识库授权 ============
+class AgentKnowledgeGrant(Base):
+    """Agent 对知识库的显式授权(仅同 owner 的 Agent 与 KnowledgeBase 之间生效).
+
+    permission 当前仅允许 query(可检索用于群 @ 应答/知识库对话);schema 预留后续扩展。
+    Agent 删除 cascade 清理授权;知识库删除 cascade 清理授权。
+    """
+
+    __tablename__ = "agent_knowledge_grants"
+    __table_args__ = (Index("ix_agent_knowledge_grants_kb", "kb_id"), {"schema": SCHEMA})
+
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission: Mapped[str] = mapped_column(
+        String(16), default="query", server_default=text("'query'")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
 
 # ============ Agent 效果评测平台 ============

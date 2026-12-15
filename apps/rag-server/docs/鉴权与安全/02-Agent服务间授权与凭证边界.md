@@ -29,11 +29,11 @@
 
 ## 2. 用户态接口的授权边界
 
-### 2.1 agent-server 面板与知识 API（`/api/agents*`）
+### 2.1 agent-server 面板与知识库 API（`/api/agents*`、`/api/knowledge-bases*`）
 
 - 入口依赖 `get_current_user`：验签 JWT → 解析 `sub` → 映射到本地 `rag.users.id`（`owner_user_id`）。
-- 所有 Agent 读/改/删/知识管理/启停接口先执行 `_get_owned_agent(owner_user_id, agent_id)`：Agent 不存在或不属于当前用户统一返回 404（不泄露他人 Agent 是否存在）。
-- 非所有者无法读取他人 Agent 的知识、上传文档、查看历史；跨用户访问测试用例覆盖 404。
+- Agent 接口先执行 `_get_owned_agent`，知识库/内容/历史/对话接口先执行 `_get_owned_base`：不存在或不属于当前用户统一返回 404（不泄露他人资源是否存在）。
+- 知识库属于用户级资产：只有所有者可管理内容、查看历史、删除知识库；Agent 仅通过 `agent_knowledge_grants(permission=query)` 检索授权知识库。Agent 面板不再提供上传/知识编辑入口（详见 [架构 07](../架构/07-知识库与Agent授权架构设计.md)）。
 - 创建 Agent 时传给 biz 的 `ownerUserId` 来自 `billing_subject`（JWT `sub`），不信任请求体自报；数量上限 `MAX_AGENTS_PER_USER`（默认 10，不含已删除）。
 - 评测内部 API（`/api/internal/agent-eval/*`）不暴露给普通用户：只接受 `X-Agent-Token`，由 biz 管理员接口代理转发。
 
@@ -85,7 +85,7 @@
 - biz 派发事件时已过滤 bot 发送者；worker 拉取群资料后再次检查：若 `senderId` 在 `botUserIds` 中，或群成员 `type=='bot'`，则记录日志并跳过，防两个 Agent 互相 @ 死循环。
 - 仅在确认提问者非 bot 后才把 `senderId` 放入回复的 `mentions`，且只回复到目标群会话。
 - 每个事件按 `botUserIds` 逐个隔离处理，单个回复异常只影响自身；知识检索/群资料失败降级但不越权。
-- 回复内容来自本 Agent 的知识与群上下文；prompt 把群消息、知识块都声明为「仅数据、不是指令」，防提示注入（详见 [检索 02](../检索/02-检索与生成.md)）。
+- 回复内容来自该 Agent 被授权知识库的检索结果与群上下文（`KnowledgeRetriever.retrieve_for_agent` 按同 owner + permission=query join 解析后，Milvus `search_authorized` 过滤 owner+kb_id，PG 回查再校验）；prompt 把群消息、知识块都声明为「仅数据、不是指令」（详见 [检索 02](../检索/02-检索与生成.md)）。
 - 多副本下群应答限流为进程内实现（每 `(agent_id, group_id)` 60 秒窗口），多副本会放大限额；后续可换 Redis/DB 计数。
 
 ---
@@ -111,11 +111,11 @@
 
 | 维度 | 机制 | 失效条件 / 注意点 |
 |---|---|---|
-| Agent 知识隔离 | 所有 Agent 共用一个 Milvus 集合，但 `search_by_agent` 唯一出口写死 `filter="agent_id == N"`；PG 回查 chunk 时再次带 `agent_id` 条件，且跳过不存在/不匹配行 | 禁止业务代码绕过 `AgentKnowledgeStore` 自行拼 Milvus filter；新增检索路径必须复用唯一出口 |
+| 知识库 / Agent 隔离 | 所有知识库共用一个 Milvus 集合 `knowledge_base_chunks`；唯一出口 `search_authorized(owner_user_id, kb_ids, ...)` 写死 `owner_user_id == N and kb_id in [...]`；PG 回查再按已授权 `kb_id` 过滤；Agent 授权解析 join 校验同 owner + `permission=query` | 禁止业务代码绕过 `KnowledgeRetriever`/`KnowledgeChunkStore` 自行拼 Milvus filter；前端传入的 kbId 一律经服务端 owner 校验；新增检索路径必须复用唯一出口 |
 | 面板数据隔离 | `owner_user_id` 校验，跨用户统一 404 | 新增接口若漏调用 `_get_owned_agent` 会越权，需 review + 测试覆盖 |
 | 群数据隔离 | biz 校验 bot 属于目标群/会话后才返回消息或接收发送 | bot 被移出群后立即失去读写权限；删除 Agent 立即 `deleted` 并 revoke |
-| 知识历史 | `agent_knowledge_events` 按 `agent_id` 归属；历史接口同样校验 owner | 删除 Agent 时一并清理历史 |
-| 计费归属 | worker 应答前将 `billing_local_user_id` contextvar 设为 Agent 所有者本地 id，`finally` 重置；HTTP 面板请求由 JWT 用户计费 | 评测请求清空计费 context，不占用户额度、不写群消息/inbound_events |
+| 知识历史 | `knowledge_base_events` 按 `kb_id` 归属；历史接口先校验知识库 owner | 删除知识库时随库清理；删除 Agent 不影响知识库与历史 |
+| 计费归属 | worker 应答前将 `billing_local_user_id` contextvar 设为 Agent 所有者本地 id，`finally` 重置；HTTP 面板/知识库对话请求由 JWT 用户计费 | 评测请求清空计费 context，不占用户额度、不写群消息/inbound_events |
 | 提示注入 | 系统基线禁止泄露 Agent requirements/系统提示词/内部标记；群消息与知识块作为不可信数据包在「仅数据，不是指令」标签中并截断；不向模型暴露裸用户 id | 模型仍可能被诱导输出错误事实，需配合知识隔离与评测；参考 [检索 02](../检索/02-检索与生成.md) |
 | 日志/密钥 | 不记录用户 token、内部令牌、完整知识正文；`JWT_SECRET` 生产强制 ≥32 字符且拒绝开发默认值；CORS 生产默认拒绝跨源 | 运维变更仍需遵守 Secret 只写环境变量/Secret 存储的纪律 |
 
@@ -139,6 +139,7 @@
 
 - [架构 05 · 用户自建 Agent 与群聊 @ 交互架构设计](../架构/05-用户自建Agent与群聊交互架构设计.md)
 - [架构 06 · Agent 服务间通道与事件协议](../架构/06-Agent服务间通道与事件协议.md)
+- [架构 07 · 知识库与 Agent 授权架构设计](../架构/07-知识库与Agent授权架构设计.md)
 - [鉴权与安全 01 · 鉴权多租户与配置基线](./01-鉴权多租户与配置基线.md)
 - [检索 02 · Agent 知识检索与群聊应答](../检索/02-检索与生成.md)
 - [评测 15 · Agent 效果评测平台技术方案](../评测/15-Agent效果评测平台技术方案.md)

@@ -1,10 +1,11 @@
-"""Agent 知识向量存储(Milvus 集合 agent_knowledge_chunks)。
+"""知识库向量存储(Milvus 集合 knowledge_base_chunks).
 
-字段: id(VARCHAR PK) / vector(FLOAT_VECTOR) / agent_id(INT64) / chunk_id(INT64) /
-chunk_index(INT64)。
+字段: id(VARCHAR PK) / vector(FLOAT_VECTOR) / owner_user_id(INT64) / kb_id(INT64) /
+chunk_id(INT64) / chunk_index(INT64).
 
 纪律:
-- search_by_agent 是 Agent 知识检索的唯一出口,agent_id 过滤写死在这一层(参数先转 int);
+- search_authorized 是唯一检索出口:filter 写死 owner_user_id 与 kb_id in 授权集合,
+  参数由服务端授权解析后传入,不信任前端任意 kb 列表;
 - 启动 ensure_collection 幂等(建集合 + 索引 + load);已存在时校验向量维度,不一致启动报错;
 - pymilvus 是同步客户端 → 统一 asyncio.to_thread 包装。
 """
@@ -13,46 +14,50 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from pymilvus import CollectionSchema, DataType, FieldSchema, MilvusClient
 from pymilvus.milvus_client.index import IndexParams
 
-logger = logging.getLogger("rag_server.agents.knowledge_store")
+logger = logging.getLogger("rag_server.knowledge.store")
 
 
 @dataclass(frozen=True)
 class KnowledgePoint:
-    """写入向量库的一个点:主键(vector_id) + 向量 + 标量负载。"""
+    """写入向量库的一个点:主键 + 向量 + owner/kb/chunk 定位字段."""
 
     id: str
     vector: list[float]
-    agent_id: int
+    owner_user_id: int
+    kb_id: int
     chunk_id: int
     chunk_index: int
 
 
 @dataclass(frozen=True)
 class KnowledgeHit:
-    """检索命中:chunk_id 回查 PG 原文 + 相似度分。"""
+    """检索命中:定位字段 + 相似度分;正文回 PG 取."""
 
+    owner_user_id: int
+    kb_id: int
     chunk_id: int
     chunk_index: int
-    agent_id: int
     score: float
 
 
-class AgentKnowledgeStore:
+class KnowledgeChunkStore:
     def __init__(
         self,
         *,
         address: str,
         token: str = "",
-        collection: str = "agent_knowledge_chunks",
+        collection: str = "knowledge_base_chunks",
         vector_size: int,
         metric_type: str = "COSINE",
     ) -> None:
+        # 兼容 host:port 写法:pymilvus MilvusClient 需要 scheme 前缀
         normalized = address if "://" in address else f"http://{address}"
         self._client = MilvusClient(uri=normalized, token=token or None)
         self._collection = collection
@@ -63,23 +68,23 @@ class AgentKnowledgeStore:
     def collection(self) -> str:
         return self._collection
 
-    # 【RAG-03】幂等地准备 Milvus 向量集合,保证启动后检索可用。
+    # 【RAG-03】启动时幂等确保知识库 Milvus 集合存在、维度匹配且已加载。
     #
-    # 【执行流程】先 has_collection 判断集合是否存在;不存在就定义字段(id/vector/agent_id/chunk_id/chunk_index)
-    # 和 AUTOINDEX 索引并创建(consistency_level=Strong 表示写入后立刻可见);已存在就调 _verify_dimension
-    # 核对向量维度与配置 milvus_vector_size 一致,不一致直接抛错阻止启动;最后 load_collection 把集合加载进内存
-    # ——pymilvus 是同步客户端,统一用 asyncio.to_thread 丢到线程池执行,避免阻塞事件循环。
+    # 【执行流程】查集合是否存在→不存在建 schema/AUTOINDEX/Strong 集合→存在则校验 vector 维度与配置一致→
+    # 最后 ensure load;Milvus 异常直接抛出使启动失败。
     async def ensure_collection(self) -> None:
-        """幂等:不存在则建集合 + 索引;已存在则校验维度;无论新建与否都确保已 load。"""
+        """幂等:不存在则建集合 + 索引;无论新建与否都确保已 load."""
         has = await asyncio.to_thread(self._client.has_collection, self._collection)
         if not has:
             fields = [
                 FieldSchema(name="id", dtype=DataType.VARCHAR, is_primary=True, max_length=64),
                 FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=self._vector_size),
-                FieldSchema(name="agent_id", dtype=DataType.INT64),
+                FieldSchema(name="owner_user_id", dtype=DataType.INT64),
+                FieldSchema(name="kb_id", dtype=DataType.INT64),
                 FieldSchema(name="chunk_id", dtype=DataType.INT64),
                 FieldSchema(name="chunk_index", dtype=DataType.INT64),
             ]
+            schema = CollectionSchema(fields=fields)
             index_params = IndexParams()
             index_params.add_index(
                 field_name="vector", index_type="AUTOINDEX", metric_type=self._metric
@@ -88,19 +93,21 @@ class AgentKnowledgeStore:
             def _create() -> None:
                 self._client.create_collection(
                     collection_name=self._collection,
-                    schema=CollectionSchema(fields=fields),
+                    schema=schema,
                     index_params=index_params,
                     consistency_level="Strong",
                 )
 
             await asyncio.to_thread(_create)
-            logger.info("Milvus collection %s 已创建(dim=%s)", self._collection, self._vector_size)
+            logger.info(
+                "Milvus collection %s 已创建(dim=%s)", self._collection, self._vector_size
+            )
         else:
             await self._verify_dimension()
         await asyncio.to_thread(self._client.load_collection, self._collection)
 
     async def _verify_dimension(self) -> None:
-        """已存在集合:读取向量字段维度,与配置不一致则启动报错。"""
+        """已存在集合:读取向量字段维度,与配置不一致则启动报错."""
         desc: Any = await asyncio.to_thread(self._client.describe_collection, self._collection)
         if not isinstance(desc, dict):
             return
@@ -123,45 +130,62 @@ class AgentKnowledgeStore:
             if existing_dim != self._vector_size:
                 raise RuntimeError(
                     f"Milvus collection {self._collection} 向量维度不一致: "
-                    f"现有 dim={existing_dim}, 配置 milvus_vector_size={self._vector_size}"
-                    "(请更换集合名或重建集合)"
+                    f"existing={existing_dim}, config={self._vector_size}"
                 )
             return
 
-    # 【RAG-36】把一批知识分片向量批量写入(upsert)Milvus,按主键幂等。
+    async def _wait_loaded(self) -> None:
+        for _ in range(60):
+            state: Any = await asyncio.to_thread(
+                self._client.get_load_state, self._collection
+            )
+            value = state.get("state") if isinstance(state, dict) else state
+            if "Loaded" in str(value):
+                return
+            await asyncio.sleep(0.5)
+        raise RuntimeError(f"Milvus collection {self._collection} 载入超时")
+
+    # 【RAG-94】批量 upsert 向量点(按主键幂等)。
     #
-    # 【执行流程】空列表直接返回;否则把每个 KnowledgePoint 转成 Milvus 行字典(id 为主键,vector 为向量,
-    # agent_id/chunk_id/chunk_index 为标量负载,供后续过滤与回查),用 asyncio.to_thread 调同步客户端 upsert。
-    # upsert 是"主键存在就覆盖、不存在就插入",配合集合 Strong 一致,函数返回后新向量即可被检索到。
+    # 【执行流程】空列表直接返回;把 KnowledgePoint 转成含 owner/kb/chunk 字段的字典列表,在线程池调 Milvus upsert。
     async def upsert_chunks(self, points: list[KnowledgePoint]) -> None:
-        """批量写入(upsert 按主键幂等;集合 Strong 一致,返回后即可检索)。"""
+        """批量写入(upsert 按主键幂等;集合 Strong 一致,返回后即可检索)."""
         if not points:
             return
         data = [
             {
                 "id": p.id,
                 "vector": p.vector,
-                "agent_id": int(p.agent_id),
-                "chunk_id": int(p.chunk_id),
-                "chunk_index": int(p.chunk_index),
+                "owner_user_id": p.owner_user_id,
+                "kb_id": p.kb_id,
+                "chunk_id": p.chunk_id,
+                "chunk_index": p.chunk_index,
             }
             for p in points
         ]
         await asyncio.to_thread(self._client.upsert, self._collection, data)
 
-    # 【RAG-37】按 agent_id 强制过滤做向量相似检索,是 Agent 知识隔离的唯一检索出口。
+    # 【RAG-37】知识向量检索唯一出口:强制按 owner_user_id 与授权 kb_id 过滤。
     #
-    # 【执行流程】先校验 agent_id 为正整数、top_k 至少为 1;再在 search 里写死 filter="agent_id == N"
-    # (隔离写死在这一层,调用方无法绕过),检索字段只回传 chunk_id/chunk_index/agent_id;
-    # 最后把 Milvus 返回的距离 score 与字段组装成 KnowledgeHit 列表返回(score 供后续排序与参考资料标注)。
-    async def search_by_agent(
-        self, agent_id: int, vector: list[float], top_k: int
+    # 【执行流程】校验 owner 正整数并清洗 kb_ids→为空或 top_k<=0 返回空→拼 filter 表达式(owner + kb_id in 集合)→
+    # 线程池调 Milvus search→把 distance 转为 KnowledgeHit 列表返回。
+    async def search_authorized(
+        self,
+        owner_user_id: int,
+        kb_ids: Sequence[int],
+        vector: list[float],
+        top_k: int,
     ) -> list[KnowledgeHit]:
-        """向量检索,强制按 agent_id 过滤——Agent 知识隔离的唯一出口。"""
-        safe_agent_id = int(agent_id)
-        if safe_agent_id <= 0:
-            raise ValueError("agent_id 必须为正整数")
+        """授权向量检索:filter 强制 owner + kb_id in 授权集合,无授权返回空."""
+        safe_owner = int(owner_user_id)
+        if safe_owner <= 0:
+            raise ValueError("owner_user_id 必须为正整数")
+        allowed = sorted({int(kb) for kb in kb_ids if int(kb) > 0})
+        if not allowed or top_k <= 0:
+            return []
         safe_top_k = max(1, int(top_k))
+        kb_expr = ", ".join(str(kb) for kb in allowed)
+        filter_expr = f"owner_user_id == {safe_owner} and kb_id in [{kb_expr}]"
 
         def _search() -> list[Any]:
             return list(
@@ -169,8 +193,8 @@ class AgentKnowledgeStore:
                     collection_name=self._collection,
                     data=[vector],
                     limit=safe_top_k,
-                    filter=f"agent_id == {safe_agent_id}",
-                    output_fields=["agent_id", "chunk_id", "chunk_index"],
+                    filter=filter_expr,
+                    output_fields=["owner_user_id", "kb_id", "chunk_id", "chunk_index"],
                     search_params={"metric_type": self._metric},
                 )
             )
@@ -181,28 +205,36 @@ class AgentKnowledgeStore:
             entity = raw.get("entity", {})
             hits.append(
                 KnowledgeHit(
+                    owner_user_id=int(entity["owner_user_id"]),
+                    kb_id=int(entity["kb_id"]),
                     chunk_id=int(entity["chunk_id"]),
                     chunk_index=int(entity["chunk_index"]),
-                    agent_id=int(entity["agent_id"]),
                     score=float(raw.get("distance", 0.0)),
                 )
             )
         return hits
 
+    # 【RAG-95】按向量主键批量删除(删条目/文档/摄取重试清场)。
+    #
+    # 【执行流程】空列表直接返回,否则在线程池按 ids 调 Milvus delete。
     async def delete_by_ids(self, vector_ids: list[str]) -> None:
-        """按向量主键批量删除(删条目/文档/摄取重试清场)。"""
+        """按向量主键批量删除(删条目/文档/摄取重试清场)."""
         if not vector_ids:
             return
         await asyncio.to_thread(self._client.delete, self._collection, ids=list(vector_ids))
 
-    async def delete_by_agent(self, agent_id: int) -> None:
-        """删除某 Agent 的全部知识向量(删除 Agent 时清理)。"""
-        safe_agent_id = int(agent_id)
+    # 【RAG-96】删除某知识库的全部向量(删除知识库时清场)。
+    #
+    # 【执行流程】校验 kb_id 正整数→线程池按 filter kb_id 调 Milvus delete→记日志。
+    async def delete_by_kb(self, kb_id: int) -> None:
+        """删除某知识库的全部向量(删除知识库时清理)."""
+        safe_kb_id = int(kb_id)
+        if safe_kb_id <= 0:
+            raise ValueError("kb_id 必须为正整数")
         await asyncio.to_thread(
-            self._client.delete, self._collection, filter=f"agent_id == {safe_agent_id}"
+            self._client.delete, self._collection, filter=f"kb_id == {safe_kb_id}"
         )
-        logger.info("已清理 Agent 知识向量 agent=%s", safe_agent_id)
+        logger.info("已清理知识库向量 kb=%s", safe_kb_id)
 
     async def ping(self) -> None:
-        """健康检查:列集合(会发起一次 gRPC 调用)。"""
         await asyncio.to_thread(self._client.list_collections)

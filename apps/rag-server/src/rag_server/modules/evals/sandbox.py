@@ -2,7 +2,7 @@
 
 用途:内置基准不依赖真实用户 Agent 的知识与 Milvus 状态,开箱即用且可复现;
 切分/embedding 复用生产同一套 splitter 与 LlmClient.embed,top_k 与生产一致.
-真实 Agent 模式仍走 AgentKnowledgeRetriever(Postgres + Milvus).
+真实 Agent 模式仍走 KnowledgeRetriever(Postgres + Milvus, 按 Agent 授权知识库过滤).
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from typing import Any
 
 from agent_core.llm import LlmClient
 
-from rag_server.modules.agents.retriever import RetrievedChunk
-from rag_server.modules.agents.splitter import SplitOptions, split_text
+from rag_server.modules.knowledge.retriever import RetrievedChunk
+from rag_server.modules.knowledge.splitter import SplitOptions, split_text
 from rag_server.settings import Settings
 
 
@@ -39,7 +39,7 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 class SandboxRetriever:
-    """数据集内置知识的进程内检索器(实现与 AgentKnowledgeRetriever.retrieve 相同的返回结构)."""
+    """数据集内置知识的进程内检索器(实现与 KnowledgeRetriever.retrieve 相同的返回结构)."""
 
     def __init__(self, *, llm: LlmClient, settings: Settings, fixture: dict[str, Any]) -> None:
         self._llm = llm
@@ -104,6 +104,8 @@ class SandboxRetriever:
                     source_type="text",
                     source_id=0,
                     title=chunk.title,
+                    kb_id=0,
+                    kb_name="沙盒基准",
                 )
             )
         return results

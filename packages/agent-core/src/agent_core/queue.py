@@ -26,8 +26,8 @@ RUN_JOB_KIND_AGENT = "agent"
 RUN_JOB_KIND_DEMO = "demo"
 # biz 桥接入站事件(webhook 幂等落库后转队列)
 RUN_JOB_KIND_AGENT_EVENT = "agent_event"
-# Agent 知识文档异步摄取(解析/切分/embedding/双写分片与向量)
-RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST = "agent_knowledge_ingest"
+# 知识库文档异步摄取(解析/切分/embedding/双写分片与向量)
+RUN_JOB_KIND_KB_KNOWLEDGE_INGEST = "kb_knowledge_ingest"
 # Agent 评测运行(后台执行 golden 集的生成/规则/裁判/聚合)
 RUN_JOB_KIND_AGENT_EVAL = "agent_eval"
 
