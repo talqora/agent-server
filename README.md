@@ -1,6 +1,6 @@
 # Agent Server · 技术与架构
 
-AI 后端：RAG 知识库与互动 H5 小游戏生成。`uv workspace` 单仓多服务，每个服务由 HTTP 门面 + 队列 worker 双角色组成；共享库沉淀鉴权、运行引擎、队列、模型接入与可观测能力。前端、账号体系与用量裁决在 `talqora`，本仓负责 AI 能力、运行过程与产物。
+AI 后端：用户自建 Agent（Agent 面板 + 知识库 + 群聊 @ 应答）与互动 H5 小游戏生成。`uv workspace` 单仓多服务，每个服务由 HTTP 门面 + 队列 worker 双角色组成；共享库沉淀鉴权、运行引擎、队列、模型接入与可观测能力。前端、账号体系与用量裁决在 `talqora`，本仓负责 AI 能力、运行过程与产物。
 
 ## 1. 系统全景
 
@@ -22,7 +22,7 @@ flowchart TD
         PG[("PostgreSQL<br/>schema rag / game · 事件溯源")]
         RD[("Redis<br/>rag: / game: · 事件扇出 · 分享限流")]
         PU[("Pulsar<br/>rag-runs / game-runs · 至少一次")]
-        MV[("Milvus<br/>rag_knowledge_chunks")]
+        MV[("Milvus<br/>agent_knowledge_chunks")]
         OBJ[("LocalStack S3 / COS<br/>向量对象存储")]
         FS[("产物卷<br/>index.html + source.html")]
     end
@@ -36,9 +36,9 @@ flowchart TD
     NG -->|"/game/ 剥前缀"| GH
     IDP -.->|"JWKS 公钥验签"| RH
     IDP -.->|"JWKS 公钥验签"| GH
-    RH -->|"create_run + 入队"| PU
+    RH -->|"知识文档上传 / 事件入队"| PU
     PU -->|"rag-runs"| RW
-    RW -->|"解析 / 切分 / embedding"| LLM
+    RW -->|"群 @ 应答 / 切分 / embedding"| LLM
     RW --> MV
     RW --> PG
     GH -->|"create_run + 入队"| PU
@@ -47,10 +47,8 @@ flowchart TD
     GW -.->|"L2/L3 验收"| SB
     GW --> FS
     RH --> PG
-    RH --> RD
     GH --> PG
     GH --> RD
-    RD -.->|"run 事件扇出 + 断线补发"| RH
     RD -.->|"run 事件扇出 + 断线补发"| GH
     MV --> OBJ
     CORE -.->|"共享基座"| RH
@@ -70,8 +68,8 @@ flowchart TD
 | 层 | 组件 | 职责 | 关键约束 |
 |---|---|---|---|
 | 接入 | nginx 同源反代 | 剥前缀、关闭缓冲、长读超时 | 指标端点不对公网暴露 |
-| HTTP 门面 | rag-http / game-http | 请求校验、202 + runId、SSE 进度、产物读写 | 无状态，可独立扩副本 |
-| 计算 | rag-worker / game-worker | 摄取、工具循环、代码生成与沙盒验收 | Shared 竞争消费，可独立扩容 |
+| HTTP 门面 | rag-http / game-http | Agent CRUD/知识管理、webhook、请求校验、SSE 进度、产物读写 | 无状态，可独立扩副本 |
+| 计算 | rag-worker / game-worker | Agent 知识摄取、群 @ 应答、代码生成与沙盒验收 | Shared 竞争消费，可独立扩容；rag 另有对账周期任务 |
 | 共享基座 | agent-core | 鉴权、事件引擎、队列、模型、向量、计费、指标 | 不放领域逻辑 |
 | 数据 | PG / Redis / Pulsar / Milvus / 对象存储 | 持久化、广播、任务、检索、产物 | 按 schema、topic、前缀隔离 |
 | 外部 | LLM / Playwright / biz | 生成与验收；身份与用量 | 统一 OpenAI 兼容协议 |
@@ -120,17 +118,17 @@ flowchart LR
 
 | 领域 | 选型 | 选型理由 |
 |---|---|---|
-| Web / 流式 | FastAPI + Uvicorn + sse-starlette | 长耗时任务以 202 + SSE 事件流表达；pydantic 在边界做校验，内部保持简单数据结构 |
+| Web / 流式 | FastAPI + Uvicorn + sse-starlette | Agent 面板走 JSON + Pulsar 异步；game 长耗时任务以 202 + SSE 事件流表达；pydantic 在边界做校验 |
 | 配置与校验 | pydantic v2 + pydantic-settings | 环境变量强类型、生产拒绝弱密钥，保证环境间配置一致 |
-| 数据库 | SQLAlchemy 2 asyncio + asyncpg + Alembic | 异步连接池、schema 隔离、迁移可版本化；事件表是进度回放的真相源 |
+| 数据库 | SQLAlchemy 2 asyncio + asyncpg + Alembic | 异步连接池、schema 隔离、迁移可版本化；rag 的 PG 分片为知识权威 |
 | 任务队列 | Pulsar Shared 订阅 | 至少一次投递 + 竞争消费，HTTP 与 worker 各自独立扩缩容 |
-| 事件扇出 | Redis pub/sub | 任意 HTTP 副本都能订阅同一个 run 的事件，配合 PG 事件表补发 |
+| 事件扇出 | Redis pub/sub（game） | 任意 HTTP 副本都能订阅同一个 run 的事件，配合 PG 事件表补发；rag 已移除 Redis 依赖 |
 | 向量检索 | Milvus + pymilvus | 向量与元数据分离；检索过滤固定在唯一出口，避免越权 |
 | 模型接入 | OpenAI 兼容协议（AsyncOpenAI） | chat / stream / tools / embedding 统一接口，chat 与 embedding 端点可分离，模型可替换 |
 | 鉴权 | PyJWT[crypto] + JWKS | 只验签不签发，身份由宿主 IdP 提供；联邦身份锚点 `(issuer, subject)` |
 | 产物验收 | Playwright 无头浏览器 | 对 LLM 产物做真实运行时检查与试玩清单断言，而不只做静态字符串校验 |
 | 契约 | Buf + betterproto2 + ts-proto | proto 是业务类型单一来源，Python 与 TS 生成物一致，JSON 线格式 camelCase |
-| 观测 | prometheus-fastapi-instrumentator | 统一 `/metrics`，健康检查并行探测 PG / Redis / Milvus |
+| 观测 | prometheus-fastapi-instrumentator | 统一 `/metrics`，健康检查并行探测依赖（rag：PG / Milvus；game：PG / Redis / Milvus） |
 
 ## 3. 服务形态与模块结构
 
@@ -145,7 +143,7 @@ flowchart TD
     subgraph ROLE["双角色装配"]
         HTTP["HTTP 角色<br/>FastAPI 路由 · 鉴权 · 入队 · SSE"]
         WORK["worker 角色<br/>Pulsar 消费 · RunProcessor · 领域流水线"]
-        CTX["context<br/>DB / Redis / EventBus / RunEngine / JWT / LLM"]
+        CTX["context<br/>DB / Milvus / JWT / LLM / biz 客户端<br/>(game: Redis / EventBus / RunEngine)"]
     end
     subgraph CORE_MOD["agent-core 模块"]
         A1["auth · federated"]
@@ -154,7 +152,7 @@ flowchart TD
         A4["settings · db · redis · metrics · logging"]
     end
     subgraph DOMAIN["领域模块"]
-        R1["documents · conversations · unified<br/>agent · task_sessions · runs"]
+        R1["agents（knowledge / responder / processor）<br/>bridge · auth · health"]
         G1["game · runs<br/>mechanisms:codegen / shell / playlist / verify / sandbox"]
     end
     RAG --> HTTP
@@ -174,81 +172,84 @@ flowchart TD
 
 | 成员 | 角色 | 领域模块 | 命名空间 |
 |---|---|---|---|
-| `rag-server` | rag-http / rag-worker | 文档、会话、统一入口、agent 工具链、任务会话、run | PG `rag` · topic `rag-runs` · Redis `rag:` · Milvus `rag_knowledge_chunks` |
+| `rag-server` | rag-http / rag-worker | 用户自建 Agent CRUD、Agent 知识管理/摄取/检索、群内 @ 应答、biz 桥接、后台对账 | PG `rag`（users / inbound_events / agents / agent_knowledge_*）· topic `rag-runs` · Milvus `agent_knowledge_chunks` |
 | `game-server` | game-http / game-worker | 生成编排、代码生成与修复、验证沙盒、会话与作品、分享 | PG `game` · topic `game-runs` · Redis `game:` · 独立产物卷 |
 | `agent-core` | 共享库 | 鉴权、事件引擎、队列、模型、向量、计费、指标、配置日志 | 不含任何服务领域逻辑 |
-| `agent-contracts` | TS 类型包 | proto 生成的统一对话 / 任务会话 / 运行明细类型 | 供 Web 端消费 |
+| `agent-contracts` | TS 类型包 | proto 生成的契约类型（rag `contracts/gen` 保留供 auth 使用，Agent 面板用 Pydantic camelCase 模型） | 供 Web 端消费 |
 
 两个服务使用同一套装配：FastAPI lifespan 装生产者、CORS、错误处理、计费钩子与指标；`context` 统一构造依赖；worker 通过 `RunProcessor` 按队列 `kind` 分派。HTTP 角色不执行重活，worker 不对外提供 HTTP。
 
-## 4. RAG 数据链路
+## 4. Agent 知识与群内 @ 数据链路
 
 ```mermaid
 flowchart TD
-    UP["上传文档(PDF / DOCX)"] --> RUN["create_run(queued) + 入队 rag-runs"]
-    RUN --> WK["rag-worker:解析 → 切分(800/100 overlap)"]
-    WK --> EMB["批量 embedding(单批 ≤10 输入)"]
-    EMB --> PG[("PG DocumentChunk")]
-    EMB --> MV[("Milvus 向量")]
-    QUERY["POST /api/chat(query, sessionId)"] --> ROUTE{"意图路由"}
-    ROUTE -->|"知识问答"| RET["RagRetriever.retrieve"]
-    RET --> FILTER["vector.search_by_user(user_id)"]
+    U1["创建 Agent（名称/要求/知识）"] --> BIZ["biz provision：bot 身份"]
+    U2["文本知识条目（≤8000 字）"] --> SYNC["HTTP 请求内切分 + embedding"]
+    U3["知识文档上传（PDF/DOCX/MD/TXT）"] --> Q["入队 agent_knowledge_ingest"]
+    Q --> WK["rag-worker：解析 → 切分 → embedding"]
+    SYNC --> PG[("PG agent_knowledge_chunks")]
+    SYNC --> MV[("Milvus agent_knowledge_chunks")]
+    WK --> PG
+    WK --> MV
+    GM["群成员 @Agent"] --> EV["rag-http webhook：inbound_events 幂等 → 入队 agent_event"]
+    EV --> RESP["rag-worker：按 biz_bot_user_id 查 active Agent → 限流"]
+    RESP --> PULL["bot 模式拉群消息 / 群资料"]
+    RESP --> SEARCH["AgentKnowledgeRetriever.retrieve"]
+    SEARCH --> FILTER["vector.search_by_agent(agent_id)"]
     FILTER --> MV
-    FILTER --> RAW["回 PG 取原文"]
-    RAW --> PROMPT["拼装 资料 + 会话上下文"]
-    PROMPT --> CHAT["ChatService 流式生成"]
-    CHAT --> SSE["SSE token / done + citations"]
-    CHAT --> STORE["落提问与回答"]
-    ROUTE -->|"复杂任务"| AGENT["工具循环<br/>retrieve_knowledge / list_documents<br/>summarize_document / organize"]
-    AGENT --> SSE
+    FILTER --> RAW["回 PG 取分片原文"]
+    RAW --> PROMPT["要求 + 安全基线 + 参考资料 + 群消息原文"]
+    PULL --> PROMPT
+    PROMPT --> LLM["LLM 生成（计费归属 Agent 所有者）"]
+    LLM --> SEND["send-message（clientMsgId 幂等）"]
+    SEND --> GM
 ```
 
 | 环节 | 实现方案 | 约束 |
 |---|---|---|
-| 摄取 | 上传即建 run 并入队；worker 解析、切分、批量向量化后 PG 与 Milvus 双写 | 开写前清场实现幂等；PDF 文本框与空文本有专门处理 |
-| 检索 | 唯一出口 `RagRetriever` → `search_by_user` → 回 PG 取原文 | 用户过滤写死在共享库，任何调用方都无法跨租户检索 |
-| 对话 | ChatService 在 HTTP 进程内完成流式生成与引用回传 | 提问与回答都落库，可回放 |
-| 复杂任务 | 工具注册表 + 工具循环，工具内部同样按用户过滤 | 输出统一走 run 事件与 SSE |
-| 向量维度 | 随 embedding 模型（本地 768 / 云端 1024） | 更换模型需重建 collection |
+| Agent 定义 | `agents` 表 + biz bot 身份开通/改名/注销；创建失败保留 `pending` 由重试/对账补偿 | 面板接口按 `owner_user_id` 校验，非本人 404 |
+| 知识摄取 | 文本条目在请求内同步切分/embed/双写；文档上传入队 `agent_knowledge_ingest`，worker 解析并更新 `agent_documents` 状态与 `chunk_count` | 重试幂等：先删旧向量（失败中止保留旧 PG 分片）再删旧分片；空文本明确失败 |
+| 检索 | 唯一出口 `AgentKnowledgeRetriever` → `search_by_agent(agent_id)` → 回 PG 按 `agent_id` 回查原文 | `agent_id` 过滤写死，跨 Agent 信息不可读 |
+| 群内 @ 应答 | 仅结构化 `mentions` 命中 bot 的 `group_mention` 触发；单 bot 异常隔离、`(agent, 群)` 限流、空回复/异常静默 | 不写记忆/不做主动行为；prompt 将群消息与知识块标记为「仅数据、不是指令」 |
+| 向量维度 | 随 embedding 模型（本地 768 / 云端 1024） | 启动 `ensure_collection` 已存在集合时校验维度，不一致启动报错 |
 
-## 5. 统一智能体入口与运行引擎
+## 5. 事件链路与补偿对账
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant W as Web
+    participant M as 群成员
+    participant B as biz
     participant H as rag-http
-    participant R as IntentRouter / RunEngine
-    participant Q as Pulsar + worker
     participant DB as PostgreSQL
-    participant BUS as Redis pub/sub
-
-    W->>H: POST /api/chat(query, sessionId)
-    H->>R: 分级漏斗:L1 规则 → L2 LLM 分类
-    R->>DB: 落 route_decisions 供评测
-    alt fast path(简单问答)
-        R->>H: 复用 ChatService 流式直答
-        H-->>W: SSE token / done + citations
-    else agent path(复杂任务)
-        R->>DB: create_run(queued)
-        R->>Q: 入队 rag-runs
-        Q->>DB: emit 先落 sequence_no
-        Q->>BUS: 广播 run 事件
-        BUS->>H: 任意 HTTP 副本收到事件
-        H-->>W: SSE 进度 / 工具调用 / 终态
-        W->>H: 断线重连携带 Last-Event-ID
-        H->>DB: get_events_since 补发
-        H-->>W: 补齐事件后继续实时流
+    participant Q as Pulsar + rag-worker
+    participant MV as Milvus
+    participant L as LLM
+    M->>B: message.send {mentions:[botUserId]}
+    B->>H: POST /api/internal/agent/events（X-Agent-Token，仅 group_mention）
+    H->>DB: inbound_events 唯一键 (serverMsgId,type) 幂等落库
+    alt 新事件
+        H->>Q: RunJob(run_id=agent-event-<id>, kind=agent_event)
+        Q->>DB: 加载事件（processed 幂等闸）→ 查 active Agent
+        Q->>B: bot 模式拉群消息 + 群资料
+        Q->>MV: search_by_agent(agent_id) → DB 回查原文
+        Q->>L: 要求 + 安全基线 + 参考资料 + 群消息
+        L-->>Q: 回复文本
+        Q->>B: send-message（clientMsgId=agent-reply-<serverMsgId>-<botId> 幂等）
+        B-->>M: 群内收到 Agent 回复
+        Q->>DB: 标记 inbound_events.processed
+    else 重复投递
+        H-->>B: 200 {success:true}（不重复入队）
     end
 ```
 
 | 机制 | 实现方案 | 效果 |
 |---|---|---|
-| 意图路由 | 规则优先、LLM 分类兜底，输出意图/复杂度/路径/置信度 | 简单请求不进队列，复杂请求可回放，决策可评测 |
-| 事件溯源 | `emit` 先写 PG `sequence_no` 再 Redis 广播 | 事件有序、可重放，HTTP 副本无需持有连接状态 |
-| SSE 断线补发 | 订阅先行 + `get_events_since` + watermark 去重 + 终态收尾 | 重连不丢进度，不重复事件 |
-| 至少一次投递 | Pulsar 重投由业务幂等吸收 | worker 重启、重复消费不产生重复产物 |
-| 独立扩缩容 | HTTP 副本共享 Redis 背板，worker 竞争消费 | 两层可分别按负载扩容 |
+| 事件唯一入口 | 仅接收 `group_mention`，其余 type 400；webhook 只鉴权 + 幂等落库 + 入队 | 普通消息、@ 真人、仅正文写名字都不触发 |
+| 幂等 | `inbound_events(serverMsgId,type)` 唯一键；回复 `clientMsgId` 幂等；文档摄取写前清场 | 至少一次投递不产生重复回复/分片 |
+| 纵深防御 | biz 过滤 bot 发送者；worker 再按群资料成员 `type`/`botUserIds` 拦 bot 提问者，仅真人提问才带 mentions | 防 Agent 互触发循环 |
+| 补偿对账 | worker 后台周期（`agent_reconcile_interval_seconds`）调用 `reconcile_pending_agents` / `reconcile_deleted_agents`；删除成功写 `cleaned_at`，失败保留 NULL 待对账 | `pending` 自动补开通；`deleted` 只扫未清理集合并幂等补齐 revoke/知识清理 |
+| 计费归属 | 应答/检索期间 `billing_local_user_id = agent.owner_user_id`；worker 摄取作业按 job.user_id | 事件分支无 JWT 时费用仍归 Agent 所有者 |
 
 ## 6. H5 小游戏生成
 
@@ -295,8 +296,8 @@ flowchart TD
         C --> D["按用户过滤所有读写"]
     end
     subgraph TEN["多租户"]
-        D --> E["RagRetriever / search_by_user"]
-        D --> F["文档 / 会话 / run / 作品属主校验"]
+        D --> E["AgentKnowledgeRetriever / search_by_agent"]
+        D --> F["Agent / 知识 / 文档属主校验 · 作品属主校验"]
         E --> G["Milvus 向量 + PG 原文"]
     end
     subgraph BILL["用量治理"]
@@ -315,8 +316,8 @@ flowchart TD
 
 | 机制 | 实现方案 | 边界 |
 |---|---|---|
-| 鉴权 | 共享库统一 JWKS RS256 验签，本地 HS256 仅作开发兜底 | 服务不签发登录凭证，身份由宿主 IdP 提供 |
-| 多租户 | 检索过滤固定在唯一出口；会话、run、作品均做属主校验 | 工具循环内部同样按用户过滤 |
+| 鉴权 | 共享库统一 JWKS RS256 验签，本地 HS256 仅作开发兜底；biz 内部端点用 `X-Agent-Token` | 服务不签发登录凭证，身份由宿主 IdP 提供 |
+| 多租户 | 检索过滤固定在唯一出口（`agent_id` 写死）；Agent、知识、文档、作品均做属主校验 | 不跨 Agent 读取知识；prompt 不泄露裸用户 id |
 | 用量 | 每次 LLM 调用前 check、调用后 report，内部令牌保护端点 | 额度以宿主按用户日聚合为准，超限返回 402 |
 | 公开分享 | 令牌携带作品标识，试玩不需要登录态 | 限流、可撤销、响应头隔离，产物不外链 |
 
@@ -325,7 +326,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph PG["PostgreSQL"]
-        RAGDB["schema rag<br/>documents · chunks · conversations<br/>messages · runs · run_events<br/>task_sessions · route_decisions"]
+        RAGDB["schema rag<br/>users · inbound_events<br/>agents · agent_knowledge_items<br/>agent_documents · agent_knowledge_chunks"]
         GAMEDB["schema game<br/>game_sessions · messages<br/>runs · run_events · share_token"]
     end
     subgraph Q["Pulsar"]
@@ -337,7 +338,7 @@ flowchart TD
         P2["前缀 game: · 事件扇出 / 分享限流"]
     end
     subgraph VEC["向量与产物"]
-        MV["Milvus collection rag_knowledge_chunks<br/>COSINE · 维度随模型"]
+        MV["Milvus collection agent_knowledge_chunks<br/>COSINE · 维度随模型"]
         FS["产物卷 index.html + source.html"]
         COS["COS 承载 Milvus 对象存储"]
     end
@@ -357,13 +358,13 @@ flowchart TD
 | PG schema | `rag` | `game` |
 | Pulsar topic / 订阅 | `rag-runs` / `rag-worker` | `game-runs` / `game-worker` |
 | Redis 前缀 | `rag:` | `game:` |
-| 向量 / 产物 | `rag_knowledge_chunks` | 产物卷（HTTP 读、worker 写） |
+| 向量 / 产物 | `agent_knowledge_chunks`（COSINE，启动校验维度） | 产物卷（HTTP 读、worker 写） |
 | 容器名接口 | `agent-rag-http` / `agent-rag-worker` | `agent-game-http` / `agent-game-worker` |
 
 | 一致性策略 | 说明 |
 |---|---|
-| 事件表为真相源 | `run_events` 顺序号在 PG，Redis 只做广播，断线按偏移补发 |
-| 双写幂等 | 摄取开写前清场，PG 与 Milvus 重复执行收敛到同一结果 |
+| 事件幂等 | rag：`inbound_events` 唯一键 + `clientMsgId` 幂等；game：`run_events` 顺序号在 PG，Redis 只做广播 |
+| 双写幂等 | 知识摄取先删旧向量（失败保留旧分片）再删旧分片后写入；PG 与 Milvus 重复执行收敛 |
 | 代码即状态 | 多轮修改以 `source.html` 与会话清单为输入，失败不推进当前 run |
 | 隔离纪律 | 服务间不跨 schema 读表，协作只走 API 与事件 |
 
@@ -409,13 +410,13 @@ flowchart TD
 | 依赖安装 | 锁定依赖清单以 pip 安装，构建期走镜像源 |
 | 配置 | 按服务环境锚点注入模型、端点、密钥；生产拒绝弱密钥 |
 | 校验级别 | 生产以 L1 静态门禁为准，L2/L3 由浏览器沙盒按需承担 |
-| 健康检查 | `/api/health` 并行探测 PG / Redis / Milvus；`/metrics` 只经内网抓取 |
+| 健康检查 | `/api/health` 并行探测依赖（rag：PG / Milvus；game：PG / Redis / Milvus）；`/metrics` 只经内网抓取 |
 
 ## 10. 可靠性与降级
 
 ```mermaid
 flowchart TD
-    A1["Pulsar 至少一次投递"] --> A2["业务幂等:摄取清场 / run 状态机"]
+    A1["Pulsar 至少一次投递"] --> A2["业务幂等:inbound_events 唯一键 / 摄取清场 / 文档状态机"]
     B1["LLM 输出结构不合规"] --> B2["围栏解析重试(≤3) → CodeRepairer 定向修复"]
     B2 --> B3{"修复后通过 L0/L1?"}
     B3 -->|"否"| B4["baseline 兜底,保证总有可玩产物"]

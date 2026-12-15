@@ -1,7 +1,7 @@
 """rag-server 配置:公共项(agent-core BaseServiceSettings)+ 本服务专属项。
 
 命名空间约定(多服务纪律,见 docs/架构设计/01 §6.3):
-- PG schema: rag;Milvus collection: rag_knowledge_chunks;
+- PG schema: rag;Milvus collection: agent_knowledge_chunks;
 - Pulsar topic: rag-runs;Redis 频道前缀: rag:。
 """
 
@@ -26,6 +26,12 @@ class Settings(BaseServiceSettings):
     service_name: str = "rag"
     port: int = 3101
 
+    # ── Agent 面板 ──
+    # 每用户可创建的 Agent 数量上限(不含已删除)
+    max_agents_per_user: int = 10
+    # worker 后台对账周期(秒):补偿 pending 开通与 deleted 清理
+    agent_reconcile_interval_seconds: int = 60
+
     # ── 文档摄取 ──
     document_max_bytes: int = 10 * 1024 * 1024
     document_storage_dir: str = "./storage/documents"
@@ -38,7 +44,7 @@ class Settings(BaseServiceSettings):
     # ── Milvus(向量库)──
     milvus_address: str = "localhost:19530"
     milvus_token: str = ""
-    milvus_collection: str = "rag_knowledge_chunks"
+    milvus_collection: str = "agent_knowledge_chunks"
     milvus_vector_size: int = 768
 
     # ── LLM(OpenAI 兼容端点;本地默认 Ollama,生产千问等)──
@@ -64,10 +70,8 @@ class Settings(BaseServiceSettings):
     pulsar_topic: str = "rag-runs"
     pulsar_subscription: str = "rag-worker"
 
-    # ── 检索 / 对话 / agent ──
+    # ── 知识检索 ──
     rag_top_k: int = 6
-    history_limit: int = 10
-    agent_max_iterations: int = 8
 
     # ── Token 计费(与 talqora biz 互通)──
     # 关闭后 LLM 调用不再查额度/上报(billing_enabled=false)
@@ -77,22 +81,23 @@ class Settings(BaseServiceSettings):
     # 与 biz 共享的内部令牌(BILLING_INTERNAL_TOKEN)
     billing_internal_token: str = "dev-billing-token"
 
-    # ── biz 桥接(S1 底座:与 talqora biz 的双向服务间通道)──
+    # ── biz 桥接(与 talqora biz 的双向服务间通道)──
     # biz HTTP 地址(本地 dev:biz 在 3007;空 = 未接入,出站 BizClient 不装配)
     biz_base_url: str = ""
     # 与 biz 共享的 agent 内部令牌(biz 侧配置为 AGENT_SERVER_TOKEN,
     # 出入站都用 X-Agent-Token 头;空 = 入站端点一律 401,防「未配置即裸奔」)
     agent_internal_token: str = ""
 
-    # ── 群化身(需求 2:群聊 @bot 应答,方案 §4.2)──
-    group_agent_enabled: bool = True
+    # ── 群内 @ 应答(AgentResponder)──
     # 拉本群最近 N 条消息作为应答上下文
     group_agent_context_limit: int = 20
-    # 每群每分钟最多应答次数(防刷屏,方案 §4.2「每分钟最多 3 次应答」)
+    # 每 (agent, 群) 每分钟最多应答次数(防刷屏)
     group_agent_rate_limit_per_min: int = 3
     # 拼 prompt 的群消息原文字符上限(超长截断,控制 token 成本)
     group_agent_context_max_chars: int = 2400
-    # 回复轻量校验:非空且不超过该长度(超出截断或丢弃,防刷屏)
+    # 注入 prompt 的参考资料字符上限(超长截断)
+    group_agent_knowledge_max_chars: int = 3000
+    # 回复长度上限(轻量校验:超出截断,防刷屏)
     group_agent_reply_max_chars: int = 500
 
 

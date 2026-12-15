@@ -5,7 +5,7 @@
 #   随后并发跑 rag-http(:3101)/ rag-worker,合并输出,Ctrl-C 一起停。
 # 本地 LLM:若本机没有 Ollama / 真实 API key,另开终端 `make llm-stub`(协议级模拟,端口同 Ollama)。
 # 其它:      make middleware / down / env / deps / migrate / llm-stub
-#            make test / lint / e2e / scaling(需双副本) / proto
+#            make test / lint / proto
 #
 # 中间件(postgres/redis/pulsar/etcd/minio/milvus)跑 docker;业务跑宿主机热重载。
 # 端口偏移见 docker/docker-compose.dev.yml(5433/6380/6650/19530,避开 our-chat)。
@@ -17,7 +17,7 @@ GAME_APP_DIR := apps/game-server
 # 兼容两种 compose 实现:docker compose 插件 / docker-compose 独立二进制(colima 只带后者)。
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
-.PHONY: dev middleware down env deps migrate llm-stub test lint e2e scaling proto proto-sync start stop restart \
+.PHONY: dev middleware down env deps migrate llm-stub test lint proto proto-sync start stop restart \
         game-env game-dev game-start game-stop game-restart game-smoke game-e2e
 
 # 一键起全部:env/依赖就绪 → 起中间件 → 等 PG → 迁移 → 并发跑 http + worker(Ctrl-C 一起退出)
@@ -56,7 +56,7 @@ migrate:
 llm-stub:
 	uv run python tools/llm_stub.py
 
-# 测试(单测/集成;全链路端到端见 e2e)。
+# 测试(单测/集成)。
 # 分服务隔离跑:rag/game 的 ORM 模型同名(共用 agent-core Base 的 registry),
 # 同一 pytest 进程同时 import 两侧会冲突,服务边界本就该分开测。
 test:
@@ -68,14 +68,6 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy apps/rag-server/src packages/agent-core/src
-
-# 全链路端到端(需中间件 + llm-stub + rag-http + rag-worker 已启动)
-e2e:
-	uv run python apps/rag-server/tools/e2e_test.py
-
-# 独立扩缩容验证(需两个 rag-http 副本 :3101/:3102 + 至少一个 rag-worker)
-scaling:
-	uv run python apps/rag-server/tools/scaling_test.py
 
 # 从 proto 生成契约类型(TS 两份 + Python betterproto2;本地插件需 uv tool install betterproto2_compiler==0.10.0)
 proto:

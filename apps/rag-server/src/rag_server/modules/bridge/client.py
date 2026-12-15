@@ -1,8 +1,8 @@
-"""biz 出站 HTTP 客户端(BizClient):拉消息 / bot 发消息 / 开关同步。
+"""biz 出站 HTTP 客户端(BizClient):Agent 身份开通/改名/注销 + 群消息拉取/bot 发消息。
 
-仿 BillingClient 的 httpx.AsyncClient 构造;失败策略与计费不同——桥接是业务链路,
-非 2xx 抛 BizAPIError(带状态码),由调用方决定重试或降级。
-transport 参数仅用于测试注入(httpx.MockTransport),业务代码不传。
+仿 BillingClient 的 httpx.AsyncClient 构造;失败策略:非 2xx 抛 BizAPIError(带状态码),
+由调用方决定重试或降级。transport 参数仅用于测试注入(httpx.MockTransport)。
+全部请求带 X-Agent-Token 共享令牌。
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ class BizAPIError(RuntimeError):
 
 
 class BizClient:
-    """与 talqora biz 内部 agent 端点的 HTTP 客户端(双向通道的出站侧)。"""
+    """与 talqora biz 内部 agent 端点的 HTTP 客户端。"""
 
     def __init__(
         self,
@@ -43,13 +43,60 @@ class BizClient:
             raise BizAPIError(resp.status_code, f"biz 返回 {resp.status_code}: {resp.text[:200]}")
         return dict(resp.json())
 
+    # ── Agent 身份管理 ──
+
+    async def provision_agent(
+        self,
+        agent_id: int,
+        owner_user_id: int,
+        name: str,
+        avatar: str | None = None,
+    ) -> dict[str, Any]:
+        """开通 Agent 的 biz bot 身份(按 agentId 幂等)。
+
+        返回 {"success": true, "data": {"botUserId": ..., "username": ...}}。
+        """
+        body: dict[str, Any] = {
+            "agentId": agent_id,
+            "ownerUserId": owner_user_id,
+            "name": name,
+        }
+        if avatar is not None:
+            body["avatar"] = avatar
+        resp = await self._client.post("/api/internal/agent/agents/provision", json=body)
+        return self._unwrap(resp)
+
+    async def update_agent_profile(
+        self,
+        agent_id: int,
+        name: str | None = None,
+        avatar: str | None = None,
+    ) -> dict[str, Any]:
+        """同步 Agent bot 的昵称/头像(缺省字段不传)。"""
+        body: dict[str, Any] = {}
+        if name is not None:
+            body["name"] = name
+        if avatar is not None:
+            body["avatar"] = avatar
+        resp = await self._client.post(f"/api/internal/agent/agents/{agent_id}/profile", json=body)
+        return self._unwrap(resp)
+
+    async def revoke_agent(self, agent_id: int, owner_user_id: int) -> dict[str, Any]:
+        """注销 Agent 的 biz bot 身份(移出所有群并置 deleted)。"""
+        resp = await self._client.post(
+            f"/api/internal/agent/agents/{agent_id}/revoke",
+            json={"ownerUserId": owner_user_id},
+        )
+        return self._unwrap(resp)
+
+    # ── 群消息与群资料 ──
+
     async def pull_messages_bot(
         self, conversation_id: str, limit: int, before_seq: int, bot_user_id: int
     ) -> dict[str, Any]:
-        """bot 模式拉会话消息(共享令牌 + bot 身份;biz 校验 bot 属于该会话)。
+        """bot 模式拉会话消息(共享令牌 + bot 身份;biz 校验 bot 是群成员)。
 
-        返回 {"success": true, "data": [消息数组], "hasMore": bool, "beforeSeq": int64};
-        消息 JSON 形状见 talqora/biz/internal/repo/message.go。
+        返回 {"success": true, "data": [消息数组], "hasMore": bool, "beforeSeq": int64}。
         """
         resp = await self._client.get(
             "/api/internal/agent/messages",
@@ -62,44 +109,8 @@ class BizClient:
         )
         return self._unwrap(resp)
 
-    async def pull_messages_for(
-        self, conversation_id: str, limit: int, before_seq: int, act_as: int
-    ) -> dict[str, Any]:
-        """服务委托(OBO)拉会话消息:以服务身份 + actAs 声明代理用户。
-
-        设计见《17-Agent服务间授权与凭证边界设计》:不转发用户凭证;biz 校验
-        服务令牌(X-Agent-Token)→ actAs 是存活真人 → 会话成员(数据层授权)。
-        """
-        resp = await self._client.get(
-            "/api/internal/agent/messages",
-            params={
-                "conversationId": conversation_id,
-                "limit": limit,
-                "beforeSeq": before_seq,
-                "actAs": act_as,
-            },
-        )
-        return self._unwrap(resp)
-
-    async def pull_conversations_for(self, act_as: int) -> dict[str, Any]:
-        """服务委托(OBO)拉会话列表(批量聊天索引建索引用)。
-
-        返回 {"success": true, "data": [{conversationId, convType, title, lastActivity,
-        peerId?, peerName?}]},按活跃倒序。
-        """
-        resp = await self._client.get(
-            "/api/internal/agent/conversations",
-            params={"actAs": act_as},
-        )
-        return self._unwrap(resp)
-
     async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]:
-        """bot 模式拉群资料(群名 + 成员简卡;biz 校验 bot 属于该群)。
-
-        返回 {"success": true, "data": {"groupId", "name",
-        "members": [{"userId", "username", "nickname"}]}}(不含 bot 自己)。
-        供应答上下文:称呼成员昵称/知道群名;拉取失败调用方降级不带,不阻塞应答。
-        """
+        """bot 模式拉群资料(群名 + 成员简卡;biz 校验 bot 属于该群)。"""
         resp = await self._client.get(
             "/api/internal/agent/group-info",
             params={"groupId": group_id, "botUserId": bot_user_id},
@@ -116,11 +127,7 @@ class BizClient:
         mentions: list[Any] | None = None,
         extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """以 bot 身份发消息(biz 校验 bot 属于目标会话,client_msg_id 幂等)。
-
-        返回 {"success": true, "data": {"serverMsgId": int64, "seq": int64, "deduped": bool}}。
-        mentions/extra 缺省发送 [] / {},保证与 biz agentSendBody 的 RawMessage 契约一致。
-        """
+        """以 bot 身份发消息(biz 校验 bot 属于目标会话,client_msg_id 幂等)。"""
         resp = await self._client.post(
             "/api/internal/agent/send-message",
             json={
@@ -133,24 +140,6 @@ class BizClient:
                 "extra": extra or {},
             },
         )
-        return self._unwrap(resp)
-
-    async def sync_settings(
-        self,
-        user_id: int,
-        proactive_enabled: bool | None = None,
-        chat_index_enabled: bool | None = None,
-    ) -> dict[str, Any]:
-        """同步用户开关(主动感知 / 聊天索引);biz upsert 到薄表并失效开关缓存。
-
-        None 表示本次不改该开关(键直接缺省,对齐 biz 的 *bool 指针语义)。
-        """
-        body: dict[str, Any] = {"userId": user_id}
-        if proactive_enabled is not None:
-            body["proactiveEnabled"] = proactive_enabled
-        if chat_index_enabled is not None:
-            body["chatIndexEnabled"] = chat_index_enabled
-        resp = await self._client.post("/api/internal/agent/settings", json=body)
         return self._unwrap(resp)
 
     async def close(self) -> None:

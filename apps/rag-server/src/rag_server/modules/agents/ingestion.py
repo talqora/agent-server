@@ -1,0 +1,195 @@
+"""Agent 知识摄取:切分 → embedding → 双写(PG 分片 + Milvus 向量)。
+
+- 文本条目:在 HTTP 请求内同步执行(内容 ≤ 8000 字,失败置 failed 可 PUT 重试);
+- 文档:worker 消费 agent_knowledge_ingest 作业后执行(状态直接看 AgentDocument 行)。
+
+双写顺序:先写 PG 分片拿 chunk_id → upsert Milvus(payload 带 chunk_id);
+重试幂等靠开写前清掉该 source 的旧分片与旧向量。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from agent_core.llm import LlmClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from rag_server.modules.agents.knowledge_store import AgentKnowledgeStore, KnowledgePoint
+from rag_server.modules.agents.parser import parse_to_text
+from rag_server.modules.agents.repository import AgentRepository
+from rag_server.modules.agents.splitter import SplitOptions, estimate_tokens, split_text
+from rag_server.settings import Settings
+
+logger = logging.getLogger("rag_server.agents.ingestion")
+
+SOURCE_TEXT = "text"
+SOURCE_DOC = "doc"
+
+
+def _error_message(exc: Exception) -> str:
+    return (str(exc) or exc.__class__.__name__)[:1000]
+
+
+class AgentKnowledgeIngestion:
+    def __init__(
+        self,
+        *,
+        session_factory: async_sessionmaker[AsyncSession] | None = None,
+        repo: AgentRepository | None = None,
+        llm: LlmClient,
+        store: AgentKnowledgeStore,
+        settings: Settings,
+    ) -> None:
+        if repo is None and session_factory is None:
+            raise ValueError("repo 或 session_factory 至少提供一个")
+        self._repo = repo if repo is not None else AgentRepository(session_factory)  # type: ignore[arg-type]
+        self._llm = llm
+        self._store = store
+        self._settings = settings
+
+    async def ingest_item(self, item_id: int) -> None:
+        """切分并写入一条文本知识条目(成功 ready,失败 failed + error_msg)。"""
+        item = await self._repo.get_item(item_id)
+        if item is None:
+            raise RuntimeError(f"知识条目不存在: {item_id}")
+        cleared = False
+        try:
+            await self._repo.update_item_fields(item_id, {"status": "pending", "error_msg": None})
+            texts = split_text(
+                item.content,
+                SplitOptions(
+                    chunk_size=self._settings.chunk_size,
+                    chunk_overlap=self._settings.chunk_overlap,
+                ),
+            )
+            if not texts:
+                raise RuntimeError("知识条目内容为空,无法切分")
+            await self._clear_source(
+                agent_id=item.agent_id, source_type=SOURCE_TEXT, source_id=item_id
+            )
+            cleared = True
+            await self._write_source(
+                agent_id=item.agent_id,
+                source_type=SOURCE_TEXT,
+                source_id=item_id,
+                texts=texts,
+            )
+            await self._repo.update_item_fields(item_id, {"status": "ready", "error_msg": None})
+            logger.info("知识条目摄取完成 item=%s chunks=%d", item_id, len(texts))
+        except Exception as exc:
+            await self._mark_item_failed(item, exc, cleared=cleared)
+            raise
+
+    async def ingest_document(self, document_id: int) -> None:
+        """解析文档 → 切分 → embedding → 双写;更新 AgentDocument 状态与 chunk_count。"""
+        doc = await self._repo.get_document(document_id)
+        if doc is None:
+            raise RuntimeError(f"知识文档不存在: {document_id}")
+        cleared = False
+        try:
+            await self._repo.update_document_fields(
+                document_id, {"status": "processing", "error_msg": None}
+            )
+            raw = await asyncio.to_thread(Path(doc.storage_path).read_bytes)
+            text = await asyncio.to_thread(parse_to_text, raw, doc.filename)
+            texts = split_text(
+                text,
+                SplitOptions(
+                    chunk_size=self._settings.chunk_size,
+                    chunk_overlap=self._settings.chunk_overlap,
+                ),
+            )
+            if not texts:
+                raise RuntimeError("文档未提取到任何文本(可能是纯图片/扫描件或空文档)")
+            await self._clear_source(
+                agent_id=doc.agent_id, source_type=SOURCE_DOC, source_id=document_id
+            )
+            cleared = True
+            await self._write_source(
+                agent_id=doc.agent_id,
+                source_type=SOURCE_DOC,
+                source_id=document_id,
+                texts=texts,
+            )
+            await self._repo.update_document_fields(
+                document_id,
+                {"status": "ready", "error_msg": None, "chunk_count": len(texts)},
+            )
+            logger.info("知识文档摄取完成 doc=%s chunks=%d", document_id, len(texts))
+        except Exception as exc:
+            message = _error_message(exc)
+            if cleared:
+                await self._cleanup_partial(
+                    agent_id=doc.agent_id, source_type=SOURCE_DOC, source_id=document_id
+                )
+            await self._repo.update_document_fields(
+                document_id, {"status": "failed", "error_msg": message}
+            )
+            logger.warning("知识文档摄取失败 doc=%s: %s", document_id, message)
+            raise
+
+    async def _write_source(
+        self, *, agent_id: int, source_type: str, source_id: int, texts: list[str]
+    ) -> None:
+        """分批 embedding + 双写(PG 分片拿 chunk_id → Milvus upsert)。"""
+        batch_size = max(1, self._settings.embed_batch)
+        for start in range(0, len(texts), batch_size):
+            batch = texts[start : start + batch_size]
+            vectors = await self._llm.embed(batch)
+            points: list[KnowledgePoint] = []
+            for offset, (content, vector) in enumerate(zip(batch, vectors, strict=True)):
+                chunk_index = start + offset
+                point_id = str(uuid4())
+                chunk_id = await self._repo.create_chunk(
+                    agent_id=agent_id,
+                    source_type=source_type,
+                    source_id=source_id,
+                    chunk_index=chunk_index,
+                    content=content,
+                    token_count=estimate_tokens(content),
+                    vector_id=point_id,
+                )
+                points.append(
+                    KnowledgePoint(
+                        id=point_id,
+                        vector=vector,
+                        agent_id=agent_id,
+                        chunk_id=chunk_id,
+                        chunk_index=chunk_index,
+                    )
+                )
+            await self._store.upsert_chunks(points)
+
+    async def _clear_source(self, *, agent_id: int, source_type: str, source_id: int) -> None:
+        """重试清场:先删旧向量(失败则中止、保留旧 PG 分片),成功后再删 PG 旧分片。"""
+        old_chunks = await self._repo.list_chunks_by_source(
+            agent_id=agent_id, source_type=source_type, source_id=source_id
+        )
+        old_vector_ids = [c.vector_id for c in old_chunks]
+        if old_vector_ids:
+            await self._store.delete_by_ids(old_vector_ids)
+        await self._repo.delete_chunks_by_source(source_type=source_type, source_id=source_id)
+
+    async def _cleanup_partial(self, *, agent_id: int, source_type: str, source_id: int) -> None:
+        try:
+            await self._clear_source(
+                agent_id=agent_id, source_type=source_type, source_id=source_id
+            )
+        except Exception:
+            logger.warning("清理失败摄取残留失败 source=%s/%s", source_type, source_id)
+
+    async def _mark_item_failed(self, item: Any, exc: Exception, *, cleared: bool) -> None:
+        message = _error_message(exc)
+        item_id = int(item.id)
+        agent_id = int(item.agent_id)
+        if cleared:
+            # 清场已成功 → 清理本次失败可能写下的半成品分片/向量;
+            # 若清场本身失败(旧数据保持完整),不能动旧 PG 分片,交给下次重试重清。
+            await self._cleanup_partial(
+                agent_id=agent_id, source_type=SOURCE_TEXT, source_id=item_id
+            )
+        await self._repo.update_item_fields(item_id, {"status": "failed", "error_msg": message})

@@ -24,8 +24,10 @@ logger = logging.getLogger("agent_core.queue")
 RUN_JOB_KIND_INGESTION = "ingestion"
 RUN_JOB_KIND_AGENT = "agent"
 RUN_JOB_KIND_DEMO = "demo"
-# biz 桥接入站事件(S1 底座:webhook 幂等落库后转队列;S2 接入 LLM 编排)
+# biz 桥接入站事件(webhook 幂等落库后转队列)
 RUN_JOB_KIND_AGENT_EVENT = "agent_event"
+# Agent 知识文档异步摄取(解析/切分/embedding/双写分片与向量)
+RUN_JOB_KIND_AGENT_KNOWLEDGE_INGEST = "agent_knowledge_ingest"
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,14 @@
-"""biz 桥接的持久化服务:事件幂等落库 + bot 登记 upsert(纯 CRUD,无编排)。"""
+"""biz 桥接的持久化服务:事件幂等落库(纯 CRUD,无编排)。"""
 
 from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from rag_server.db.models import AgentBot, InboundEvent
+from rag_server.db.models import InboundEvent
 
 
 class InboundEventService:
@@ -51,38 +51,3 @@ class InboundEventService:
                 return int(existing_id), False
             await session.commit()
             return int(event_id), True
-
-
-class BotRegistryService:
-    """群化身登记簿:按 bot_user_id upsert agent_bots(enabled 取 biz 推送值)。"""
-
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
-        self._sf = session_factory
-
-    async def upsert(
-        self,
-        *,
-        bot_user_id: int,
-        group_id: int,
-        owner_user_id: int,
-        enabled: bool,
-    ) -> None:
-        """按 bot_user_id upsert:biz 开启/停用群助手都会推最新状态过来。"""
-        async with self._sf() as session:
-            stmt = pg_insert(AgentBot).values(
-                bot_user_id=bot_user_id,
-                group_id=group_id,
-                owner_user_id=owner_user_id,
-                enabled=enabled,
-            )
-            stmt = stmt.on_conflict_do_update(
-                constraint="uq_agent_bots_bot_user_id",
-                set_={
-                    "group_id": stmt.excluded.group_id,
-                    "owner_user_id": stmt.excluded.owner_user_id,
-                    "enabled": stmt.excluded.enabled,
-                    "updated_at": func.now(),
-                },
-            )
-            await session.execute(stmt)
-            await session.commit()
