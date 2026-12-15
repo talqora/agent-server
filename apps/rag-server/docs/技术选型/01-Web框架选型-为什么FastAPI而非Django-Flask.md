@@ -1,4 +1,4 @@
-# Web 框架选型：为什么是 FastAPI,而不是 Django / Flask
+# 01 · Web 框架选型：为什么是 FastAPI,而不是 Django / Flask
 
 > Python 重写(feat/python-rewrite)的框架决策报告。结论先行:**这不是"哪个框架更好"的信仰题,
 > 而是"本服务的负载画像需要什么"的匹配题**——agent-server 是一个 SSE 长连接 + 全程 await 外部
@@ -112,6 +112,6 @@ sequenceDiagram
 
 **FastAPI。** 决定性理由按权重:①ASGI 异步模型与"SSE 长连接 + 全程等 LLM"的负载画像同构(Django/Flask 在这条上是模型级不匹配,不是调优能解决的);②类型注解一份顶三份(校验/文档/IDE),与已定的"边界 pydantic"策略同一地基;③不绑 ORM/用户体系,与 SQLAlchemy/JWKS/Pulsar 的既定选型零冲突;④AI 服务生态的事实标准,语料与人才密度最厚。Django 的全部王牌(ORM/Admin/全家桶)在本项目恰好全部用不上,Flask 则是"把 FastAPI 已内置的东西自己再拼一遍且并发模型还不对"。
 
-> 关联文档:《边界校验策略-pydantic守边界-内部素Python》(校验分层,与本选型共用 pydantic 地基)、
+> 关联文档:[边界校验策略-pydantic守边界-内部素Python](../契约与规范/03-边界校验策略-pydantic守边界-内部素Python.md)(校验分层,与本选型共用 pydantic 地基)、
 > 《用Python全面重写agent-server的技术利弊分析》(重写总账)、《双进程架构-HTTP与Worker-深度讲解》
 > (worker 侧不经框架,Pulsar consumer 独立进程,故本选型只关乎 HTTP 层)。

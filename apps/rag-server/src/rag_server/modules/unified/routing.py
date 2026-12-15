@@ -68,6 +68,13 @@ class IntentRouter:
     def __init__(self, *, llm: LlmClient) -> None:
         self._llm = llm
 
+    # 【RAG-09】用一次 LLM 调用判断请求走 fast 还是 agent,任何失败都降级 fast。
+    #
+    # 【执行流程】route 只把 query 去掉首尾空格转给 _classify;_classify 用 CLASSIFY_PROMPT
+    # (提示词里列了四个工具能力,让模型知道 agent 路径能干什么)加用户问题调 chat,
+    # 再把返回文本剥掉可能包的 markdown 代码围栏后 json.loads;取 path 字段,不在 fast/agent
+    # 白名单就抛错进 except —— 解析失败、超时、模型乱答都返回 path=fast、layer=llm_fallback,
+    # 保证路由环节出问题也不会让这次请求失败,只是退化成最便宜的直答。
     async def route(self, query: str) -> RouteDecision:
         return await self._classify(query.strip())
 
@@ -139,6 +146,12 @@ class RouteDecisionStore:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self._sf = session_factory
 
+    # 【RAG-10】把一次路由决策写进 route_decisions 表,供准确率评测与事后复盘。
+    #
+    # 【执行流程】开一个 session 组装 RouteDecisionRow:query 截 512、intent 截 32、
+    # path 截 16、reason 截 255、layer 截 16 —— 这些列是定长 varchar,超长会让 insert 失败;
+    # 然后 add + commit,再 refresh 拿回自增 id 与数据库生成的 created_at。
+    # 调用方 _save_decision 用 try/except 包住,落库失败只记日志,不影响这次回答。
     async def save(
         self,
         *,

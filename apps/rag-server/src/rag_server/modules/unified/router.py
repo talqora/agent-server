@@ -66,6 +66,12 @@ def _chat_service(ctx: CtxDep) -> ChatService:
     )
 
 
+# 【RAG-08】统一入口:校验参数与会话归属,做一次意图路由,再分派 fast / agent 两条路。
+#
+# 【执行流程】先剥空格校验 query 非空、不超过 2000 字符、topK 在 1-20 之间;然后
+# ensure_owned 确认会话属于本人 —— 这一步放在切换成 SSE 响应头之前,失败还能返回干净的
+# 404 JSON;接着用 perf_counter 计时长调 IntentRouter.route 拿决策(耗时记成 latency_ms);
+# 最后按 decision.path 分派:agent 走 _agent_path(入队 + 桥接事件流),其余走 _fast_path。
 @router.post("/chat")
 async def unified_chat(
     req: UnifiedChatReq,
@@ -118,6 +124,13 @@ async def unified_chat(
     )
 
 
+# 【RAG-11】fast path:先落路由决策,再复用 ChatService 流式直答,不产生 Pulsar 消息。
+#
+# 【执行流程】先把决策写进 route_decisions(评测留痕),再造 ChatService(检索器+LLM+
+# 会话服务装配好);返回的 StreamingResponse 里 event_stream 是异步生成器:每拿到一个
+# 事件 dict 就用 sse_frame 包一帧推给前端 —— token 逐字推,最后一帧 done 带 messageId
+# 与 citations;生成中途抛异常就转成一帧 error 结束,因为响应头已经发出,只能用流内
+# 事件报错,不能改 HTTP 状态码。
 async def _fast_path(
     *,
     ctx: CtxDep,
@@ -167,6 +180,12 @@ async def _agent_path(
     latency_ms: int,
 ) -> StreamingResponse:
     """agent path:存提问 → 建 run(挂 conversation)→ 入队 → SSE 桥接 run 事件流。"""
+    # 【RAG-14】把用户提问落进会话表,并回填标题 / 刷新排序时间。
+    #
+    # 【执行流程】先单开一个 session 插入 role=user 的 Message 并提交(与 fast path 顺序一致,
+    # 保证回答回来时会话里已有这次提问);再开一个 session 更新 Conversation:标题还是默认的
+    # "新对话"就用提问前 64 字回填,否则只把 updated_at 推到现在供列表排序。
+    # 两段分开提交,是为了中途失败也至少留下提问,不需要整段回滚。
     # 统一会话历史:与 fast path 一致先落用户提问(assistant 答案回写是 Phase 2)
     async with ctx.session_factory() as session:
         session.add(Message(conversation_id=conv.id, role="user", content=query))
@@ -181,6 +200,12 @@ async def _agent_path(
         )
         await session.commit()
 
+    # 【RAG-15】建 run 并把 agent 作业投进 Pulsar 队列。
+    #
+    # 【执行流程】create_run 落一行 runs(kind=agent_task,带上 conversation_id 把 run 归到
+    # 这个会话,对旧 /agent/tasks 用 task_session_id 归组的方式零影响),拿到 run_id;
+    # producer.send 投递一条 RunJob,worker 消费后才会真正跑工具编排 —— 所以这里只是"受理",
+    # 真正的答案由 worker 通过事件流回传;最后把 run_id 一并写进路由决策,方便按 run 复盘。
     run = await ctx.run_engine.create_run(
         user_id=user_id,
         kind="agent_task",
@@ -198,6 +223,12 @@ async def _agent_path(
         run_id=run.run_id,
     )
 
+    # 【RAG-16】把 worker 侧的 run 事件流搬进本次 HTTP 响应,前端只消费一条 SSE 流。
+    #
+    # 【执行流程】生成器先吐一帧 run_created(带 runId,前端记下它,断线后可用
+    # /runs/:runId/stream 续传),再交给 bridge_run_events 持续产出 run_started /
+    # tool_called / tool_result / final_answer / run_completed 等事件,event 名直接用事件类型,
+    # 前端按名分支渲染;异常同样降级成一帧 error(此时响应头已发出,只能走流内报错)。
     async def event_stream() -> AsyncIterator[str]:
         try:
             yield sse_frame("run_created", wire(ChatRunCreatedEvent(run_id=run.run_id)))

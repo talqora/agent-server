@@ -30,6 +30,14 @@ def _log_consume_failure(task: asyncio.Task[None]) -> None:
         logger.error("消费循环异常退出", exc_info=exc)
 
 
+# 【RAG-19】worker 主循环:建上下文 → 起消费者 → 等停止信号 → 优雅收尾退出。
+#
+# 【执行流程】先 build_core 建与 HTTP 进程同构的依赖,再造 RunProcessor(真正的处理函数)
+# 和 RunJobConsumer(把队列消息逐条交给 processor.process);给 SIGTERM/SIGINT 注册回调,
+# 回调只 set 一个 asyncio.Event(信号处理函数里不能做耗时操作);接着 create_task 跑
+# run_forever 并挂 done 回调 —— 消费循环异常退出必须打日志,否则进程还活着却不消费(踩过);
+# stop_event.wait() 阻塞到信号后:stop 停止拉新消息 → await 消费任务把手头消息处理完 →
+# close 消费者 → close_core,一条消息不会处理到一半被掐断。
 async def _run() -> None:
     settings = get_settings()
     setup_logging("rag-worker", settings.log_level)

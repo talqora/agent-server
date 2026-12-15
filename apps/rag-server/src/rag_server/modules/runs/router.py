@@ -32,6 +32,12 @@ from rag_server.errors import NotFoundError
 router = APIRouter(tags=["runs"])
 
 
+# 【RAG-33】入队一个演示作业,用来验证"建 run → 队列消费 → 事件流"整条链路。
+#
+# 【执行流程】create_run 落一行 kind=agent_task 的 run,producer.send 却发一条 kind=demo 的
+# RunJob —— run.kind 与 job.kind 故意不同:worker 里 demo 和真实 agent 任务的 run.kind 都是
+# agent_task,只能靠入队时的 job.kind 区分;接口立刻返回 runId,前端拿它订阅
+# /api/runs/:runId/stream 观察四个假步骤(parsing/chunking/embedding/indexing)推上来。
 @router.post("/runs/demo", status_code=202)
 async def demo(user_id: CurrentUserId, ctx: CtxDep, producer: ProducerDep) -> JSONResponse:
     """入队一个演示作业,返回 runId 供前端订阅进度。"""
@@ -67,6 +73,13 @@ def _frame_from_wire(ev: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# 【RAG-31】订阅某个 run 的 SSE 事件流,支持断线后从 Last-Event-ID 续传。
+#
+# 【执行流程】先 get_run 校验 run 存在且属于本人(否则 404),从 Last-Event-ID 头或
+# ?lastEventId= 解析起点 since_seq;event_stream 里必须"先订阅、后补发":先 subscribe_run
+# 让此后到达的实时事件进 Redis 连接缓冲,再 get_events_since 补发缺失事件并推进 watermark;
+# 补发完若 run 已是终态就直接收尾,否则转实时消费、只发 seq > watermark 的事件(去重),
+# 遇终态 return,finally 关订阅;EventSourceResponse 的 ping=15 每 15 秒发心跳,防代理掐掉空闲连接。
 @router.get("/runs/{run_id}/stream")
 async def stream(
     run_id: str,
@@ -115,6 +128,11 @@ async def stream(
     )
 
 
+# 【RAG-32】返回 run 快照:状态 + 全量已落库事件,供前端刷新页面时一次性补齐。
+#
+# 【执行流程】get_snapshot 一次取 run 与它的事件,校验 run 属于本人(否则 404);
+# 再逐字段转成 AgentRun / RunEventRow 线格式(时间统一 isoformat_ms、字段 camelCase),
+# 与 SSE 推送的 data 形状一致,于是前端刷新后可以用同一套渲染逻辑重放整段过程。
 @router.get("/runs/{run_id}")
 async def snapshot(run_id: str, user_id: CurrentUserId, ctx: CtxDep) -> JSONResponse:
     """运行快照:状态 + 全量事件(落库行形状)。"""

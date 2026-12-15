@@ -13,6 +13,13 @@ from agent_core.events import EventBus
 from agent_core.run_engine import TERMINAL_EVENT_TYPES, RunEngine, event_to_wire
 
 
+# 【RAG-17】把某个 run 的事件拼成一条不断号的流:已落库历史 + Redis 实时广播。
+#
+# 【执行流程】先 subscribe_run 订阅该 run 的 Redis 频道(从这一刻起到达的实时事件先进
+# 连接缓冲,不会丢),再 get_events_since 补发 since_seq 之后已落库的事件;然后转实时消费:
+# watermark 记录已发出的最大 sequence_no,seq ≤ watermark 的直接丢弃,用来消掉"补发区间"
+# 与"实时缓冲"重叠的重复事件;收到终态事件(completed/failed)立刻 return,finally 里
+# 关闭订阅释放 Redis 连接 —— 不关的话连接会随请求泄漏。
 async def bridge_run_events(
     run_engine: RunEngine, event_bus: EventBus, run_id: str, since_seq: int = 0
 ) -> AsyncIterator[dict[str, Any]]:

@@ -56,6 +56,13 @@ class AgentRunnerService:
             default_top_k=settings.rag_top_k,
         )
 
+    # 【RAG-22】组装提示词与工具清单,进入"问模型 → 看要不要调工具 → 再问"的多轮循环。
+    #
+    # 【执行流程】先造 ToolContext(带 user_id 做多租户过滤、run_id 便于日志定位),取全部
+    # 工具 schema;messages 以 system(SYSTEM_PROMPT)开头、接上 run.task;然后最多循环
+    # agent_max_iterations 轮,每轮 chat_with_tools 把 tools 一并交给模型、由它自己决定是否
+    # 调用工具;拿到的 message 立刻 append 进 messages,这样下一轮模型能看到自己上一轮说了
+    # 什么、调过什么,形成多步推理。
     async def run(self, run: RunRecord) -> None:
         ctx = ToolContext(user_id=run.user_id, run_id=run.run_id)
         tools = self._registry.schemas()
@@ -75,6 +82,13 @@ class AgentRunnerService:
                 )
                 return
 
+            # 【RAG-23】逐个执行模型要求的工具调用,把结果拼回对话再进下一轮。
+            #
+            # 【执行流程】只处理 type=function 的调用:先 _parse_args 把 arguments 这个
+            # JSON 字符串解析成 dict(空或不合法就当 {}),emit tool_called 让前端显示
+            # "正在调什么",再 _exec_tool 真正执行,emit tool_result(结果截 2000 字,
+            # 防单条事件过大);最后 append 一条 role=tool 且带 tool_call_id 的消息 ——
+            # 模型靠这个 id 把结果对回自己刚才的调用。工具失败不中断,错误文本喂回模型纠偏。
             for call in tool_calls:
                 if call.type != "function":
                     continue
@@ -87,6 +101,13 @@ class AgentRunnerService:
                 )
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
 
+        # 【RAG-24】模型给出不带工具调用的回答、或到达步数上限时,产出一条终态 final_answer。
+        #
+        # 【执行流程】循环里 message.tool_calls 为空就说明模型已经作答:emit final_answer
+        # (content 可能是空串)后 return,run 由外层 processor 负责收尾;若跑满
+        # agent_max_iterations 还在反复调工具(死循环风险,会把上下文和费用打爆),打 warning
+        # 并 emit 一条 truncated=True 的 final_answer —— 宁可给出"未得出结论",也不让 SSE
+        # 一直挂着没有终态事件,否则前端永远在等待动画。
         # 兜底:达到步数上限仍未收敛,给前端一个终态 final_answer 而非悬挂
         logger.warning(
             "run=%s 达到最大推理步数 %s", run.run_id, self._settings.agent_max_iterations
@@ -97,6 +118,12 @@ class AgentRunnerService:
             {"content": "(已达最大推理步数,未能得出最终答案)", "truncated": True},
         )
 
+    # 【RAG-25】按名取工具执行,任何异常都转成文本交给模型自己纠偏。
+    #
+    # 【执行流程】registry.get(name) 取不到就返回"未知工具"(模型可能编了不存在的工具名);
+    # 否则 await tool.run(args, ctx),工具内部抛异常时在这里捕获、打 error 日志,并返回
+    # "工具执行失败:原因" —— 单个工具出错不会让整个 run 崩,模型看到错误文本后可以换参数
+    # 或换工具重试,把失败变成下一轮推理的输入。
     async def _exec_tool(self, name: str, args: dict[str, Any], ctx: ToolContext) -> str:
         tool = self._registry.get(name)
         if tool is None:

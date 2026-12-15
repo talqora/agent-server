@@ -25,6 +25,12 @@ def orm_event_record(event: RunEvent) -> RunEventRecord:
     )
 
 
+# 【RAG-34】把 Run 的 ORM 行翻成前端线格式(会话详情、task 会话详情共用这一份)。
+#
+# 【执行流程】orm_event_record 先把 RunEvent 行搬成 agent-core 的 RunEventRecord,
+# 复用 event_to_wire 保证事件形状(runId/sequenceNo/eventType/payload/createdAt,camelCase)
+# 与 /runs/:runId/stream 的 data 完全一致;run_detail_wire 再拼 runId/kind/status/createdAt
+# 与 events 列表;progressMsg、task 有值才带,可选字段为空就不输出,前端少判一层 null。
 def run_detail_wire(run: Run) -> dict[str, Any]:
     """Run ORM → AgentRunDetail 线格式 dict(基础字段 + 落库行形状事件列表)。"""
     data: dict[str, Any] = {

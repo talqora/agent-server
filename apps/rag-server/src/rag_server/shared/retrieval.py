@@ -40,6 +40,13 @@ class RagRetriever:
         self._llm = llm
         self._vector = vector
 
+    # 【RAG-12】把问题向量化,按用户检索 top-k 片段,再回 Postgres 取原文。
+    #
+    # 【执行流程】先 llm.embed 得到查询向量(返回的是列表,取第 0 条),再交给
+    # vector.search_by_user —— user_id 条件写死在 agent-core 那层,业务代码拼不出漏掉
+    # 租户过滤的 Milvus filter,从结构上杜绝越权检索;命中为空直接返回 [];有命中就用
+    # chunk_id 一次性回查 DocumentChunk,按 Milvus 的相似度降序输出,Postgres 里已删的
+    # chunk 跳过,保证返回的每条引用都能读到正文。
     async def retrieve(self, user_id: int, query: str, top_k: int) -> list[RetrievedChunk]:
         """query 向量化 → 按 user 检索 top-k → 回 Postgres 取原文,保持相似度降序。"""
         vectors = await self._llm.embed(query)

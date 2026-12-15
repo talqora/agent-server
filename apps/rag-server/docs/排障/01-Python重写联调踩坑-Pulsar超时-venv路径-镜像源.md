@@ -1,4 +1,4 @@
-# Python 重写联调踩坑记录（Pulsar 超时 / venv 路径 / 镜像源等）
+# 01 · Python 重写联调踩坑记录（Pulsar 超时 / venv 路径 / 镜像源等）
 
 > 重写期间在本地全链路联调(真实 PG/Redis/Pulsar/Milvus)与镜像构建中实际踩到的坑。
 > 每条都是"现象 → 根因 → 修复"，供后续排障对照。

@@ -1,4 +1,4 @@
-# 边界校验策略：pydantic 守边界，内部素 Python
+# 03 · 边界校验策略：pydantic 守边界，内部素 Python
 
 > Python 重写（feat/python-rewrite）的既定决策之一。本文讲清:这个分层到底指什么、
 > 边界具体划在本项目哪几条线上、为什么"到处 pydantic"和"全部手写"都是错的、
