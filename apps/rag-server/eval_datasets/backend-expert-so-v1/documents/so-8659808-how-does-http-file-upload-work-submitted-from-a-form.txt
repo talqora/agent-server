@@ -1,0 +1,53 @@
+Title: How does HTTP file upload work, submitted from a form?
+Tags: http, file-upload, multipartform-data
+Source: https://stackoverflow.com/questions/8659808/how-does-http-file-upload-work-submitted-from-a-form
+License: CC BY-SA 4.0
+Question author: 0xSina
+
+Question:
+When I submit a simple form like this with a file attached:
+
+```
+<form enctype="multipart/form-data" action="http://localhost:3000/upload?upload_progress_id=12344" method="POST">
+<input type="hidden" name="MAX_FILE_SIZE" value="100000" />
+Choose a file to upload: <input name="uploadedfile" type="file" /><br />
+<input type="submit" value="Upload File" />
+</form>
+
+```
+
+How does it send the file internally? Is the file sent as part of the HTTP body as data? In the headers of this request, I don't see anything related to the name of the file.
+
+I just would like to know the internal workings of HTTP when sending a file.
+
+Accepted answer (score 422, author toddsundsted, license CC BY-SA 4.0):
+Let's take a look at what happens when you select a file and submit your form (I've truncated the headers for brevity):
+
+```
+POST /upload?upload_progress_id=12344 HTTP/1.1
+Host: localhost:3000
+Content-Length: 1325
+Origin: http://localhost:3000
+... other headers ...
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryePkpFF7tjBAqx29L
+
+------WebKitFormBoundaryePkpFF7tjBAqx29L
+Content-Disposition: form-data; name="MAX_FILE_SIZE"
+
+100000
+------WebKitFormBoundaryePkpFF7tjBAqx29L
+Content-Disposition: form-data; name="uploadedfile"; filename="hello.o"
+Content-Type: application/x-object
+
+... contents of file goes here ...
+------WebKitFormBoundaryePkpFF7tjBAqx29L--
+
+```
+
+NOTE: each boundary string must be prefixed with an extra `--`, just like in the end of the last boundary string. The example above already includes this, but it can be easy to miss. See comment by @Andreas below.
+
+Instead of URL encoding the form parameters, the form parameters (including the file data) are sent as sections in a multipart document in the body of the request.
+
+In the example above, you can see the input `MAX_FILE_SIZE` with the value set in the form, as well as a section containing the file data. The file name is part of the `Content-Disposition` header.
+
+The full details are here.

@@ -1,0 +1,26 @@
+Title: How do I get logs from all pods of a Kubernetes replication controller?
+Tags: logging, kubernetes, google-kubernetes-engine
+Source: https://stackoverflow.com/questions/33069736/how-do-i-get-logs-from-all-pods-of-a-kubernetes-replication-controller
+License: CC BY-SA 4.0
+Question author: Torsten Bronger
+
+Question:
+Running `kubectl logs` shows me the stderr/stdout of one Kubernetes container.
+
+How can I get the aggregated stderr/stdout of a set of pods, preferably those created by a certain replication controller?
+
+Accepted answer (score 493, author Adrian Ng, license CC BY-SA 4.0):
+You can use labels
+
+```
+kubectl logs -l app=elasticsearch
+
+```
+
+And you'd probably want to specify `--max-log-requests --all-containers --ignore-errors` in order to:
+
+- Specify the number of concurrent log streams (default is 5)
+
+- Include logs from pods with multiple containers
+
+- Continue to next pod on fatal error (e.g. logs could not be retrieved)

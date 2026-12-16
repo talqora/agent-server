@@ -1,0 +1,69 @@
+Title: WRONGTYPE Operation against a key holding the wrong kind of value php
+Tags: php, redis
+Source: https://stackoverflow.com/questions/37953019/wrongtype-operation-against-a-key-holding-the-wrong-kind-of-value-php
+License: CC BY-SA 4.0
+Question author: Trushar Narodia
+
+Question:
+I am using Laravel with Redis .When I am trying to access a key by get method then get following error "WRONGTYPE Operation against a key holding the wrong kind of value"
+
+I am using following code to access the key value -
+
+I use this code for get data from redis
+
+```
+$values = "l_messages";
+$value = $redis->HGETALL($values);
+print($value);
+
+```
+
+Accepted answer (score 991, author Phoebe Li, license CC BY-SA 4.0):
+Redis supports many data types. You need to know what type of value that a key maps to. For each data type, the command to retrieve it is different.
+
+Use the `TYPE key` command to check the type of value a key is mapping to.
+
+Here are the commands to retrieve key value(s) for some of the common data types:
+
+Data Type
+Command
+Function
+
+string
+`GET key`
+Get value
+
+hash
+`HKEYS key`
+List fields
+
+`HGET key field`
+Get field value
+
+`HMGET key field field…`
+Get multiple field values
+
+`HGETALL key`
+Get all field values
+
+list
+`LLEN key`
+Get length
+
+`LINDEX key index`
+Get value at index
+
+`LRANGE key start stop`
+Get values in range
+
+set
+`SMEMBERS key`
+List all set members
+
+sorted set
+`ZSCORE key member`
+Get score of member
+
+stream
+`XRANGE key start stop`
+Get stream entries in range

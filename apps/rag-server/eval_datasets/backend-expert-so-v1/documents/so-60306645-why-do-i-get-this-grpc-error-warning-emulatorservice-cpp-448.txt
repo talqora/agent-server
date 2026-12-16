@@ -1,0 +1,17 @@
+Title: Why do I get this GRPC Error "WARNING: EmulatorService.cpp:448: Cannot find certfile" when I start the emulator?
+Tags: grpc
+Source: https://stackoverflow.com/questions/60306645/why-do-i-get-this-grpc-error-warning-emulatorservice-cpp448-cannot-find-cert
+License: CC BY-SA 4.0
+Question author: user12927500
+
+Question:
+Good evening everyone, I have only been dealing with Java and Android Studio for a few months, can someone help me to solve this error? It occurs every time the emulator starts. Thank you
+
+Emulator: Started GRPC server at 127.0.0.1:8554
+
+Emulator: emulator: WARNING: EmulatorService.cpp:448: Cannot find certfile: C:\Users\Sawye.android\emulator-grpc.cer security will be disabled.
+
+Accepted answer (score 7, author Serkan Yıldırım, license CC BY-SA 4.0):
+Here my scenario: I closed the emulator with force quit. After restarting emulator, I always got this error.
+
+Fix: I opened the AVD Manager in Android Studio by selecting Tools > AVD Manager menu. In the opened popup, I chose Wipe Data option as can be seen below image. After that, I restarted emulator and it worked !!!

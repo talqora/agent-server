@@ -1,0 +1,49 @@
+Title: How do I set a number of retry attempts in RabbitMQ?
+Tags: .net, queue, rabbitmq, consumer
+Source: https://stackoverflow.com/questions/23158310/how-do-i-set-a-number-of-retry-attempts-in-rabbitmq
+License: CC BY-SA 4.0
+Question author: user2689570
+
+Question:
+I am using RabbitMQ and I have a queue that holds email messages. My consumer service de-queues messages and attempts to send them. If, for any reason, my consumer cannot send the message, I would like to re-queue the message to send again.
+
+I realize I can do a basicNack and set the requeue flag to be true, however, I don't want to requeue the message indefinitely (say, if our email system goes down, I don't want to continuously requeue unsent messages). I would like to define a finite number of times that I can requeue the message to be sent again.
+
+I can't set a field on the email message object, however, when I dequeue it and send a nack. The updated field is not present on the message in the queue.
+
+Is there any other way in which I can approach this?
+
+Accepted answer (score 116, author pinepain, license CC BY-SA 4.0):
+Update from 2023 based on quorum queue's way of poison message handling:
+
+Quorum queues keep track of the number of unsuccessful delivery attempts and expose it in the "x-delivery-count" header that is included with any redelivered message.
+
+They've also added a support of policies to limit re-deliveries:
+
+It is possible to set a delivery limit for a queue using a policy argument, delivery-limit.
+
+So given this new additions (and deprecation of classic queues) the original answer below might be no longer relevant for latest RabbitMQ versions.
+
+Original answer (before queue and stream queues were added):
+
+There are no such feature like retry attempts in RabbitMQ (as well as in AMQP protocol).
+
+Possible solution to implement retry attempts limit behavior:
+
+-
+Redeliver message if it was not previously redelivered (check `redelivered` parameter on `basic.deliver` method - your library should have some interface for this) and drop it and then catch in dead letter exchange, then process somehow.
+
+-
+Each time message cannot be processed publish it again but set or increment/decrement header field, say `x-redelivered-count` (you can chose any name you like, though). To get control over redeliveries in this case you have to check the field you set whether it reaches some limit (top or bottom - 0 is my choise, a-la `ttl` in ip header from tcp/ip).
+
+-
+Store message unique key (say uuid, but you have to set it manually when you publish message) in Redis, memcache or other storage, even in mysql alongside with redeliveries count and then on each redelivery increment/decrement this value until it reach the limit.
+
+-
+(for real geeks) write plugin that will implement such behavior like you want.
+
+The pro of #3 is that redelivered message stay in queue head. This is important if you have long queue or if message order is important for you (note, that redeliveries will break strict messages order, see official docs for details or this question on SO).
+
+P.S.:
+
+There is similar answer in this topic, but in php. Look through it, maybe it helps you a bit (start reading it from words "There are multiple techniques to deal with cycle redeliver problem".

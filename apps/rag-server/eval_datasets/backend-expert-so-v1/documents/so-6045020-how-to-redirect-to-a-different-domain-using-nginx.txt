@@ -1,0 +1,29 @@
+Title: How to redirect to a different domain using Nginx?
+Tags: http-redirect, nginx, vhosts
+Source: https://stackoverflow.com/questions/6045020/how-to-redirect-to-a-different-domain-using-nginx
+License: CC BY-SA 4.0
+Question author: deb
+
+Question:
+How can I redirect `mydomain.example` and any subdomain `*.mydomain.example` to `www.adifferentdomain.example` using Nginx?
+
+Accepted answer (score 398, author kolbyjack, license CC BY-SA 4.0):
+server_name supports suffix matches using `.mydomain.example` syntax:
+
+```
+server {
+ server_name .mydomain.example;
+ rewrite ^ http://www.adifferentdomain.example$request_uri? permanent;
+}
+
+```
+
+or on any version 0.9.1 or higher:
+
+```
+server {
+ server_name .mydomain.example;
+ return 301 http://www.adifferentdomain.example$request_uri;
+}
+
+```

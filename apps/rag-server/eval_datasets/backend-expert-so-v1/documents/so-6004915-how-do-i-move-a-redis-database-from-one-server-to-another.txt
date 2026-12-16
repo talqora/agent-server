@@ -1,0 +1,44 @@
+Title: How do I move a Redis database from one server to another?
+Tags: database, redis, data-migration, database-migration
+Source: https://stackoverflow.com/questions/6004915/how-do-i-move-a-redis-database-from-one-server-to-another
+License: CC BY-SA 4.0
+Question author: ErJab
+
+Question:
+I currently have a live Redis server running on a cloud instance, and I want to migrate this Redis server to a new cloud instance and use that instance as my new Redis server. If it were MySQL, I would export the database from the old server and import it into the new server. How should I do this with Redis?
+
+P.S.: I'm not looking to set up replication. I want to completely migrate the Redis server to a new instance.
+
+Accepted answer (score 343, author Wilfred Hughes, license CC BY-SA 4.0):
+First, create a dump on server A.
+
+```
+A$ redis-cli
+127.0.0.1:6379> CONFIG GET dir
+1) "dir"
+2) "/var/lib/redis/"
+127.0.0.1:6379> SAVE
+OK
+
+```
+
+This ensures `dump.rdb` is completely up-to-date, and shows us where it is stored (`/var/lib/redis/dump.rdb` in this case). `dump.rdb` is also periodically written to disk automatically.
+
+Next, copy it to server B:
+
+```
+A$ scp /var/lib/redis/dump.rdb myuser@B:/tmp/dump.rdb
+
+```
+
+Stop the Redis server on B, copy dump.rdb (ensuring permissions are the same as before), then start.
+
+```
+B$ sudo service redis-server stop
+B$ sudo cp /tmp/dump.rdb /var/lib/redis/dump.rdb
+B$ sudo chown redis: /var/lib/redis/dump.rdb
+B$ sudo service redis-server start
+
+```
+
+The version of Redis on B must be greater or equal than that of A, or you may hit compatibility issues.

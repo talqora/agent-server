@@ -1,0 +1,60 @@
+Title: How does Ballerina differ from other languages?
+Tags: wso2, microservices, ballerina
+Source: https://stackoverflow.com/questions/42358521/how-does-ballerina-differ-from-other-languages
+License: CC BY-SA 4.0
+Question author: Abimaran Kugathasan
+
+Question:
+Ballerina is a general purpose, concurrent and strongly typed
+ programming language with both textual and graphical syntaxes for
+ better integration
+
+- Is Ballerina an interpreted language?
+
+- How to build Ballerina programs? Do we need to set Ballerina Home or
+any other system variables?
+
+- How Ballerina supports dependency management? Are there any recommended
+build tools?
+
+- What kind of tasks are recommended to do with Ballerina? Is it only suitable to do a specific task such as integration of various system?
+
+- Where can I find language specification and what are the supported types in Ballerina?
+
+Accepted answer (score 30, author Sameera Jayasoma, license CC BY-SA 4.0):
+- Is Ballerina an interpreted language?
+
+Ballerina is a compiled programming language. It compiles to a platform-neutral binary form which is then interpreted by the Ballerina runtime.
+
+- How to build Ballerina programs? Do we need to set Ballerina Home or any other system variables?
+
+There is no system variable concept when it comes to Ballerina. Download and install the OS-specific installer from https://ballerina.io/downloads/
+
+Running Ballerina programs
+
+Use `ballerina run` command to compile and run Ballerina programs.
+
+```
+$ ballerina run hello.bal
+Hello, World!
+
+```
+
+Use `ballerina build` command to produce a statically-linked executable binary with the extension "balx". Then use `ballerina run` command to run the program.
+
+```
+$ ballerina build hello.bal
+$ ls
+hello.bal hello.balx
+$ ballerina run hello.balx
+Hello, World!
+
+```
+
+- How Ballerina supports dependency management? Are there any recommended build tools?
+
+A Ballerina program usually consists of multiple Ballerina packages. A package is a collection of source files. It defines a namespace and the symbols in all the source files in the package belong to that namespace. If you want to refer to a symbol defined in another package, you need to first import that package, then you can refer to the symbol with the package name.
+
+When you want to execute or build a Ballerina program, Ballerina resolves all your import packages using your program directory, built-in repository (Ballerina distribution contains all the core library package as well as some third-party connector packages ), or the Ballerina repository directory. Ballerina repository is the local repository available in your machine.
+
+We will develop tools for you to manage the Ballerina repository in the future.

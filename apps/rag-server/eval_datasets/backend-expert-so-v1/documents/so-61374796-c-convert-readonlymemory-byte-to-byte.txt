@@ -1,0 +1,42 @@
+Title: C# Convert ReadOnlyMemory<byte> to byte[]
+Tags: c#, rabbitmq
+Source: https://stackoverflow.com/questions/61374796/c-convert-readonlymemorybyte-to-byte
+License: CC BY-SA 4.0
+Question author: Jebathon
+
+Question:
+Given ReadOnlyMemory Struct I want to convert the stream into a string
+
+I have the following code:
+
+```
+var body = ea.Body; //ea.Body is of Type ReadOnlyMemory<byte>
+var message = Encoding.UTF8.GetString(body);
+Console.WriteLine(" [x] Received {0}", message);
+
+```
+
+And it gives the following error. I am using the latest C# with .NET CORE 3.1
+
+Which is funny because I am literally copy pasting the Hello World example of a major product called RabbitMQ and it doesn't compile.
+
+Accepted answer (score 101, author Jeff, license CC BY-SA 4.0):
+You cannot drop a thing that's read-only into a slot typed as `byte[]`, because `byte[]`s are writable and that would defeat the purpose. It looks like RabbitMQ changed their API in February and perhaps forgot to update the sample code.
+
+A quick workaround is to use `.ToArray()`:
+
+```
+var body = ea.Body.ToArray();
+var message = Encoding.UTF8.GetString(body);
+Console.WriteLine(" [x] Received {0}", message);
+
+```
+
+Edit: Since this was accepted, I'll amend it with the better solution posed by Dmitry and zenseb which is to use `.Span`:
+
+```
+var body = ea.Body.Span;
+var message = Encoding.UTF8.GetString(body);
+Console.WriteLine(" [x] Received {0}", message);
+
+```

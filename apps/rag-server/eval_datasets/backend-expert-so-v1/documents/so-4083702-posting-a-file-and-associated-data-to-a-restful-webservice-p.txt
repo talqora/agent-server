@@ -1,0 +1,25 @@
+Title: Posting a File and Associated Data to a RESTful WebService preferably as JSON
+Tags: json, rest, grails, file-upload
+Source: https://stackoverflow.com/questions/4083702/posting-a-file-and-associated-data-to-a-restful-webservice-preferably-as-json
+License: CC BY-SA 4.0
+Question author: Gregg
+
+Question:
+In an application I am developing RESTful API and we want the client to send data as JSON. Part of this application requires the client to upload a file (usually an image) as well as information about the image.
+
+I'm having a hard time tracking down how this happens in a single request. Is it possible to Base64 the file data into a JSON string? Am I going to need to perform 2 posts to the server? Should I not be using JSON for this?
+
+As a side note, we're using Grails on the backend and these services are accessed by native mobile clients (iPhone, Android, etc), if any of that makes a difference.
+
+Accepted answer (score 881, author Daniel T., license CC BY-SA 4.0):
+I asked a similar question here:
+
+How do I upload a file with metadata using a REST web service?
+
+You basically have three choices:
+
+- Base64 encode the file, at the expense of increasing the data size by around 33%, and add processing overhead in both the server and the client for encoding/decoding.
+
+- Send the file first in a `multipart/form-data` POST, and return an ID to the client. The client then sends the metadata with the ID, and the server re-associates the file and the metadata.
+
+- Send the metadata first, and return an ID to the client. The client then sends the file with the ID, and the server re-associates the file and the metadata.

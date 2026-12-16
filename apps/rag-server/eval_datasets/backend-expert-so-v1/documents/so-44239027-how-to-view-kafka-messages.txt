@@ -1,0 +1,16 @@
+Title: How to view Kafka messages?
+Tags: apache-kafka
+Source: https://stackoverflow.com/questions/44239027/how-to-view-kafka-messages
+License: CC BY-SA 4.0
+Question author: Sandy
+
+Question:
+Is there any way I can view the message content sent to Kafka for a given topic? Say something like viewing this topic's last five messages, if possible.
+
+Accepted answer (score 225, author vatsal mevada, license CC BY-SA 4.0):
+You can use console consumer to view messages produced on some topic:
+
+```
+bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic test --from-beginning
+
+```

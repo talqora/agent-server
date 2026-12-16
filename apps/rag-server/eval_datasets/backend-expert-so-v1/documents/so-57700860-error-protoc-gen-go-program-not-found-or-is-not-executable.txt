@@ -1,0 +1,58 @@
+Title: Error "protoc-gen-go: program not found or is not executable"
+Tags: go, protocol-buffers, grpc, proto, protoc
+Source: https://stackoverflow.com/questions/57700860/error-protoc-gen-go-program-not-found-or-is-not-executable
+License: CC BY-SA 4.0
+Question author: Mayank Gupta
+
+Question:
+I am trying to build a sample application with Go gRPC, but I am unable to generate the code using "protoc"
+
+I have installed the required libraries and Go packages using:
+
+- `go get -u google.golang.org/grpc`
+
+- `go get -u github.com/golang/protobuf/protoc-gen-go`
+
+I have tried setting the path as well, but no luck.
+
+Sample "proto" file:
+
+```
+syntax = "proto3";
+
+package greet;
+option go_package="greetpb";
+
+service GreetService{}
+
+```
+
+Error message:
+
+"protoc-gen-go: program not found or is not executable
+
+--go_out: protoc-gen-go: Plugin failed with status code 1."
+
+Accepted answer (score 62, author Mayank Gupta, license CC BY-SA 4.0):
+I resolved it by following these steps:
+
+Install the Go library using:
+
+```
+go get -u github.com/golang/protobuf/{proto,protoc-gen-go}
+
+```
+
+- Run `vim ~/.bash_profile`
+
+- Add:
+
+```
+export GO_PATH=~/go
+export PATH=$PATH:/$GO_PATH/bin
+
+```
+
+- Run `source ~/.bash_profile`
+
+Reference: Unable to build protobuf to go endpoint

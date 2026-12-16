@@ -1,0 +1,42 @@
+Title: Are you trying to mount a directory onto a file (or vice-versa)?
+Tags: docker, nginx
+Source: https://stackoverflow.com/questions/45972812/are-you-trying-to-mount-a-directory-onto-a-file-or-vice-versa
+License: CC BY-SA 4.0
+Question author: Steven Luo
+
+Question:
+I have a docker with version `17.06.0-ce`. When I trying to install NGINX using docker with command:
+
+```
+docker run -p 80:80 -p 8080:8080 --name nginx -v $PWD/www:/www -v $PWD/conf/nginx.conf:/etc/nginx/nginx.conf -v $PWD/logs:/wwwlogs -d nginx:latest
+
+```
+
+It shows that
+
+docker: Error response from daemon: oci runtime error:
+ container_linux.go:262: starting container process caused
+ "process_linux.go:339: container init caused \"rootfs_linux.go:57:
+ mounting \\"/appdata/nginx/conf/nginx.conf\\" to rootfs
+ \\"/var/lib/docker/aufs/mnt/dcea22444e9ffda114593b18fc8b574adfada06947385aedc2ac09f199188fa0\\"
+ at
+ \\"/var/lib/docker/aufs/mnt/dcea22444e9ffda114593b18fc8b574adfada06947385aedc2ac09f199188fa0/etc/nginx/nginx.conf\\"
+ caused \\"not a directory\\"\""
+ : Are you trying to mount a directory onto a file (or vice-versa)? Check if the specified host path exists and is the expected type.
+
+If do not mount the `nginx.conf` file, everything is okay. So, how can I mount the configuration file?
+
+Accepted answer (score 50, author 6be709c0, license CC BY-SA 4.0):
+Because docker will recognize `$PWD/conf/nginx.conf` as a folder and not as a file. Check whether the `$PWD/conf/` directory contains `nginx.conf` as a directory.
+
+Test with
+
+```
+> cat $PWD/conf/nginx.conf
+cat: nginx.conf/: Is a directory
+
+```
+
+Otherwise, open a Docker issue.
+
+It's working fine for me with same configuration.

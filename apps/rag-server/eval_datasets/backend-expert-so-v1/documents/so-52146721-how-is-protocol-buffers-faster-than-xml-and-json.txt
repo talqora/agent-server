@@ -1,0 +1,43 @@
+Title: How is Protocol Buffers faster than XML and JSON?
+Tags: json, protocol-buffers, grpc
+Source: https://stackoverflow.com/questions/52146721/how-is-protocol-buffers-faster-than-xml-and-json
+License: CC BY-SA 4.0
+Question author: gravetii
+
+Question:
+I recently started reading and employing gRPC in my work.
+
+gRPC uses Protocol Buffers internally as its interface definition language.
+
+I keep reading that Protocol Buffers perform much better and faster than JSON and XML.
+
+What I fail to understand is:
+
+- How do they do that?
+
+- What design in Protocol Buffers actually makes them faster than XML and JSON?
+
+Accepted answer (score 55, author Marc Gravell, license CC BY-SA 4.0):
+String representations of data:
+
+- require text encode/decode (which can be cheap, but is still an extra step)
+
+- requires complex parse code, especially if there are human-friendly rules like "must allow whitespace"
+
+- usually involves more bandwidth—so more actual payload to churn—due to embedding of things like names, and (again) having to deal with human-friendly representations (how to tokenize the syntax, for example)
+
+- often requires lots of intermediate string instances that are used for member-lookups, etc.
+
+Both text-based and binary-based serializers can be fast and efficient (or slow and horrible)... just: binary serializers have the scales tipped in their advantage. This means that a "good" binary serializer will usually be faster than a "good" text-based serializer.
+
+Let's compare a basic example of encoding the integer 42:
+
+- JSON: `{"id":42}` (9 bytes assuming ASCII/UTF-8 and no whitespace)
+
+- XML: `<id>42</id>` (11 bytes assuming ASCII/UTF-8, no whitespace and no namespace noise)
+
+- Protocol Buffers: `0x08 0x2a` (2 bytes)
+
+Now imagine writing a general-purpose XML or JSON parser, and all the ambiguities and scenarios you need to handle just at the text layer, then you need to map the text token `"id"` to a member, then you need to do an integer parse on `"42"`.
+
+In Protocol Buffers, the payload is smaller, plus the math is simple, and the member-lookup is an integer (so: suitable for a very fast `switch`/jump).

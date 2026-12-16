@@ -1,0 +1,34 @@
+Title: Redis is single-threaded, then how does it do concurrent I/O?
+Tags: multithreading, redis, concurrency, epoll, kqueue
+Source: https://stackoverflow.com/questions/10489298/redis-is-single-threaded-then-how-does-it-do-concurrent-i-o
+License: CC BY-SA 4.0
+Question author: Przemysław Pietrzkiewicz
+
+Question:
+Trying to grasp some basics of Redis I came across an interesting blog post .
+
+The author states:
+
+Redis is single-threaded with epoll/kqueue and scale indefinitely in terms of I/O concurrency.
+
+I surely misunderstand the whole threading thing, because I find this statement puzzling. If a program is single-threaded, how does it do anything concurrently? Why it is so great that Redis operations are atomic, if the server is single-threaded anyway?
+
+Could anybody please shed some light on the issue?
+
+Accepted answer (score 470, author Didier Spezia, license CC BY-SA 4.0):
+Well it depends on how you define concurrency.
+
+In server-side software, concurrency and parallelism are often considered as different concepts. In a server, supporting concurrent I/Os means the server is able to serve several clients by executing several flows corresponding to those clients with only one computation unit. In this context, parallelism would mean the server is able to perform several things at the same time (with multiple computation units), which is different.
+
+For instance a bartender is able to look after several customers while he can only prepare one beverage at a time. So he can provide concurrency without parallelism.
+
+This question has been debated here:
+What is the difference between concurrency and parallelism?
+
+See also this presentation from Rob Pike.
+
+A single-threaded program can definitely provide concurrency at the I/O level by using an I/O (de)multiplexing mechanism and an event loop (which is what Redis does).
+
+Parallelism has a cost: with the multiple sockets/multiple cores you can find on modern hardware, synchronization between threads is extremely expensive. On the other hand, the bottleneck of an efficient storage engine like Redis is very often the network, well before the CPU. Isolated event loops (which require no synchronization) are therefore seen as a good design to build efficient, scalable, servers.
+
+The fact that Redis operations are atomic is simply a consequence of the single-threaded event loop. The interesting point is atomicity is provided at no extra cost (it does not require synchronization). It can be exploited by the user to implement optimistic locking and other patterns without paying for the synchronization overhead.

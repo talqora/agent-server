@@ -1,0 +1,22 @@
+Title: How to list all available Kafka brokers in a cluster?
+Tags: apache-kafka
+Source: https://stackoverflow.com/questions/40146921/how-to-list-all-available-kafka-brokers-in-a-cluster
+License: CC BY-SA 4.0
+Question author: Shivkumar Mallesappa
+
+Question:
+I am writing a shell script to monitor kafka brokers.
+
+I have gone through some links and found that if ZooKeeper contains a list of brokers, and if, in this list, the IP address is present, then a kafka broker is running.
+
+I want a command that I can use in my shell script to get the broker list and check whether kafka is running.
+
+Is there any `curl` command to get the kafka cluster status like elasticsearch?
+
+Accepted answer (score 171, author jimijazz, license CC BY-SA 4.0):
+This command will give you the list of the active brokers between brackets:
+
+```
+./bin/zookeeper-shell.sh localhost:2181 ls /brokers/ids
+
+```
