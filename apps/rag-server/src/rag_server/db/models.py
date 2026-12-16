@@ -282,6 +282,20 @@ class AgentEvalDataset(Base):
     name: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
     version: Mapped[str] = mapped_column(String(32), default="1.0", server_default=text("'1.0'"))
+    schema_version: Mapped[str] = mapped_column(
+        String(16), default="1.0", server_default=text("'1.0'")
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), default="regression", server_default=text("'regression'")
+    )
+    language: Mapped[str] = mapped_column(
+        String(16), default="zh-CN", server_default=text("'zh-CN'")
+    )
+    license: Mapped[str] = mapped_column(
+        String(64), default="internal-use", server_default=text("'internal-use'")
+    )
+    task: Mapped[str] = mapped_column(String(16), default="rag", server_default=text("'rag'"))
+    corpus_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     fixture: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     is_builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -316,10 +330,38 @@ class AgentEvalCase(Base):
     judge_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     weight: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1.0"))
     order_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    split: Mapped[str] = mapped_column(String(16), default="test", server_default=text("'test'"))
+    accepted_answers: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    reference_contexts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    retrieved_contexts: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    relevant_doc_ids: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    relevant_doc_scores: Mapped[dict[str, float]] = mapped_column(JSONB, default=dict)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class AgentEvalCorpus(Base):
+    """评测集独立语料(corpus.jsonl 快照); 稳定 doc_id 供检索指标/证据映射."""
+
+    __tablename__ = "agent_eval_corpus"
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "doc_id", name="uq_agent_eval_corpus_doc"),
+        Index("ix_agent_eval_corpus_dataset", "dataset_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="CASCADE")
+    )
+    doc_id: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(300), default="", server_default=text("''"))
+    content: Mapped[str] = mapped_column(Text)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AgentEvalRun(Base):
@@ -387,5 +429,6 @@ class AgentEvalResult(Base):
     deterministic_checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     judge_scores: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    case_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

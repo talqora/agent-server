@@ -161,7 +161,9 @@ class LlmJudge:
                 )
                 parsed = parse_judge_output(result.content)
                 parsed["model"] = self.model
-                parsed["judge_latency_ms"] = result.latency_ms
+                parsed["judge_latency_ms"] = int(getattr(result, "latency_ms", 0) or 0)
+                parsed["prompt_tokens"] = int(getattr(result, "prompt_tokens", 0) or 0)
+                parsed["completion_tokens"] = int(getattr(result, "completion_tokens", 0) or 0)
                 return parsed
             except Exception as exc:
                 last_err = exc

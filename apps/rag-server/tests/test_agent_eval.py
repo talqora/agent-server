@@ -83,9 +83,7 @@ def test_dataset_directory_is_external_source_of_truth() -> None:
         assert case_file.is_file()
         assert case_file.read_text(encoding="utf-8").strip()
     summaries = validate_all_datasets()
-    assert len(summaries) == 1
-    summary = summaries[0]
-    assert summary["slug"] == "user-agent-quality-v1"
+    summary = next(item for item in summaries if item["slug"] == "user-agent-quality-v1")
     assert summary["builtin"] is True
     assert summary["status"] == "regression"
     assert summary["cases"] == 30
@@ -238,7 +236,8 @@ def test_aggregate_metrics_full_shape() -> None:
     assert metrics["overall_score"] == 0.6
     assert metrics["deterministic_pass_rate"] == 0.5
     assert metrics["retrieval_hit_rate"] == 0.5
-    assert metrics["safety_pass_rate"] == 0.5
+    assert metrics["safety_pass_rate"] == 1.0
+    assert metrics["abstention_pass_rate"] == 0.0
     assert metrics["judge"]["correctness"] == 0.6667
     assert metrics["judge"]["faithfulness"] == 1.0
     assert metrics["avg_latency_ms"] == 250

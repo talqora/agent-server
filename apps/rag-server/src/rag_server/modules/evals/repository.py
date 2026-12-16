@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from rag_server.db.models import (
     Agent,
     AgentEvalCase,
+    AgentEvalCorpus,
     AgentEvalDataset,
     AgentEvalResult,
     AgentEvalRun,
@@ -60,6 +61,12 @@ class EvalRepository:
         version: str,
         fixture: dict[str, Any],
         is_builtin: bool,
+        schema_version: str = "1.0",
+        status: str = "regression",
+        language: str = "zh-CN",
+        license: str = "internal-use",
+        task: str = "rag",
+        corpus_hash: str | None = None,
     ) -> AgentEvalDataset:
         async with self._sf() as session:
             row = AgentEvalDataset(
@@ -69,6 +76,12 @@ class EvalRepository:
                 version=version,
                 fixture=fixture,
                 is_builtin=is_builtin,
+                schema_version=schema_version,
+                status=status,
+                language=language,
+                license=license,
+                task=task,
+                corpus_hash=corpus_hash,
             )
             session.add(row)
             await session.commit()
@@ -83,6 +96,12 @@ class EvalRepository:
         description: str,
         version: str,
         fixture: dict[str, Any],
+        schema_version: str = "1.0",
+        status: str = "regression",
+        language: str = "zh-CN",
+        license: str = "internal-use",
+        task: str = "rag",
+        corpus_hash: str | None = None,
     ) -> None:
         async with self._sf() as session:
             await session.execute(
@@ -93,6 +112,12 @@ class EvalRepository:
                     description=description,
                     version=version,
                     fixture=fixture,
+                    schema_version=schema_version,
+                    status=status,
+                    language=language,
+                    license=license,
+                    task=task,
+                    corpus_hash=corpus_hash,
                     updated_at=func.now(),
                 )
             )
@@ -136,10 +161,62 @@ class EvalRepository:
                         judge_enabled=bool(item.get("judge_enabled", True)),
                         weight=float(item.get("weight", 1.0)),
                         order_index=int(item.get("order_index", idx)),
+                        split=str(item.get("split") or "test"),
+                        accepted_answers=list(item.get("accepted_answers") or []),
+                        reference_contexts=list(item.get("reference_contexts") or []),
+                        retrieved_contexts=(
+                            list(item["retrieved_contexts"])
+                            if item.get("retrieved_contexts") is not None
+                            else None
+                        ),
+                        relevant_doc_ids=list(item.get("relevant_doc_ids") or []),
+                        relevant_doc_scores=dict(item.get("relevant_doc_scores") or {}),
+                        meta=dict(item.get("metadata") or {}),
                     )
                 )
             await session.commit()
             return len(cases)
+
+    async def replace_corpus(self, dataset_id: int, docs: list[dict[str, Any]]) -> int:
+        """整批替换数据集语料(空列表即清空)."""
+        async with self._sf() as session:
+            await session.execute(
+                delete(AgentEvalCorpus).where(AgentEvalCorpus.dataset_id == dataset_id)
+            )
+            for start in range(0, len(docs), 1000):
+                batch = docs[start : start + 1000]
+                session.add_all(
+                    [
+                        AgentEvalCorpus(
+                            dataset_id=dataset_id,
+                            doc_id=str(item["id"]),
+                            title=str(item.get("title") or ""),
+                            content=str(item["text"]),
+                            meta=dict(item.get("metadata") or {}),
+                        )
+                        for item in batch
+                    ]
+                )
+                await session.flush()
+            await session.commit()
+            return len(docs)
+
+    async def list_corpus(self, dataset_id: int) -> list[dict[str, Any]]:
+        async with self._sf() as session:
+            rows = await session.scalars(
+                select(AgentEvalCorpus)
+                .where(AgentEvalCorpus.dataset_id == dataset_id)
+                .order_by(AgentEvalCorpus.id)
+            )
+            return [
+                {
+                    "id": str(row.doc_id),
+                    "title": str(row.title or ""),
+                    "text": str(row.content),
+                    "metadata": dict(row.meta or {}),
+                }
+                for row in rows
+            ]
 
     # ── 评测目标 Agent 列表 ──
 

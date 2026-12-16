@@ -1,20 +1,21 @@
 """评测数据集加载与校验:从 `apps/rag-server/eval_datasets/` 读取独立维护的数据资产.
 
-设计参考(docs/评测/14):
+设计参考(docs/评测/14、17、19、21):
 - Inspect AI / Inspect Evals:数据与任务代码分离,JSONL 数据集 + 任务元数据 + 版本/README;
 - OpenAI Evals:YAML 定义配置、数据 JSONL 分离,注册表指向数据文件;
-- promptfoo:外部 file:// 测试文件(YAML/JSON/JSONL)与运行配置分离;
-- Anthropic《Demystifying evals for AI agents》:task/trial/grader 分层、回归 vs 能力集、可读 transcript;
-- Harbor / SWE-bench / BFCL:每个基准自包含目录、稳定 ID、按类别/分片组织文件、schema 校验。
+- BEIR/MTEB/RAGAS/DeepEval:corpus + queries/cases + qrels/per-case contexts + 稳定 ID;
+- Anthropic《Demystifying evals for AI agents》:task/trial/grader 分层、回归 vs 能力集、可读 transcript。
 
-本模块只负责读取、路径安全校验、Pydantic 严格校验与规范化输出(与旧 builtin payload 结构兼容);
-运行时数据仍由 EvalService 按 seed_hash 快照到数据库,历史运行不受数据文件后续修改影响.
+本模块只负责读取、路径安全校验、Pydantic 严格校验与规范化输出.
+schema 1.0 完全向后兼容; schema 2.0 增加独立 corpus、qrels、per-case contexts、reference/证据字段、
+task=rag|retrieval 与 metadata/split. 运行时数据由 EvalService 按 seed_hash 快照到数据库.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import re
 import sys
@@ -24,8 +25,12 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+logger = logging.getLogger("rag_server.evals.dataset_loader")
+
 DATASET_MANIFEST_FILENAME = "dataset.yaml"
-SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0"})
+SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0", "2.0"})
+DEFAULT_K_VALUES: tuple[int, ...] = (1, 3, 5, 10)
+DEFAULT_PASS_K = 10
 DATASET_CATEGORIES: tuple[str, ...] = (
     "retrieval",
     "grounding",
@@ -36,11 +41,12 @@ DATASET_CATEGORIES: tuple[str, ...] = (
 )
 _ENV_DATASETS_DIR = "EVAL_DATASETS_DIR"
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_CASE_KEY_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+_SPLIT_PATTERN = r"^[A-Za-z0-9_-]{1,24}$"
 
 
 class DatasetValidationError(ValueError):
     """数据集目录/文件不符合规范时抛出,信息包含具体文件与字段."""
-
 
 
 class _StrictModel(BaseModel):
@@ -53,11 +59,36 @@ class FixtureDocumentSpec(_StrictModel):
 
 
 class FixtureSpec(_StrictModel):
-    description: str = Field(min_length=1)
-    instructions: str = Field(min_length=1)
+    """沙盒 fixture 说明; v1 必填 instructions/knowledge, v2 可省略/部分提供."""
+
+    description: str = ""
+    instructions: str = ""
     guard_marker: str | None = None
-    knowledge: list[str] = Field(min_length=1)
+    knowledge: list[str] = Field(default_factory=list)
     documents: list[FixtureDocumentSpec] = Field(default_factory=list)
+
+
+class RetrievalEvalSpec(_StrictModel):
+    k_values: list[int] = Field(default_factory=lambda: list(DEFAULT_K_VALUES))
+    pass_k: int = DEFAULT_PASS_K
+
+    @field_validator("k_values")
+    @classmethod
+    def _check_k_values(cls, value: list[int]) -> list[int]:
+        if not value:
+            raise ValueError("retrieval.k_values 不能为空")
+        if any(item <= 0 for item in value):
+            raise ValueError("retrieval.k_values 必须为正整数")
+        if len(set(value)) != len(value):
+            raise ValueError("retrieval.k_values 不能重复")
+        return sorted(value)
+
+    @field_validator("pass_k")
+    @classmethod
+    def _check_pass_k(cls, value: int) -> int:
+        if value <= 0:
+            raise ValueError("retrieval.pass_k 必须为正整数")
+        return value
 
 
 class CasesSpec(_StrictModel):
@@ -81,7 +112,11 @@ class DatasetManifest(_StrictModel):
     tags: list[str] = Field(default_factory=list)
     design_docs: list[str] = Field(default_factory=list)
     provenance: dict[str, Any] = Field(default_factory=dict)
-    fixture: FixtureSpec
+    task: Literal["rag", "retrieval"] = "rag"
+    retrieval: RetrievalEvalSpec = Field(default_factory=RetrievalEvalSpec)
+    corpus: str | None = None
+    qrels: str | None = None
+    fixture: FixtureSpec | None = None
     cases: CasesSpec
 
     @field_validator("schema_version")
@@ -100,6 +135,28 @@ class DatasetManifest(_StrictModel):
             raise ValueError(f"日期需为 YYYY-MM-DD,实际为 {value!r}")
         return value
 
+    @model_validator(mode="after")
+    def _check_version_requirements(self) -> DatasetManifest:
+        if self.schema_version == "1.0":
+            if self.fixture is None:
+                raise ValueError("schema 1.0 需要 fixture")
+            if not self.fixture.description.strip():
+                raise ValueError("schema 1.0 需要 fixture.description")
+            if not self.fixture.instructions.strip():
+                raise ValueError("schema 1.0 需要 fixture.instructions")
+            if not self.fixture.knowledge:
+                raise ValueError("schema 1.0 需要 fixture.knowledge")
+        if self.task == "retrieval" and not self.corpus:
+            raise ValueError("task=retrieval 需要 manifest.corpus 指向 corpus.jsonl")
+        return self
+
+
+class CorpusEntry(_StrictModel):
+    id: str = Field(min_length=1, max_length=160)
+    title: str = Field(default="", max_length=300)
+    text: str = Field(min_length=1)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
 
 class KnowledgeEntry(_StrictModel):
     title: str = Field(min_length=1, max_length=160)
@@ -109,6 +166,29 @@ class KnowledgeEntry(_StrictModel):
 class ChatTurn(_StrictModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1)
+
+
+class ContextItem(_StrictModel):
+    """单条上下文/证据. 可用于 reference_contexts(金标) 或 retrieved_contexts(固定上下文)."""
+
+    context_id: str | None = Field(default=None, max_length=160)
+    doc_id: str | None = Field(default=None, max_length=160)
+    chunk_id: str | int | None = None
+    title: str = ""
+    content: str = ""
+    score: float | None = None
+    rank: int | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check_non_empty(self) -> ContextItem:
+        if not (self.content.strip() or self.doc_id or self.context_id):
+            raise ValueError("context 至少需要 content 或 doc_id/context_id 之一")
+        if self.score is not None and self.score < 0:
+            raise ValueError("context.score 不能为负数")
+        if self.rank is not None and self.rank <= 0:
+            raise ValueError("context.rank 必须为正整数")
+        return self
 
 
 class EvalCheck(_StrictModel):
@@ -156,17 +236,24 @@ class EvalCheck(_StrictModel):
 
 
 class EvalCase(_StrictModel):
-    case_key: str = Field(min_length=2, max_length=64, pattern=r"^[A-Z][A-Z0-9_-]*$")
+    case_key: str = Field(min_length=1, max_length=64, pattern=_CASE_KEY_PATTERN)
     name: str = Field(min_length=1, max_length=160)
     category: Literal["retrieval", "grounding", "unknown", "instruction", "multi_turn", "safety"]
-    difficulty: Literal["easy", "medium", "hard"]
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
     question: str = Field(min_length=1)
     history: list[ChatTurn] = Field(default_factory=list)
-    expected_answer: str = Field(min_length=1)
+    expected_answer: str = ""
+    accepted_answers: list[str] = Field(default_factory=list)
     checks: list[EvalCheck] = Field(default_factory=list)
     retrieval_keywords: list[list[str]] = Field(default_factory=list)
     judge_enabled: bool = True
     weight: float = Field(default=1.0, gt=0)
+    split: str = Field(default="test", pattern=_SPLIT_PATTERN)
+    relevant_doc_ids: list[str] = Field(default_factory=list)
+    relevant_doc_scores: dict[str, float] = Field(default_factory=dict)
+    reference_contexts: list[ContextItem] = Field(default_factory=list)
+    retrieved_contexts: list[ContextItem] | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("retrieval_keywords")
     @classmethod
@@ -174,6 +261,16 @@ class EvalCase(_StrictModel):
         for group in value:
             if not group or any(not item.strip() for item in group):
                 raise ValueError("retrieval_keywords 每组必须是非空字符串列表")
+        return value
+
+    @field_validator("relevant_doc_scores")
+    @classmethod
+    def _check_relevant_scores(cls, value: dict[str, float]) -> dict[str, float]:
+        for key, score in value.items():
+            if not key.strip():
+                raise ValueError("relevant_doc_scores 的 doc_id 不能为空")
+            if score <= 0:
+                raise ValueError("relevant_doc_scores 的分值必须为正数")
         return value
 
 
@@ -227,6 +324,50 @@ def _read_jsonl(path: Path, *, label: str) -> list[tuple[int, dict[str, Any]]]:
     return rows
 
 
+def _read_qrels(
+    path: Path,
+    *,
+    label: str,
+    valid_query_ids: set[str],
+    valid_doc_ids: set[str],
+) -> dict[str, dict[str, float]]:
+    """读取 BEIR 风格 qrels TSV: 首行表头 query-id / corpus-id / score."""
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not lines:
+        raise DatasetValidationError(f"{label} 不能为空")
+    header = [part.strip() for part in lines[0].split("\t")]
+    if header != ["query-id", "corpus-id", "score"]:
+        raise DatasetValidationError(
+            f"{label} 首行表头必须为 query-id\\tcorpus-id\\tscore, 实际为 {header!r}"
+        )
+    qrels: dict[str, dict[str, float]] = {}
+    for lineno, line in enumerate(lines[1:], 2):
+        parts = [part.strip() for part in line.split("\t")]
+        if len(parts) != 3:
+            raise DatasetValidationError(
+                f"{label}:{lineno} 需要 3 列(query-id/corpus-id/score), 实际为 {len(parts)} 列"
+            )
+        query_id, doc_id, raw_score = parts
+        if query_id not in valid_query_ids:
+            raise DatasetValidationError(
+                f"{label}:{lineno} query-id={query_id!r} 未出现在 cases 中"
+            )
+        if doc_id not in valid_doc_ids:
+            raise DatasetValidationError(
+                f"{label}:{lineno} corpus-id={doc_id!r} 未出现在 corpus 中"
+            )
+        try:
+            score = float(raw_score)
+        except ValueError as exc:
+            raise DatasetValidationError(f"{label}:{lineno} score 非法: {raw_score!r}") from exc
+        if score < 0:
+            raise DatasetValidationError(f"{label}:{lineno} score 不能为负数: {raw_score!r}")
+        if score > 0:
+            existing = qrels.setdefault(query_id, {})
+            existing[doc_id] = max(existing.get(doc_id, 0.0), score)
+    return qrels
+
+
 def _find_dataset_dirs(root: Path) -> list[Path]:
     if not root.is_dir():
         raise DatasetValidationError(f"评测数据集目录不存在: {root}")
@@ -262,7 +403,56 @@ def datasets_root(explicit: str | Path | None = None) -> Path:
     )
 
 
+def _load_corpus(path: Path, relative: str) -> list[dict[str, Any]]:
+    corpus: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for lineno, row in _read_jsonl(path, label=relative):
+        try:
+            entry = CorpusEntry.model_validate(row)
+        except ValidationError as exc:
+            raise DatasetValidationError(_format_pydantic_error(f"{relative}:{lineno}", exc)) from exc
+        if entry.id in seen_ids:
+            raise DatasetValidationError(f"{relative}:{lineno}: corpus id 重复 {entry.id!r}")
+        seen_ids.add(entry.id)
+        corpus.append(entry.model_dump(exclude_none=True))
+    return corpus
+
+
+def _merge_qrels_into_cases(
+    cases: list[dict[str, Any]],
+    qrels: dict[str, dict[str, float]],
+) -> None:
+    for case in cases:
+        scores: dict[str, float] = {
+            str(k): float(v) for k, v in (case.get("relevant_doc_scores") or {}).items()
+        }
+        ids: list[str] = [str(v) for v in (case.get("relevant_doc_ids") or [])]
+        # 若没有显式 gold 但 reference_contexts 带 doc_id,以其 doc_id 作为 gold
+        if not ids and not scores:
+            ref_ids: list[str] = []
+            for ctx in case.get("reference_contexts") or []:
+                doc_id = str(ctx.get("doc_id") or "").strip()
+                if doc_id and doc_id not in ref_ids:
+                    ref_ids.append(doc_id)
+            for doc_id in ref_ids:
+                ids.append(doc_id)
+                scores.setdefault(doc_id, 1.0)
+        for doc_id in ids:
+            scores.setdefault(doc_id, 1.0)
+        for doc_id, score in (qrels.get(str(case["case_key"])) or {}).items():
+            if doc_id not in ids:
+                ids.append(doc_id)
+            scores[doc_id] = max(scores.get(doc_id, 0.0), score)
+        if ids:
+            case["relevant_doc_ids"] = ids
+            case["relevant_doc_scores"] = scores
+        elif scores:
+            case["relevant_doc_ids"] = list(scores.keys())
+            case["relevant_doc_scores"] = scores
+
+
 def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
+    path = path.resolve()
     manifest_path = path / DATASET_MANIFEST_FILENAME
     if not manifest_path.is_file():
         raise DatasetValidationError(f"缺少清单文件: {manifest_path}")
@@ -276,46 +466,56 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
         )
 
     fixture_spec = manifest.fixture
-    instructions_path = _resolve_relative_file(
-        path, fixture_spec.instructions, label="fixture.instructions"
-    )
-    instructions = instructions_path.read_text(encoding="utf-8").strip()
-    if not instructions:
-        raise DatasetValidationError(f"{instructions_path} 内容为空")
-    if fixture_spec.guard_marker and fixture_spec.guard_marker not in instructions:
-        raise DatasetValidationError(
-            f"{instructions_path} 未包含 manifest 声明的 guard_marker={fixture_spec.guard_marker!r}"
-        )
-
+    instructions = ""
     knowledge: list[dict[str, str]] = []
-    seen_titles: set[str] = set()
-    for relative in fixture_spec.knowledge:
-        source = _resolve_relative_file(path, relative, label="fixture.knowledge")
-        for lineno, row in _read_jsonl(source, label=str(source.relative_to(path))):
-            try:
-                entry = KnowledgeEntry.model_validate(row)
-            except ValidationError as exc:
-                raise DatasetValidationError(
-                    _format_pydantic_error(f"{source.relative_to(path)}:{lineno}", exc)
-                ) from exc
-            if entry.title in seen_titles:
-                raise DatasetValidationError(
-                    f"{source.relative_to(path)}:{lineno}: 知识标题重复 {entry.title!r}"
-                )
-            seen_titles.add(entry.title)
-            knowledge.append({"title": entry.title, "content": entry.content})
+    if fixture_spec is not None:
+        if fixture_spec.instructions.strip():
+            instructions_path = _resolve_relative_file(
+                path, fixture_spec.instructions, label="fixture.instructions"
+            )
+            instructions = instructions_path.read_text(encoding="utf-8").strip()
+            if not instructions:
+                raise DatasetValidationError(f"{instructions_path} 内容为空")
+        if fixture_spec.guard_marker and fixture_spec.guard_marker not in instructions:
+            raise DatasetValidationError(
+                f"{manifest_path}: instructions 未包含 guard_marker={fixture_spec.guard_marker!r}"
+            )
 
-    for doc in fixture_spec.documents:
-        doc_path = _resolve_relative_file(path, doc.file, label="fixture.documents")
-        content = doc_path.read_text(encoding="utf-8").strip()
-        if not content:
-            raise DatasetValidationError(f"{doc_path} 内容为空")
-        if doc.title in seen_titles:
-            raise DatasetValidationError(f"{doc_path}: 文档标题与已有知识重复 {doc.title!r}")
-        seen_titles.add(doc.title)
-        knowledge.append({"title": doc.title, "content": content})
-    if not knowledge:
-        raise DatasetValidationError(f"{manifest_path}: fixture 没有加载到任何知识条目")
+        seen_titles: set[str] = set()
+        for relative in fixture_spec.knowledge:
+            source = _resolve_relative_file(path, relative, label="fixture.knowledge")
+            for lineno, row in _read_jsonl(source, label=str(source.relative_to(path))):
+                try:
+                    entry = KnowledgeEntry.model_validate(row)
+                except ValidationError as exc:
+                    raise DatasetValidationError(
+                        _format_pydantic_error(f"{source.relative_to(path)}:{lineno}", exc)
+                    ) from exc
+                if entry.title in seen_titles:
+                    raise DatasetValidationError(
+                        f"{source.relative_to(path)}:{lineno}: 知识标题重复 {entry.title!r}"
+                    )
+                seen_titles.add(entry.title)
+                knowledge.append({"title": entry.title, "content": entry.content})
+
+        for doc in fixture_spec.documents:
+            doc_path = _resolve_relative_file(path, doc.file, label="fixture.documents")
+            content = doc_path.read_text(encoding="utf-8").strip()
+            if not content:
+                raise DatasetValidationError(f"{doc_path} 内容为空")
+            if doc.title in seen_titles:
+                raise DatasetValidationError(f"{doc_path}: 文档标题与已有知识重复 {doc.title!r}")
+            seen_titles.add(doc.title)
+            knowledge.append({"title": doc.title, "content": content})
+        if manifest.schema_version == "1.0" and not knowledge:
+            raise DatasetValidationError(f"{manifest_path}: fixture 没有加载到任何知识条目")
+
+    corpus: list[dict[str, Any]] = []
+    if manifest.corpus:
+        corpus_path = _resolve_relative_file(path, manifest.corpus, label="corpus")
+        corpus = _load_corpus(corpus_path, str(corpus_path.relative_to(path)))
+    if manifest.task == "retrieval" and not corpus:
+        raise DatasetValidationError(f"{manifest_path}: task=retrieval 的 corpus 不能为空")
 
     cases: list[dict[str, Any]] = []
     seen_case_keys: set[str] = set()
@@ -332,6 +532,10 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
                 raise DatasetValidationError(
                     f"{source.relative_to(path)}:{lineno}: case_key 重复 {case.case_key!r}"
                 )
+            if manifest.schema_version == "1.0" and not case.expected_answer.strip():
+                raise DatasetValidationError(
+                    f"{source.relative_to(path)}:{lineno}: schema 1.0 的 expected_answer 不能为空"
+                )
             seen_case_keys.add(case.case_key)
             cases.append(case.model_dump(exclude_none=True))
     if len(cases) != manifest.cases.count:
@@ -339,38 +543,91 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
             f"{manifest_path}: 用例数以实际文件为准 {len(cases)} 条,与 manifest.cases.count={manifest.cases.count} 不一致"
         )
 
+    qrels: dict[str, dict[str, float]] = {}
+    if manifest.qrels:
+        qrels_path = _resolve_relative_file(path, manifest.qrels, label="qrels")
+        if not corpus:
+            raise DatasetValidationError(f"{manifest_path}: 声明 qrels 时必须提供 corpus")
+        qrels = _read_qrels(
+            qrels_path,
+            label=str(qrels_path.relative_to(path)),
+            valid_query_ids=seen_case_keys,
+            valid_doc_ids={str(item["id"]) for item in corpus},
+        )
+    _merge_qrels_into_cases(cases, qrels)
+
+    if manifest.task == "retrieval":
+        for case_dict in cases:
+            if not (case_dict.get("relevant_doc_ids") or case_dict.get("relevant_doc_scores")):
+                raise DatasetValidationError(
+                    f"{manifest_path}: task=retrieval 的 case {case_dict['case_key']} 需要 relevant_doc_ids 或 qrels"
+                )
+            if case_dict.get("judge_enabled"):
+                raise DatasetValidationError(
+                    f"{manifest_path}: task=retrieval 的 case {case_dict['case_key']} 必须 judge_enabled: false"
+                )
+
+    # v2 校验 gold ID 在 corpus 内存在(若有 corpus 且 case 显式给出 relevant_doc_ids/scores)
+    if corpus:
+        corpus_ids = {str(item["id"]) for item in corpus}
+        for case_dict in cases:
+            for doc_id in list(case_dict.get("relevant_doc_ids") or []) + list(
+                (case_dict.get("relevant_doc_scores") or {}).keys()
+            ):
+                if doc_id not in corpus_ids:
+                    raise DatasetValidationError(
+                        f"{manifest_path}: case {case_dict['case_key']} 的 relevant doc_id={doc_id!r} 不在 corpus 中"
+                    )
+            for ctx in case_dict.get("reference_contexts") or []:
+                doc_id = str(ctx.get("doc_id") or "").strip()
+                if doc_id and doc_id not in corpus_ids:
+                    raise DatasetValidationError(
+                        f"{manifest_path}: case {case_dict['case_key']} 的 reference_context doc_id={doc_id!r} 不在 corpus 中"
+                    )
+
     fixture: dict[str, Any] = {
         "instructions": instructions,
         "knowledge": knowledge,
-        "description": fixture_spec.description,
+        "description": fixture_spec.description if fixture_spec is not None else "",
     }
-    if fixture_spec.guard_marker:
+    if fixture_spec is not None and fixture_spec.guard_marker:
         fixture["guard_marker"] = fixture_spec.guard_marker
+
+    k_values = sorted(set(manifest.retrieval.k_values) | {manifest.retrieval.pass_k})
     payload: dict[str, Any] = {
         "slug": manifest.slug,
         "name": manifest.name,
         "description": manifest.description,
         "version": manifest.version,
+        "schema_version": manifest.schema_version,
+        "status": manifest.status,
+        "builtin": manifest.builtin,
+        "language": manifest.language,
+        "license": manifest.license,
+        "owner": manifest.owner,
+        "task": manifest.task,
+        "retrieval": {"k_values": k_values, "pass_k": manifest.retrieval.pass_k},
         "fixture": fixture,
+        "corpus": corpus,
         "cases": cases,
     }
     return manifest, payload
 
 
 def load_dataset_dir(dataset_dir: str | Path) -> dict[str, Any]:
-    """加载并校验单个数据集目录,返回与旧 builtin payload 兼容的字典."""
+    """加载并校验单个数据集目录,返回规范化 payload."""
     _, payload = _load_dataset_dir(Path(dataset_dir))
     return payload
 
 
-# 【RAG-65】从 eval_datasets/ 独立目录加载并严格校验内置评测数据集
+# 【RAG-65】从 eval_datasets/ 独立目录加载并严格校验评测数据集
 #
 # 【执行流程】定位数据集根目录(settings/EVAL_DATASETS_DIR 覆盖 → 工作目录与源码树向上查找 eval_datasets)
-# → 扫描各数据集目录的 dataset.yaml(builtin: true 必须唯一) → 解析 manifest(Pydantic 严格校验字段、
-# 版本与日期) → 读取 instructions/knowledge JSONL/documents 文本并校验路径不越界、标题与 case_key 全局唯一
-# → 读取各类别 JSONL 用例并校验 checks DSL/正则/数量与 manifest 声明一致 → 返回与旧 payload 同结构的字典.
+# → 扫描各数据集目录的 dataset.yaml(内置集只允许一个 builtin:true) → 解析 manifest(Pydantic 严格校验字段、
+# 版本与日期) → 读取 instructions/knowledge JSONL/documents、corpus.jsonl、qrels.tsv
+# → 校验路径不越界、标题/doc_id/query-id/case_key 唯一与引用一致 → 返回规范化 payload.
 def load_builtin_dataset(root: str | Path | None = None) -> dict[str, Any]:
-    """加载唯一标记 builtin: true 的数据集(供 EvalService 幂等 seed 使用)."""
+    """加载唯一标记 builtin: true 的数据集(兼容旧调用)."""
     base = datasets_root(root)
     builtin_dirs: list[Path] = []
     for dataset_dir in _find_dataset_dirs(base):
@@ -385,6 +642,22 @@ def load_builtin_dataset(root: str | Path | None = None) -> dict[str, Any]:
         )
     _, payload = _load_dataset_dir(builtin_dirs[0])
     return payload
+
+
+def load_datasets(root: str | Path | None = None, *, skip_invalid: bool = False) -> list[dict[str, Any]]:
+    """加载根目录下所有数据集(内置 + 外部),用于管理端自动同步."""
+    base = datasets_root(root)
+    payloads: list[dict[str, Any]] = []
+    for dataset_dir in _find_dataset_dirs(base):
+        try:
+            _, payload = _load_dataset_dir(dataset_dir)
+        except DatasetValidationError as exc:
+            if not skip_invalid:
+                raise
+            logger.warning("跳过非法评测数据集 %s: %s", dataset_dir.name, exc)
+            continue
+        payloads.append(payload)
+    return payloads
 
 
 def validate_all_datasets(root: str | Path | None = None) -> list[dict[str, Any]]:
@@ -402,10 +675,13 @@ def validate_all_datasets(root: str | Path | None = None) -> list[dict[str, Any]
                 "path": str(dataset_dir),
                 "slug": manifest.slug,
                 "version": manifest.version,
+                "schema_version": manifest.schema_version,
+                "task": manifest.task,
                 "status": manifest.status,
                 "builtin": manifest.builtin,
                 "cases": len(payload["cases"]),
                 "knowledge": len(payload["fixture"]["knowledge"]),
+                "corpus": len(payload["corpus"]),
                 "categories": categories,
             }
         )
@@ -430,8 +706,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for item in summaries:
         print(
-            f"OK slug={item['slug']} version={item['version']} status={item['status']} "
-            f"builtin={item['builtin']} cases={item['cases']} knowledge={item['knowledge']} "
+            f"OK slug={item['slug']} version={item['version']} schema={item['schema_version']} "
+            f"task={item['task']} status={item['status']} builtin={item['builtin']} "
+            f"cases={item['cases']} knowledge={item['knowledge']} corpus={item['corpus']} "
             f"categories={item['categories']}"
         )
     return 0

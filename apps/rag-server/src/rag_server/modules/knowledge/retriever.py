@@ -34,6 +34,9 @@ class RetrievedChunk:
     title: str
     kb_id: int
     kb_name: str
+    # 评测用稳定标识: 沙盒 corpus 文档 ID 与切片上下文 ID(doc_id#chunk_idx); 真实知识库可留空
+    doc_id: str = ""
+    context_id: str = ""
 
 
 class KnowledgeRetriever:

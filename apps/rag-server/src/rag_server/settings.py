@@ -142,6 +142,8 @@ class Settings(BaseServiceSettings):
     eval_datasets_dir: str = ""
     # 单次评测同时处理的案例数(控制 LLM 并发与成本)
     eval_case_concurrency: int = 3
+    # 沙盒语料 embedding 并发(每请求 10 条;大 corpus 评测加速;缺省 8)
+    eval_embed_concurrency: int = 8
     # 被测回答的采样温度:评测默认 0 降低随机噪声(日常采样/多样性与生产温度差异见 docs/评测/13)
     eval_answer_temperature: float = 0.0
     # 可选独立裁判模型;为空时复用主 LLM(记录 judge_model 供结果追溯)

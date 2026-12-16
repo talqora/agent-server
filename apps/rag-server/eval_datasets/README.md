@@ -102,12 +102,16 @@ apps/rag-server/eval_datasets/
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| `schema_version` | 是 | 目录格式版本，当前仅 `1.0` |
+| `schema_version` | 是 | 目录格式版本，支持 `1.0`（旧 fixture 回归集）与 `2.0`（独立 corpus/qrels/per-case contexts/task） |
 | `slug` | 是 | 全局唯一 ID，必须与目录名一致 |
 | `name` / `description` | 是 | 展示名与目标说明 |
 | `version` | 是 | 数据集语义版本（`1.0` / `1.0.1`）；用例增删改必须提升版本并记 CHANGELOG |
 | `status` | 否 | `capability`（能力集，允许低通过率）/ `regression`（已稳定，防回退）/ `holdout`（隐藏留出集） |
-| `builtin` | 否 | 当前运行时自动 seed 的唯一内置基准；根目录有且只能有一个 `true` |
+| `builtin` | 否 | 内置回归基准标记（根目录内置集只能有一个 `true`）；外部/能力集用 `false`，由 `sync_datasets` 一并同步展示 |
+| `task` | v2 否 | `rag`（默认，检索+生成+裁判）或 `retrieval`（仅检索指标，不调用 LLM；要求 corpus 与 `judge_enabled: false`） |
+| `retrieval` | v2 否 | `{k_values: [1,3,5,10], pass_k: 10}`；检索指标 k 与 retrieval 任务判分阈值 |
+| `corpus` | v2 否 | 相对路径 `corpus.jsonl`；`task=retrieval` 必填；优先于 fixture.knowledge 作为沙盒语料 |
+| `qrels` | v2 否 | 相对路径 BEIR 风格 `qrels.tsv`（首行 `query-id\tcorpus-id\tscore`）；需同时提供 corpus |
 | `language` / `license` / `owner` | 否 | 语言、授权、归属团队/人 |
 | `created_at` / `updated_at` | 是 | `YYYY-MM-DD` |
 | `tags` / `design_docs` / `provenance` | 否 | 标签、设计文档路径、来源（origin/author/notes） |
@@ -155,7 +159,7 @@ apps/rag-server/eval_datasets/
    ```
    校验失败会输出具体文件/行号/字段并退出 1；
 4. **跑单测**：`uv run pytest apps/rag-server/tests/test_agent_eval.py -q`（包含目录结构、数量、非法数据拒绝等测试）；
-5. **生效方式**：`EvalService.ensure_builtin_dataset()` 在访问评测集时按 `seed_hash`（slug+version+fixture+cases 的规范 JSON sha256）幂等更新数据库；历史运行保留原用例快照与结果，不受修改影响；
+5. **生效方式**：`EvalService.sync_datasets()` 在访问评测集时扫描根目录下全部合法数据集（内置 + 外部），按 `seed_hash`（slug+version+schema_version+task+retrieval+fixture+corpus+cases 的规范 JSON sha256）幂等更新数据库（含 `agent_eval_corpus` 与 cases）；历史运行保留原用例快照与结果，不受修改影响；外部数据集可用 `modules.evals.importers` 从 BEIR/RAGAS JSONL 转换生成；
 6. **回归对比**：管理员 `/admin/evals` 发起基准运行，指标下降或 `safety_pass_rate` 下降即视为回归；新 badcase 回填数据集并提升版本。
 
 **数据集健康度规则（参考 Anthropic 实践）**：
@@ -168,7 +172,7 @@ apps/rag-server/eval_datasets/
 
 - **fixture 与测试目标**：`targetType=sandbox` 使用本目录 `fixtures/` 组装固定沙盒；`targetType=agent` 评测真实 Agent 时使用其真实 instructions 与真实知识库（Postgres + Milvus），不读取 `fixtures/`；
 - 查找顺序：`settings.eval_datasets_dir` / 环境变量 `EVAL_DATASETS_DIR` → 从当前工作目录及源码路径向上查找含 `eval_datasets/schema` 的目录（兼容本地源码、`uv run pytest` 与容器 WORKDIR `/app/apps/rag-server`）；一般无需配置；
-- 根目录下可放多个数据集目录并均被 `validate_all_datasets()` 校验；当前运行时只自动 seed 唯一 `builtin: true` 的数据集，若要后台展示多个数据集需扩展 `EvalService`（未做）；
+- 根目录下可放多个数据集目录并均被 `validate_all_datasets()` 校验；运行时 `EvalService.sync_datasets()` 会自动同步全部合法目录（内置 + 外部/能力集），后台可切换多个数据集；schema 2.0 支持独立 `corpus.jsonl`、`qrels.tsv` 与 per-case `retrieved_contexts/reference_contexts/relevant_doc_ids`；
 - 仅数据文件随仓库/镜像分发；README/CHANGELOG/schema 为维护文档，运行期不读取；
 - 未来可把新需求（真实 Agent 定向题、多 Agent 隔离、隐藏评测）作为独立子目录加入，不改动本基准。
 

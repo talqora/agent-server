@@ -1,0 +1,70 @@
+[
+  {
+    "slug": "beir-scifact",
+    "source_dir": "eval_datasets/beir-scifact",
+    "archived_files": [
+      {
+        "archive_file": "beir-scifact.dataset.yaml",
+        "source": "eval_datasets/beir-scifact/dataset.yaml",
+        "bytes": 728,
+        "sha256": "22f15a04be29e88e1b8c54064d662781b5ebf50bec98b00f7e8b89a347791536"
+      },
+      {
+        "archive_file": "beir-scifact.cases.jsonl",
+        "source": "eval_datasets/beir-scifact/cases.jsonl",
+        "bytes": 148009,
+        "sha256": "b03a34f209e569f571da2ca69813534da7b222cf7c628ec2dd096ba5d14211c9"
+      },
+      {
+        "archive_file": "beir-scifact.qrels.tsv",
+        "source": "eval_datasets/beir-scifact/qrels.tsv",
+        "bytes": 5049,
+        "sha256": "5602d9f31c96d309a906692e1b722a9acfc4138c5d52e06d47bbb89a9c4ab7c3"
+      },
+      {
+        "archive_file": "beir-scifact.LICENSE-NOTICE.md",
+        "source": "eval_datasets/beir-scifact/LICENSE-NOTICE.md",
+        "bytes": 703,
+        "sha256": "5ba16bf815aa562a9e413ae26c32c7a8d84f8b5aec7f6fe2616bf5a2691df611"
+      }
+    ],
+    "corpus_note": "corpus.jsonl 体积较大（约 7MB/个），未复制进 archive；原始文件仍位于 source_dir 下，下面记录其大小与 sha256 以便核验/找回。",
+    "corpus_path": "eval_datasets/beir-scifact/corpus.jsonl",
+    "corpus_bytes": 8165963,
+    "corpus_sha256": "94da5fc2d29467e40003258f16f719be5daab8a4a216e6c9a79d079c2505c1b9"
+  },
+  {
+    "slug": "multihop-rag-fixed",
+    "source_dir": "eval_datasets/multihop-rag-fixed",
+    "archived_files": [
+      {
+        "archive_file": "multihop-rag-fixed.dataset.yaml",
+        "source": "eval_datasets/multihop-rag-fixed/dataset.yaml",
+        "bytes": 962,
+        "sha256": "87714574ffe353d56bc6b74ed6f4022c7dcb2d5a9f59580b4109bc79b73c7e9e"
+      },
+      {
+        "archive_file": "multihop-rag-fixed.cases.jsonl",
+        "source": "eval_datasets/multihop-rag-fixed/cases.jsonl",
+        "bytes": 150484,
+        "sha256": "23143e99770fc9cc3c052c680eb57d5777958936a522aa2a5ffa588d51333c12"
+      },
+      {
+        "archive_file": "multihop-rag-fixed.fixtures-instructions.txt",
+        "source": "eval_datasets/multihop-rag-fixed/fixtures/instructions.txt",
+        "bytes": 221,
+        "sha256": "9f15794850bf60633595834bd4915920a4af8f4eac35fe88e814468e14b6f3f3"
+      },
+      {
+        "archive_file": "multihop-rag-fixed.LICENSE-NOTICE.md",
+        "source": "eval_datasets/multihop-rag-fixed/LICENSE-NOTICE.md",
+        "bytes": 695,
+        "sha256": "411799cf3205040197f6bd60a7c157376d65c33d9d5b6943d37b938df1514bf4"
+      }
+    ],
+    "corpus_note": "corpus.jsonl 体积较大（约 7MB/个），未复制进 archive；原始文件仍位于 source_dir 下，下面记录其大小与 sha256 以便核验/找回。",
+    "corpus_path": "eval_datasets/multihop-rag-fixed/corpus.jsonl",
+    "corpus_bytes": 6777208,
+    "corpus_sha256": "628b6888c9d598a37436653f2042b24a79a4d0a2fbfb239dec9b91ad2781671c"
+  }
+]
