@@ -1,0 +1,202 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S9": {
+      "id": "S9",
+      "title": "限流并发与恢复",
+      "dir": "S9-限流并发与恢复",
+      "description": "独立群：3 用户几乎同时 @ 并发验证（应 3 条回复且主题一一对应）→ 同窗口追加 2 条应丢弃 → 等待窗口恢复 1 条 → 新窗口补 2 条（共 3 条）→ 同窗口第 4 条丢弃；记录客户端延迟/顺序/内容映射，并核对 biz 消息数与 worker 限流日志。",
+      "elapsedMs": 109697,
+      "errors": [],
+      "fatalError": null,
+      "rows": [
+        {
+          "scenarioId": "S9",
+          "caseKey": "S9-6",
+          "sender": "u4",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "note": "",
+          "reply": "Kubernetes Service 默认类型是 ClusterIP，仅集群内部可访问；未显式指定 type 时即用此默认值。（参考：k8s-service.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "Kubernetes Service 默认类型是 ClusterIP，仅集群内部可访问；未显式指定 type 时即用此默认值。（参考：k8s-service.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 9,
+            "userMsgId": 15986487,
+            "userContent": "@后端专家 Kubernetes Service 默认类型是什么？",
+            "botMsgId": 15986488,
+            "botSeq": 10,
+            "botTime": "2026-12-16T09:25:01+00:00",
+            "botContent": "Kubernetes Service 默认类型是 ClusterIP，仅集群内部可访问；未显式指定 type 时即用此默认值。（参考：k8s-service.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986488",
+          "latencyMs": 1385,
+          "replyTimeout": null,
+          "manualRubric": "",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['ClusterIP']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S9",
+          "caseKey": "S9-7",
+          "sender": "u2",
+          "text": "RocketMQ 5 的 Quorum Write 是什么？",
+          "note": "",
+          "reply": "RocketMQ 5 的 Quorum Write：同步复制下可指定需 ACK 的副本数，并用存活副本数与 CommitLog 位点差自动降级（需开启 slaveActingMaster）；参数 totalReplicas、inSyncReplicas 默认均为 1。（参考：rocketmq-quorum-ack.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "RocketMQ 5 的 Quorum Write：同步复制下可指定需 ACK 的副本数，并用存活副本数与 CommitLog 位点差自动降级（需开启 slaveActingMaster）；参数 totalReplicas、inSyncReplicas 默认均为 1。（参考：rocketmq-quorum-ack.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 11,
+            "userMsgId": 15986489,
+            "userContent": "@后端专家 RocketMQ 5 的 Quorum Write 是什么？",
+            "botMsgId": 15986490,
+            "botSeq": 12,
+            "botTime": "2026-12-16T09:25:04+00:00",
+            "botContent": "RocketMQ 5 的 Quorum Write：同步复制下可指定需 ACK 的副本数，并用存活副本数与 CommitLog 位点差自动降级（需开启 slaveActingMaster）；参数 totalReplicas、inSyncReplicas 默认均为 1。（参考：rocketmq-quorum-ack.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986490",
+          "latencyMs": 1335,
+          "replyTimeout": null,
+          "manualRubric": "",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['Quorum', 'quorum', '副本']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S9",
+          "caseKey": "S9-8",
+          "sender": "u3",
+          "text": "TiDB 默认事务隔离级别是什么？",
+          "note": "",
+          "reply": "TiDB 默认是“可重复读”（REPEATABLE READ），实际实现为快照隔离（SI）。（参考：tidb-isolation-levels.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "TiDB 默认是“可重复读”（REPEATABLE READ），实际实现为快照隔离（SI）。（参考：tidb-isolation-levels.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 13,
+            "userMsgId": 15986491,
+            "userContent": "@后端专家 TiDB 默认事务隔离级别是什么？",
+            "botMsgId": 15986492,
+            "botSeq": 14,
+            "botTime": "2026-12-16T09:25:07+00:00",
+            "botContent": "TiDB 默认是“可重复读”（REPEATABLE READ），实际实现为快照隔离（SI）。（参考：tidb-isolation-levels.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986492",
+          "latencyMs": 1238,
+          "replyTimeout": null,
+          "manualRubric": "",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['可重复读', '快照隔离']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        }
+      ],
+      "custom": {
+        "concurrent": {
+          "expectedReplies": 3,
+          "replyCount": 3,
+          "replies": [
+            "radixtree_host_uri 是默认路由，用 host+uri 做双索引，先匹配 host 相同的路由；radixtree_uri 只用 uri 做索引，性能更好但只按路径匹配。（参考：apisix-router）",
+            "StatefulSet 适合需要稳定网络标识、持久存储、有序部署和滚动更新的有状态应用；删除或缩容不会删除其关联的存储卷。（参考：k8s-statefulset.txt）",
+            "triple 默认是 protobuf/protobuf-json（IDL 模式），dubbo 默认是 hessian。（参考：dubbo-serialization.txt、dubbo-protocol-overview.txt）"
+          ],
+          "topicMatches": {
+            "S9-1": [
+              1
+            ],
+            "S9-2": [
+              0
+            ],
+            "S9-3": [
+              2
+            ]
+          },
+          "assignedReplyIndex": {
+            "S9-1": 1,
+            "S9-2": 0,
+            "S9-3": 2
+          },
+          "pass": true,
+          "latenciesFromBatchStartMs": [
+            2343,
+            3372,
+            4446
+          ],
+          "fontOrder": [
+            [
+              "15986482",
+              1797413019459
+            ],
+            [
+              "15986483",
+              1797413020488
+            ],
+            [
+              "15986484",
+              1797413021562
+            ]
+          ]
+        },
+        "window1Overflow": {
+          "window": "W1-overflow",
+          "sent": 2,
+          "replyCount": 0,
+          "replies": [],
+          "pass": true,
+          "note": "同窗口追加 2 条应被限流丢弃"
+        },
+        "window2": {
+          "triggerReplies": 3,
+          "overflowReplyCount": 0,
+          "totalReplies": 3,
+          "expectedTotal": 3,
+          "pass": true,
+          "triggerLatenciesMs": [
+            1385,
+            1335,
+            1238
+          ]
+        },
+        "pass": true
+      },
+      "summary": {
+        "rows": 3,
+        "passed": 3,
+        "failed": 0,
+        "noChecks": 0,
+        "manualPending": 3
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "observerMismatches": []
+}

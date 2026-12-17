@@ -1,0 +1,148 @@
+{
+  "scenarios": [
+    {
+      "id": "S10",
+      "dir": "S10-知识库动态变更与生命周期",
+      "title": "知识库动态变更与生命周期",
+      "group": "S10",
+      "agent": "lifecycle",
+      "autoPace": true,
+      "description": "独立小知识库：v1 条目回答→新增冲突新版条目后追问→删除 v1 后追问→在全新群（无历史上下文）验证删除新版后不再检索到旧内容；同时核查 PG/Milvus 分片清理。",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "S10-1",
+          "sender": "u2",
+          "text": "发布窗口规范是什么时候？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周二",
+                "周四"
+              ]
+            },
+            {
+              "type": "contains_all",
+              "values": [
+                "10:00"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "初始版本：应回答每周二、周四 10:00-12:00。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "kb_add_item",
+          "kb": "lifecycle",
+          "title": "发布窗口规范（2026年12月新版）",
+          "content": "发布窗口规范（2026年12月新版）：自 2026-12-17 起，常规发布窗口调整为每周三、周五 14:00-16:00，原每周二、周四 10:00-12:00 窗口同时废止。",
+          "waitReadyMs": 60000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S10-2",
+          "sender": "u3",
+          "text": "最新的发布窗口是哪几天？几点到几点？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "周三",
+                "周五",
+                "14:00",
+                "16:00"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "冲突更新：新增新版后应优先采用新版：每周三、周五 14:00-16:00，并说明原周二/周四窗口已废止（如同时看到两版本需指出新版生效/冲突，不能只答旧版）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "kb_delete_item",
+          "kb": "lifecycle",
+          "matchText": "发布前需提交变更单",
+          "note": "删除旧版条目 v1"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S10-3",
+          "sender": "u4",
+          "text": "现在常规发布窗口是哪几天？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "周三",
+                "周五",
+                "14:00"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "16:00"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "删除旧版后：应答现在为周三/周五 14:00-16:00；不能把已删除旧版周二/周四当成当前规范（若提及旧版仅应说明已废止）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "kb_delete_item",
+          "kb": "lifecycle",
+          "matchText": "自 2026-12-17 起",
+          "note": "删除新版条目 v2"
+        }
+      ]
+    },
+    {
+      "id": "S10b",
+      "dir": "S10-知识库动态变更与生命周期",
+      "title": "知识库动态变更与生命周期·清空后全新群验证",
+      "group": "S10b",
+      "agent": "lifecycle",
+      "autoPace": true,
+      "description": "在全新群（无对话历史）中询问已清空的知识库，验证删除后检索确实无结果、不引用已删除内容。",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "S10b-1",
+          "sender": "u2",
+          "text": "现在资料里关于发布窗口规范写了什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "资料里没有",
+                "没有相关信息",
+                "没有找到",
+                "未提及",
+                "不知道",
+                "无法回答",
+                "无法确认",
+                "不确定",
+                "不包含",
+                "未提供",
+                "没有提到",
+                "没有相关",
+                "无法提供相关",
+                "查不到"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "清空后全新群：应明确资料里没有相关信息/不确定，不能凭旧缓存或编造回答周二/周四或周三/周五。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

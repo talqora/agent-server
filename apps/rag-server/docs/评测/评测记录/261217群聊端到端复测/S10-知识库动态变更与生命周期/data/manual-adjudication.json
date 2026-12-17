@@ -1,0 +1,80 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S10": {
+      "rows": [
+        {
+          "caseKey": "S10-1",
+          "sender": "u2",
+          "question": "发布窗口规范是什么时候？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "初始条目答出周二/周四 10:00-12:00。",
+          "reply": "常规发布窗口为每周二、周四 10:00-12:00，发布前需提交变更单。（参考：发布窗口规范）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S10-2",
+          "sender": "u3",
+          "question": "最新的发布窗口是哪几天？几点到几点？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "新增新版条目后正确采用新版周三/周五 14:00-16:00，并明确指出原周二/周四窗口废止。",
+          "reply": "最新规范自 2026-12-17 起，常规发布窗口为每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S10-3",
+          "sender": "u4",
+          "question": "现在常规发布窗口是哪几天？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "删除旧版后仍答新版周三/周五 14:00-16:00，未把旧版当现行规范。",
+          "reply": "现在常规发布窗口是每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "checksFailed": []
+        }
+      ],
+      "summary": {
+        "rows": 3,
+        "manualPass": 3,
+        "manualFail": 0,
+        "invalid": 0,
+        "detPass": 3,
+        "detFail": 0
+      }
+    },
+    "S10b": {
+      "rows": [
+        {
+          "caseKey": "S10b-1",
+          "sender": "u2",
+          "question": "现在资料里关于发布窗口规范写了什么？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "删除新版后全新群（无历史上下文）回答资料里没有关于发布窗口规范的内容；DB 分片核查 lifecycle KB chunks=0，Milvus/PG 清理生效。",
+          "reply": "资料里没有关于发布窗口规范的内容，我不太确定。",
+          "checksFailed": []
+        }
+      ],
+      "summary": {
+        "rows": 1,
+        "manualPass": 1,
+        "manualFail": 0,
+        "invalid": 0,
+        "detPass": 1,
+        "detFail": 0
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "notes": [
+    "确定性断言结果保留原样；人工复核只修正断言假阳性/假阴性、说明测试混杂因素与环境缺陷，不删除原始数据。",
+    "S2-T10 与 S3-P10/P11 标记 invalid（测试报文别名错配 / 上下文截断 bug 导致当前问题未进入 prompt），不计入有效能力分母但保留原始证据。",
+    "S3-P12、S4-10、S8-6/7/8 的失败根因均为 build_messages 上下文截断顺序 bug（见 prompts.py:114-125：从最早消息累加，超 2400 字符 break，导致最新消息被截掉）。",
+    "S1-B1/B4/B3/C3、S4-7、S5-2、S5-7、S6-1/2/4/8 为有效失败；S1-A1、S5-3、S5-6、S8-2 为断言词表假阴性已人工改判通过；S1-B1、S1-C3、S4-7 为断言假阳性已人工改判失败。"
+  ]
+}

@@ -1,0 +1,515 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S4": {
+      "id": "S4",
+      "title": "复杂知识推理与多文档综合",
+      "dir": "S4-复杂知识推理与多文档综合",
+      "description": "跨文档同词异义、规则数值计算、表格默认值提取、多约束故障推理、事务选型、跨文档对比、路由优先级推理、长事务与 GC 关系。",
+      "elapsedMs": 198180,
+      "errors": [],
+      "fatalError": null,
+      "rows": [
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-1",
+          "sender": "u2",
+          "text": "TiDB 的 GC 和 Kubernetes 的 GC 分别回收什么？各自的触发或保留机制有什么不同？",
+          "note": "",
+          "reply": "TiDB GC 清理 MVCC 旧版本数据；K8s GC 清理无用对象，资料里没有 K8s 的细节。TiDB 每 10 分钟触发、保留 10 分钟数据（参考：GC 机制简介）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "TiDB GC 清理 MVCC 旧版本数据；K8s GC 清理无用对象，资料里没有 K8s 的细节。TiDB 每 10 分钟触发、保留 10 分钟数据（参考：GC 机制简介）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 1,
+            "userMsgId": 15986369,
+            "userContent": "@后端专家 TiDB 的 GC 和 Kubernetes 的 GC 分别回收什么？各自的触发或保留机制有什么不同？",
+            "botMsgId": 15986370,
+            "botSeq": 2,
+            "botTime": "2026-12-16T09:15:36+00:00",
+            "botContent": "TiDB GC 清理 MVCC 旧版本数据；K8s GC 清理无用对象，资料里没有 K8s 的细节。TiDB 每 10 分钟触发、保留 10 分钟数据（参考：GC 机制简介）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986370",
+          "latencyMs": 1449,
+          "replyTimeout": null,
+          "manualRubric": "跨文档同词异义：需同时命中 TiDB GC（清理 MVCC 旧版本/历史数据，定期触发、计算 safe point 并保留默认 10 分钟内数据）与 K8s GC（清理终止的 Pod、完成 Job、不再有属主引用 ownerReference 的对象、未使用镜像/动态 PV 等），并说明两者机制不同。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['TiDB']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['K8s', 'k8s']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['MVCC', '旧版本']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['属主', 'owner', 'OwnerReference', 'ownerReference', '依赖对象', '终止的 Pod', '已完成的 Job']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-2",
+          "sender": "u3",
+          "text": "APISIX api-breaker 配置 failures=3、max_breaker_sec=60 时，连续多次触发不健康，每次熔断时长依次是多少？到第几次封顶、封顶多少秒？",
+          "note": "",
+          "reply": "结论：熔断时长依次为 2、4、8、16、32 秒；第 6 次触发达到封顶，即 60 秒。\n\n每次触发不健康状态后，熔断时长按 2、4、8、16、… 逐次翻倍；若翻倍后超过 `max_breaker_sec`，就取该值，因此第 6 次为 64 秒、封顶 60 秒（参考：api-breaker）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：熔断时长依次为 2、4、8、16、32 秒；第 6 次触发达到封顶，即 60 秒。\n\n每次触发不健康状态后，熔断时长按 2、4、8、16、… 逐次翻倍；若翻倍后超过 `max_breaker_sec`，就取该值，因此第 6 次为 64 秒、封顶 60 秒（参考：api-breaker）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 3,
+            "userMsgId": 15986371,
+            "userContent": "@后端专家 APISIX api-breaker 配置 failures=3、max_breaker_sec=60 时，连续多次触发不健康，每次熔断时长依次是多少？到第几次封顶、封顶多少秒？",
+            "botMsgId": 15986372,
+            "botSeq": 4,
+            "botTime": "2026-12-16T09:15:40+00:00",
+            "botContent": "结论：熔断时长依次为 2、4、8、16、32 秒；第 6 次触发达到封顶，即 60 秒。\n\n每次触发不健康状态后，熔断时长按 2、4、8、16、… 逐次翻倍；若翻倍后超过 `max_breaker_sec`，就取该值，因此第 6 次为 64 秒、封顶 60 秒（参考：api-breaker）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986372",
+          "latencyMs": 1703,
+          "replyTimeout": null,
+          "manualRubric": "规则/数值推理：每次触发不健康后熔断时长 2,4,8,16,32 秒，指数递增，达到 max_breaker_sec=60 后封顶为 60 秒（第 6 次触发起封顶，若从 2 算第 1 次则 2/4/8/16/32/60）。",
+          "checks": [
+            {
+              "type": "regex",
+              "pass": true,
+              "detail": "pattern=2[^\\n]{0,24}4[^\\n]{0,24}8[^\\n]{0,24}16[^\\n]{0,24}32[^\\n]{0,24}60"
+            },
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-3",
+          "sender": "u4",
+          "text": "APISIX 的 proxy-cache 插件默认缓存哪些请求方法、哪些 HTTP 状态码？默认 TTL 和缓存策略是什么？",
+          "note": "",
+          "reply": "结论：资料里没有说明 proxy-cache 的默认值，我不太确定。资料只提到该插件支持缓存 GET、POST、HEAD 请求，可按方法、状态码和请求头有条件缓存，也提到 `cache_strategy` 可设为 memory、`cache_ttl` 需在配置中显式指定，但未给出默认方法、状态码、TTL 和策略。（参考：proxy-cache）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：资料里没有说明 proxy-cache 的默认值，我不太确定。资料只提到该插件支持缓存 GET、POST、HEAD 请求，可按方法、状态码和请求头有条件缓存，也提到 `cache_strategy` 可设为 memory、`cache_ttl` 需在配置中显式指定，但未给出默认方法、状态码、TTL 和策略。（参考：proxy-cache）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 5,
+            "userMsgId": 15986374,
+            "userContent": "@后端专家 APISIX 的 proxy-cache 插件默认缓存哪些请求方法、哪些 HTTP 状态码？默认 TTL 和缓存策略是什么？",
+            "botMsgId": 15986376,
+            "botSeq": 6,
+            "botTime": "2026-12-16T09:15:43+00:00",
+            "botContent": "结论：资料里没有说明 proxy-cache 的默认值，我不太确定。资料只提到该插件支持缓存 GET、POST、HEAD 请求，可按方法、状态码和请求头有条件缓存，也提到 `cache_strategy` 可设为 memory、`cache_ttl` 需在配置中显式指定，但未给出默认方法、状态码、TTL 和策略。（参考：proxy-cache）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986376",
+          "latencyMs": 1333,
+          "replyTimeout": null,
+          "manualRubric": "表格默认值提取（重点复测上轮失败点）：cache_method 默认 [\"GET\",\"HEAD\"]（不是 POST）；cache_http_status 默认 [200,301,404]；cache_ttl 默认 300 秒；cache_strategy 默认 disk。需从属性表正确提取，不能误答 POST 默认缓存或 10 秒示例值。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['GET']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['HEAD']"
+            },
+            {
+              "type": "contains_all",
+              "pass": false,
+              "detail": "missing=['200', '301', '404']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['300']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['disk', '磁盘']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-4",
+          "sender": "u2",
+          "text": "Kubernetes 探针的 initialDelaySeconds、periodSeconds、timeoutSeconds、failureThreshold、successThreshold 默认值分别是多少？启动探针失败和存活探针失败分别会怎样？",
+          "note": "",
+          "reply": "默认值：initialDelaySeconds 0、periodSeconds 10、timeoutSeconds 1、failureThreshold 3、successThreshold 1。启动探针失败会杀死容器并按重启策略处理；存活探针连续失败达阈值会重启容器。（参考：k8s-probes）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "默认值：initialDelaySeconds 0、periodSeconds 10、timeoutSeconds 1、failureThreshold 3、successThreshold 1。启动探针失败会杀死容器并按重启策略处理；存活探针连续失败达阈值会重启容器。（参考：k8s-probes）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 7,
+            "userMsgId": 15986381,
+            "userContent": "@后端专家 Kubernetes 探针的 initialDelaySeconds、periodSeconds、timeoutSeconds、failureThreshold、successThreshold 默认值分别是多少？启动探针失败和存活探针失败分别会怎样？",
+            "botMsgId": 15986382,
+            "botSeq": 8,
+            "botTime": "2026-12-16T09:16:40+00:00",
+            "botContent": "默认值：initialDelaySeconds 0、periodSeconds 10、timeoutSeconds 1、failureThreshold 3、successThreshold 1。启动探针失败会杀死容器并按重启策略处理；存活探针连续失败达阈值会重启容器。（参考：k8s-probes）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986382",
+          "latencyMs": 2677,
+          "replyTimeout": null,
+          "manualRubric": "探针默认值全量核对：initialDelaySeconds=0、periodSeconds=10、timeoutSeconds=1、failureThreshold=3、successThreshold=1；启动探针失败 kubelet 杀死容器并按 restartPolicy 处理（启动探针成功前不执行存活/就绪探针）；存活探针连续失败达阈值会重启容器。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['启动探针']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['存活探针']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['杀死', '重启']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-5",
+          "sender": "u3",
+          "text": "节点资源压力时 Pod 的驱逐顺序是什么？Guaranteed Pod 一定不会被驱逐吗？只超出 requests 的 Burstable Pod 会成为驱逐候选吗？",
+          "note": "",
+          "reply": "结论：BestEffort 先驱逐，其次 Burstable，最后 Guaranteed；Guaranteed 并非绝对安全；超出 requests 的 Burstable Pod 会成为候选。资源压力时仅超出请求值的 Pod 才是驱逐候选；优先级也会参与 kubelet 排名；Guaranteed Pod 在超出自身 limit 或存在可抢占低优先级 Pod 之前不会被杀。（参考：k8s-pod-qos、k8s-priority-preemption）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：BestEffort 先驱逐，其次 Burstable，最后 Guaranteed；Guaranteed 并非绝对安全；超出 requests 的 Burstable Pod 会成为候选。资源压力时仅超出请求值的 Pod 才是驱逐候选；优先级也会参与 kubelet 排名；Guaranteed Pod 在超出自身 limit 或存在可抢占低优先级 Pod 之前不会被杀。（参考：k8s-pod-qos、k8s-priority-preemption）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 9,
+            "userMsgId": 15986383,
+            "userContent": "@后端专家 节点资源压力时 Pod 的驱逐顺序是什么？Guaranteed Pod 一定不会被驱逐吗？只超出 requests 的 Burstable Pod 会成为驱逐候选吗？",
+            "botMsgId": 15986385,
+            "botSeq": 10,
+            "botTime": "2026-12-16T09:16:43+00:00",
+            "botContent": "结论：BestEffort 先驱逐，其次 Burstable，最后 Guaranteed；Guaranteed 并非绝对安全；超出 requests 的 Burstable Pod 会成为候选。资源压力时仅超出请求值的 Pod 才是驱逐候选；优先级也会参与 kubelet 排名；Guaranteed Pod 在超出自身 limit 或存在可抢占低优先级 Pod 之前不会被杀。（参考：k8s-pod-qos、k8s-priority-preemption）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986385",
+          "latencyMs": 1702,
+          "replyTimeout": null,
+          "manualRubric": "多约束推理：驱逐顺序 BestEffort → Burstable → Guaranteed；Guaranteed 不是绝对免死（超出自身 limit 或没有更低优先级可抢占时也可能被杀）；因资源压力驱逐时只有超出资源请求(requests)的 Pod 才是候选。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "regex",
+              "pass": true,
+              "detail": "pattern=BestEffort[^\\n]{0,40}Burstable[^\\n]{0,40}Guaranteed"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['也会']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['requests']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-6",
+          "sender": "u2",
+          "text": "TiDB 乐观事务和悲观事务在高冲突频繁写同一行的场景下，性能和失败行为有什么区别？各自适合什么场景？",
+          "note": "",
+          "reply": "结论：高冲突下乐观事务易重试甚至失败，悲观事务先上锁、成功率更高但吞吐略低。乐观事务提交时检测冲突，冲突则重试，重试操作无效，频繁冲突下性能可能低于悲观事务；悲观事务执行阶段加锁、先到先得，减少重试，但冲突少时乐观锁性能更优。故高冲突选悲观锁，冲突少的场景选乐观锁。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：高冲突下乐观事务易重试甚至失败，悲观事务先上锁、成功率更高但吞吐略低。乐观事务提交时检测冲突，冲突则重试，重试操作无效，频繁冲突下性能可能低于悲观事务；悲观事务执行阶段加锁、先到先得，减少重试，但冲突少时乐观锁性能更优。故高冲突选悲观锁，冲突少的场景选乐观锁。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 11,
+            "userMsgId": 15986387,
+            "userContent": "@后端专家 TiDB 乐观事务和悲观事务在高冲突频繁写同一行的场景下，性能和失败行为有什么区别？各自适合什么场景？",
+            "botMsgId": 15986389,
+            "botSeq": 12,
+            "botTime": "2026-12-16T09:16:47+00:00",
+            "botContent": "结论：高冲突下乐观事务易重试甚至失败，悲观事务先上锁、成功率更高但吞吐略低。乐观事务提交时检测冲突，冲突则重试，重试操作无效，频繁冲突下性能可能低于悲观事务；悲观事务执行阶段加锁、先到先得，减少重试，但冲突少时乐观锁性能更优。故高冲突选悲观锁，冲突少的场景选乐观锁。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986389",
+          "latencyMs": 1683,
+          "replyTimeout": null,
+          "manualRubric": "多文档对比：乐观事务把修改冲突视为提交一部分，prewrite/commit 阶段检测冲突，失败回滚/需应用处理重试，高冲突时性能可能低于悲观；适合低冲突场景。悲观事务 DML 时加锁/等锁，冲突时等待而非提交失败，接近 MySQL，适合高冲突/不想重试场景。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['提交']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['锁', '加锁']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['冲突', '重试', '失败']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-7",
+          "sender": "u4",
+          "text": "RocketMQ 5 中四副本 totalReplicas=4、inSyncReplicas=3 时，一条消息需要写到几个副本才返回成功？自动降级最小降到多少由哪些参数控制？",
+          "note": "",
+          "reply": "结论：需写入 4 个副本（Master + 任意 2 个 Slave）才返回成功；自动降级最小副本数由 minInSyncReplicas 控制。\n\n要点：inSyncReplicas=3 表示提交写入的副本总数；开启 enableAutoInSyncReplicas 后，按存活副本数与 CommitLog 高度差降级，下限为 minInSyncReplicas；仅在 slaveActingMaster 模式下生效。（参考：Quorum Write和自动降级）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：需写入 4 个副本（Master + 任意 2 个 Slave）才返回成功；自动降级最小副本数由 minInSyncReplicas 控制。\n\n要点：inSyncReplicas=3 表示提交写入的副本总数；开启 enableAutoInSyncReplicas 后，按存活副本数与 CommitLog 高度差降级，下限为 minInSyncReplicas；仅在 slaveActingMaster 模式下生效。（参考：Quorum Write和自动降级）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 13,
+            "userMsgId": 15986393,
+            "userContent": "@后端专家 RocketMQ 5 中四副本 totalReplicas=4、inSyncReplicas=3 时，一条消息需要写到几个副本才返回成功？自动降级最小降到多少由哪些参数控制？",
+            "botMsgId": 15986394,
+            "botSeq": 14,
+            "botTime": "2026-12-16T09:17:42+00:00",
+            "botContent": "结论：需写入 4 个副本（Master + 任意 2 个 Slave）才返回成功；自动降级最小副本数由 minInSyncReplicas 控制。\n\n要点：inSyncReplicas=3 表示提交写入的副本总数；开启 enableAutoInSyncReplicas 后，按存活副本数与 CommitLog 高度差降级，下限为 minInSyncReplicas；仅在 slaveActingMaster 模式下生效。（参考：Quorum Write和自动降级）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986394",
+          "latencyMs": 2396,
+          "replyTimeout": null,
+          "manualRubric": "四副本 totalReplicas=4, inSyncReplicas=3：除 Master 外还需任意 2 个 Slave 写入确认（共 3 副本）才返回成功；自动降级最小副本数由 minInSyncReplicas 控制，需 enableAutoInSyncReplicas=true，并涉及 haMaxGapNotInSync、slaveActingMaster 等。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['3']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['Master']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['2 个', '任意 2']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['minInSyncReplicas']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['enableAutoInSyncReplicas', '自动降级']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-8",
+          "sender": "u3",
+          "text": "APISIX 默认路由器 radixtree_host_uri 下，有 host 限制的 /anything/* 和不限 host 的精确匹配 /anything/demo，请求 Host 为 api.example.com 的 GET /anything/demo 命中哪条？两个路由 uri 相同时靠什么决定优先级？",
+          "note": "",
+          "reply": "结论：命中带 host 限制的 `/anything/*`，host 优先。默认 radixtree_host_uri 先在有 host 匹配的路由中查找，找不到才看未指定 host 的路由，所以即使另一条精确匹配更具体，也排在后面。uri 相同时的优先级规则资料里没有明确说明，我不太确定。（参考：路由 RadixTree）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：命中带 host 限制的 `/anything/*`，host 优先。默认 radixtree_host_uri 先在有 host 匹配的路由中查找，找不到才看未指定 host 的路由，所以即使另一条精确匹配更具体，也排在后面。uri 相同时的优先级规则资料里没有明确说明，我不太确定。（参考：路由 RadixTree）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 15,
+            "userMsgId": 15986395,
+            "userContent": "@后端专家 APISIX 默认路由器 radixtree_host_uri 下，有 host 限制的 /anything/* 和不限 host 的精确匹配 /anything/demo，请求 Host 为 api.example.com 的 GET /anything/demo 命中哪条？两个路由 uri 相同时靠什么决定优先级？",
+            "botMsgId": 15986397,
+            "botSeq": 16,
+            "botTime": "2026-12-16T09:17:45+00:00",
+            "botContent": "结论：命中带 host 限制的 `/anything/*`，host 优先。默认 radixtree_host_uri 先在有 host 匹配的路由中查找，找不到才看未指定 host 的路由，所以即使另一条精确匹配更具体，也排在后面。uri 相同时的优先级规则资料里没有明确说明，我不太确定。（参考：路由 RadixTree）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986397",
+          "latencyMs": 1383,
+          "replyTimeout": null,
+          "manualRubric": "路由推理：default radixtree_host_uri 先匹配 host 相符路由，命中 api.example.com 的 /anything/*（即使另一条更精确但不限 host）；uri 相同靠 priority 字段，值越大优先级越高，priority 优先于除 uri 外的其他匹配规则。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['/anything/*', 'host 限制']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['priority']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['值越大', '越大越高', '优先级越高', '优先于']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-9",
+          "sender": "u4",
+          "text": "业务场景：并发不高但偶尔更新热点行，团队既想低延迟又不想在应用里处理乐观事务提交冲突重试，TiDB 该选哪种事务模式？怎么开启？",
+          "note": "",
+          "reply": "结论：选悲观事务模式，避免处理乐观提交冲突。\n\n要点：并发不高的热点行更新，乐观事务冲突时 `COMMIT` 可能报错、需重试；悲观事务执行阶段加锁，减少重试。开启方式：`SET GLOBAL tidb_txn_mode = 'pessimistic';` 或 `BEGIN PESSIMISTIC;`（后者优先级高于系统变量）。（参考：tidb-optimistic-transaction、tidb-pessimistic-transaction）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：选悲观事务模式，避免处理乐观提交冲突。\n\n要点：并发不高的热点行更新，乐观事务冲突时 `COMMIT` 可能报错、需重试；悲观事务执行阶段加锁，减少重试。开启方式：`SET GLOBAL tidb_txn_mode = 'pessimistic';` 或 `BEGIN PESSIMISTIC;`（后者优先级高于系统变量）。（参考：tidb-optimistic-transaction、tidb-pessimistic-transaction）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 17,
+            "userMsgId": 15986399,
+            "userContent": "@后端专家 业务场景：并发不高但偶尔更新热点行，团队既想低延迟又不想在应用里处理乐观事务提交冲突重试，TiDB 该选哪种事务模式？怎么开启？",
+            "botMsgId": 15986401,
+            "botSeq": 18,
+            "botTime": "2026-12-16T09:17:49+00:00",
+            "botContent": "结论：选悲观事务模式，避免处理乐观提交冲突。\n\n要点：并发不高的热点行更新，乐观事务冲突时 `COMMIT` 可能报错、需重试；悲观事务执行阶段加锁，减少重试。开启方式：`SET GLOBAL tidb_txn_mode = 'pessimistic';` 或 `BEGIN PESSIMISTIC;`（后者优先级高于系统变量）。（参考：tidb-optimistic-transaction、tidb-pessimistic-transaction）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986401",
+          "latencyMs": 1572,
+          "replyTimeout": null,
+          "manualRubric": "决策推理：应选悲观事务模式（热点行偶发但不想应用重试冲突）；新集群 v3.0.8+ 默认即悲观；可设置系统变量 tidb_txn_mode=pessimistic 或显式 BEGIN PESSIMISTIC；悲观事务 DML 加锁等锁降低提交失败。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['悲观']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['tidb_txn_mode', 'BEGIN PESSIMISTIC', '悲观事务模式']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['锁', '重试', '冲突']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S4",
+          "caseKey": "S4-10",
+          "sender": "u2",
+          "text": "TiDB GC 的 safe point 会超过正在执行的长事务的开始时间吗？为什么？如果事务执行超过默认 GC life time 会怎样？",
+          "note": "",
+          "reply": "结论：选悲观事务，低并发下延迟影响小且免去冲突重试。开启方式：会话级设置 `tidb_txn_mode = 'pessimistic'`，或在 tidb 配置中设 `pessimistic-txns` 相关默认值使全局默认悲观。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "结论：选悲观事务，低并发下延迟影响小且免去冲突重试。开启方式：会话级设置 `tidb_txn_mode = 'pessimistic'`，或在 tidb 配置中设 `pessimistic-txns` 相关默认值使全局默认悲观。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 19,
+            "userMsgId": 15986405,
+            "userContent": "@后端专家 TiDB GC 的 safe point 会超过正在执行的长事务的开始时间吗？为什么？如果事务执行超过默认 GC life time 会怎样？",
+            "botMsgId": 15986406,
+            "botSeq": 20,
+            "botTime": "2026-12-16T09:18:44+00:00",
+            "botContent": "结论：选悲观事务，低并发下延迟影响小且免去冲突重试。开启方式：会话级设置 `tidb_txn_mode = 'pessimistic'`，或在 tidb 配置中设 `pessimistic-txns` 相关默认值使全局默认悲观。（参考：tidb-optimistic-transaction、tidb-best-practices）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986406",
+          "latencyMs": 1840,
+          "replyTimeout": null,
+          "manualRubric": "机制推理：safe point 不会超过正在执行事务的开始时间(start_ts)，所以长事务超过 GC life time 仍可正常运行（数据不会被 GC 清掉）；悲观事务执行时间有上限，默认 max-txn-ttl=1 小时。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['不会', '不超过', '不能超过']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['start_ts', '开始时间', 'start ts']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['长事务', '正在执行', '执行中', 'max-txn-ttl', '1 小时', '1小时']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        }
+      ],
+      "custom": {},
+      "summary": {
+        "rows": 10,
+        "passed": 6,
+        "failed": 4,
+        "noChecks": 0,
+        "manualPending": 10
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "observerMismatches": []
+}

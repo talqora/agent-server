@@ -1,0 +1,91 @@
+{
+  "runId": "ber-pwrmy7",
+  "topK": 6,
+  "summary": {
+    "S1": {
+      "queries": 12,
+      "withHits": 12,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S2": {
+      "queries": 10,
+      "withHits": 10,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S3": {
+      "queries": 12,
+      "withHits": 12,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S3b": {
+      "queries": 2,
+      "withHits": 2,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S4": {
+      "queries": 10,
+      "withHits": 10,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S5": {
+      "queries": 8,
+      "withHits": 8,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S6": {
+      "queries": 8,
+      "withHits": 8,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S7": {
+      "queries": 7,
+      "withHits": 7,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S8": {
+      "queries": 7,
+      "withHits": 7,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S9": {
+      "queries": 3,
+      "withHits": 3,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    },
+    "S10": {
+      "queries": 3,
+      "withHits": 0,
+      "noHits": 3,
+      "errors": 0,
+      "topK": 6
+    },
+    "S10b": {
+      "queries": 1,
+      "withHits": 0,
+      "noHits": 1,
+      "errors": 0,
+      "topK": 6
+    }
+  },
+  "queries": 83
+}

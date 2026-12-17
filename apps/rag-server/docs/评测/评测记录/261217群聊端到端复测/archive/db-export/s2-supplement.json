@@ -1,0 +1,52 @@
+{
+  "startedAt": "2026-12-16T09:30:23.172Z",
+  "steps": [
+    {
+      "caseKey": "S2b-1",
+      "question": "TiDB 的 Stale Read 适合什么场景？有什么风险或限制？",
+      "sentAt": 1797413449721,
+      "reply": "适合只读且可容忍一定非实时的查询，如小表查询分散 Leader 压力、跨数据中心就近读副本以降低延迟。风险：不能读到最新写入；TiFlash 下推时若指定时间戳后有 DDL 会报错；指定时间戳大于 Resolved TS 会增加延时。（参考：tidb-stale-read.txt）",
+      "latencyMs": 1900
+    },
+    {
+      "caseKey": "S2b-2",
+      "question": "刚才 U2 问的那个功能，适合什么场景来着？",
+      "sentAt": 1797413457157,
+      "reply": "TiDB Stale Read 适合只读且可容忍一定非实时的查询，如小表查询分散 Leader 压力、跨数据中心就近读副本降低延迟。（参考：tidb-stale-read.txt）",
+      "latencyMs": 1900
+    }
+  ],
+  "assertions": [],
+  "group": {
+    "id": 169,
+    "botUserId": 10856,
+    "members": [
+      {
+        "uid": 10852,
+        "name": "beownerpwrmy7",
+        "type": "user"
+      },
+      {
+        "uid": 10853,
+        "name": "U2",
+        "type": "user"
+      },
+      {
+        "uid": 10854,
+        "name": "U3",
+        "type": "user"
+      },
+      {
+        "uid": 10855,
+        "name": "U4",
+        "type": "user"
+      },
+      {
+        "uid": 10856,
+        "name": "后端专家",
+        "type": "bot"
+      }
+    ]
+  },
+  "finishedAt": "2026-12-16T09:30:59.057Z"
+}

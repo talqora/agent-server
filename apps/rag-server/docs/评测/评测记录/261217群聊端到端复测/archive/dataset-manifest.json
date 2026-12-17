@@ -1,0 +1,18 @@
+{
+  "dataset": "backend-expert-zh-docs-v1",
+  "docCount": 155,
+  "files": {
+    "dataset.yaml": {
+      "sha256": "b4b7f9d31d829f78fb7e7b06c6be607ada9460ef833f930434c2deb31ad96451",
+      "bytes": 2619
+    },
+    "cases.jsonl": {
+      "sha256": "1f94217b33cdba3e893f8649d22d525cdc176d19b9763798001e52598015bfda",
+      "bytes": 80677
+    },
+    "corpus.jsonl": {
+      "sha256": "3ddc1a01ad04de31e2f46c85f4b36e40488fd9206b47cb8ae7d8347e0adbfb7f",
+      "bytes": 1676499
+    }
+  }
+}

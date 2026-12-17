@@ -1,0 +1,36 @@
+{
+  "dataset": "backend-expert-zh-docs-v1",
+  "snapshot_at": "2026-12-16T06:18:48.536757+00:00",
+  "files": {
+    "dataset.yaml": {
+      "size_bytes": 2619,
+      "sha256": "b4b7f9d31d829f78fb7e7b06c6be607ada9460ef833f930434c2deb31ad96451"
+    },
+    "corpus.jsonl": {
+      "size_bytes": 1676499,
+      "sha256": "3ddc1a01ad04de31e2f46c85f4b36e40488fd9206b47cb8ae7d8347e0adbfb7f"
+    },
+    "cases.jsonl": {
+      "size_bytes": 80677,
+      "sha256": "1f94217b33cdba3e893f8649d22d525cdc176d19b9763798001e52598015bfda"
+    },
+    "README.md": {
+      "size_bytes": 6492,
+      "sha256": "a6e2cda11e79d5bcdec93accca812ddb116835a8df826148aec00a19cc73da48"
+    },
+    "CHANGELOG.md": {
+      "size_bytes": 1248,
+      "sha256": "c89578259215584ece6ed8c8280074af1eda2d962593a17b74cd25c39391852a"
+    },
+    "LICENSE-NOTICE.md": {
+      "size_bytes": 5358,
+      "sha256": "5c184647e868ad0a9fe092a6d61b2ca31f57094de8f21459cce98bdcf1eb6a10"
+    },
+    "provenance/zh-docs-fetch.json": {
+      "size_bytes": 123817,
+      "sha256": "28265164e2f346e8f097d6ac2d4b489be419cb80e6a2494682e49da1d8472949"
+    }
+  },
+  "documents_count": 155,
+  "documents_dir_sha256_manifest": "see provenance/zh-docs-fetch.json"
+}

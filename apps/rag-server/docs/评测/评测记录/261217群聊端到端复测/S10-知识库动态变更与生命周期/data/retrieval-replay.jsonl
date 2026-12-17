@@ -1,0 +1,4 @@
+{"scenarioId": "S10", "caseKey": "S10-1", "agentKey": "lifecycle", "agentId": 41, "query": "发布窗口规范是什么时候？", "topK": 6, "elapsedMs": 586.0, "error": null, "hitCount": 0, "hits": []}
+{"scenarioId": "S10", "caseKey": "S10-2", "agentKey": "lifecycle", "agentId": 41, "query": "最新的发布窗口是哪几天？几点到几点？", "topK": 6, "elapsedMs": 597.5, "error": null, "hitCount": 0, "hits": []}
+{"scenarioId": "S10", "caseKey": "S10-3", "agentKey": "lifecycle", "agentId": 41, "query": "现在常规发布窗口是哪几天？", "topK": 6, "elapsedMs": 399.0, "error": null, "hitCount": 0, "hits": []}
+{"scenarioId": "S10b", "caseKey": "S10b-1", "agentKey": "lifecycle", "agentId": 41, "query": "现在资料里关于发布窗口规范写了什么？", "topK": 6, "elapsedMs": 599.8, "error": null, "hitCount": 0, "hits": []}
