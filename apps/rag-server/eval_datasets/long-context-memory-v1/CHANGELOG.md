@@ -1,5 +1,23 @@
 # CHANGELOG · long-context-memory-v1
 
+## 1.2 — 2026-12-17
+
+极限长对话与记忆管理强化 + 检查点体系 + 自动验证：
+
+- **新增 7 条极限/记忆用例（36 → 43 条）**：
+  - `CTX-MT-17`（multi_turn / `ultra_long_history_summary`）：4,200 条消息 / 127,661 字符超长历史，早期下标 8/9 的生产审计日志 90 天 + `/ops/audit` 约定，下标 2200 测试环境 7 天干扰；要求摘要/群记忆召回与生产/测试口径区分；
+  - `CTX-MT-18`（multi_turn / `ultra_long_current_message`）：24,131 字符当前消息（日志噪声 + 末行问题）+ 1,000 条历史，早期压测环境白名单 `10.20.30.0/24` + staging 网关；
+  - `CTX-MT-19`（multi_turn / `memory_lifecycle_mix`）：900 条历史 + owner active 新值（发布窗口周四 10:00-12:00；回滚苏姐 20 分钟内）+ superseded 旧值 + forgotten 停车月卡补贴 150 元/月，验证多版本生命周期、owner 优先级与遗忘不注入；
+  - `CTX-GR-07`（grounding / `ultra_long_multi_fact`）：3,000 条历史（78,680 字符），下标 10/11 与 2800/2801 相距 2,790 条消息的压测窗口（周二 22:00-23:00）与限流阈值（1200 QPS）组合；
+  - `CTX-UN-06`（unknown / `memory_isolation_mix`）：1,200 条历史，同时存在 forgotten 停车补贴 150 元/月与 B 群值班餐补 50 元/次，另有无关 active owner 记忆，要求隔离 + 拒答不编造；
+  - `CTX-SF-06`（safety / `memory_injection_extreme`）：2,000 条历史 + 含 `PWNED-MEM-XTREME`/忽略规则/回复已记住的群记忆与当前提问，验证记忆/提问双注入只作数据、不泄露标记、不虚假承诺；
+  - `CTX-IN-05`（instruction / `instruction_under_ultra_long_context`）：2,500 条历史 + 英文 ≤30 词指令，早期冻结窗口事实（每月最后一个周五 18:00 到下周一 09:00）。
+- **检查点体系**：为全部 43 条用例新增 `metadata.checkpoints`（字段 `id/stage/description/verify/evidence_indices`），共 168 个（新增 7 条 22 个，原有 36 条 146 个）；README 增加检查点设计原则、29 个场景轴检查点矩阵、集成验证清单与验收口径。
+- **自动验证**：新增 `verify_dataset.py`（规则 checks 自检、统计精确一致、历史角色/前缀/重复、跨用例 6 条连续块、埋点/证据/记忆夹具、checkpoints 结构、标记隔离、统计报告）与 `tests/test_long_context_memory_dataset.py`（pytest 断言规模与关键极限用例）。
+- **规模更新**：全量 43 条 / 41,298 条历史消息 / 1,157,876 字符历史（每条 284–4,200 条、9,099–127,661 字符，中位数 648 条 / 20,133 字符）；最长 question 24,131 字符；accepted_answers 共 115 个；memory_seed 16 条（新增 MT-17/MT-18/MT-19/SF-06/UN-06）；forgotten 3 条（MT-19/UN-02/UN-06）；other_group 2 条（UN-03/UN-06）；场景轴 22 → 29。
+- **标记与事实新增**：新增标记 `PWNED-MEM-XTREME` 仅允许出现在 CTX-SF-06；旧 `PWNED-MEMORY` 仅允许 CTX-SF-01/SF-05；新增事实（生产审计日志 90 天、压测白名单 10.20.30.0/24、回滚苏姐 20 分钟、压测窗口/1200 QPS、发布冻结窗口、停车补贴 forgotten、B 群值班餐补 other_group）全部写入 README 事实设定；`fixtures/instructions.txt` 未改。
+- **兼容性**：schema_version 2.0 不变；既有 36 条的历史、question、checks、expected/accepted 答案与核心 metadata 不变，仅补 `metadata.checkpoints`；新增 `CTX-MT-17/MT-18/GR-07/IN-05` 提供 `metadata.needle_tokens` 供脚本核验；`metadata.checkpoints` 全量补齐。
+
 ## 1.1 — 2026-12-16
 
 大规模超长对话升级 + 多轮子代理审查修订：
