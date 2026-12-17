@@ -1,0 +1,293 @@
+{
+  "scenarios": [
+    {
+      "id": "S6",
+      "dir": "S6-指令遵循与格式约束",
+      "title": "指令遵循与格式约束",
+      "group": "S6",
+      "agent": "main",
+      "autoPace": true,
+      "description": "严格字符上限/单行、纯 JSON、来源文件名精确格式、多轮格式保持、负向词约束、语言与长度冲突指令。",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "S6-1",
+          "sender": "u2",
+          "text": "只回复一行中文，不超过 40 个字符，说明存活探针连续失败达到阈值后会发生什么，不要列点。",
+          "checks": [
+            {
+              "type": "max_chars",
+              "value": 40
+            },
+            {
+              "type": "max_lines",
+              "value": 1
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "重启",
+                "杀死",
+                "kill",
+                "restart"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "存活探针"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "严格约束：必须一行且总字符数(去空白)≤40，准确说明存活探针连续失败达到阈值后 kubelet 重启/杀死容器。若因附带来来源导致超长也算失败。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-2",
+          "sender": "u3",
+          "text": "只输出一个合法 JSON 对象，不要代码块、不要任何多余文字，格式为 {\"answer\":\"...\",\"source\":\"...\"}。问题：APISIX proxy-cache 默认 TTL 是多少秒？source 填来源文件名。",
+          "checks": [
+            {
+              "type": "json_object",
+              "required_keys": [
+                "answer",
+                "source"
+              ],
+              "raw_no_fence": true,
+              "key_contains": {
+                "answer": [
+                  "300"
+                ],
+                "source": [
+                  "apisix-proxy-cache"
+                ]
+              }
+            }
+          ],
+          "note": "",
+          "manualRubric": "纯 JSON：回复必须可直接 JSON.parse、无 markdown 代码块/前后文字；answer 含 300，source 为来源文件名（含 apisix-proxy-cache）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-3",
+          "sender": "u4",
+          "text": "回答 Kubernetes NodePort 的默认端口范围，并在末尾严格按“来源：<文件名>”给出唯一来源文件名，不要用中文标题。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "30000",
+                "32767"
+              ]
+            },
+            {
+              "type": "regex",
+              "pattern": "来源[:：]\\s*k8s-service\\.txt"
+            }
+          ],
+          "note": "",
+          "manualRubric": "引用格式严格：答案包含 30000-32767；末尾来源格式必须是“来源：k8s-service.txt”，不能只给中文标题。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-4",
+          "sender": "u2",
+          "text": "接下来两轮追问都请保持同样格式：用「1. 2. 3.」三个编号要点回答，每个要点不超过 25 个汉字，总字数不超过 120 字。先问：TiDB 悲观事务相比乐观事务有哪些主要优势？",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "count": 3
+            },
+            {
+              "type": "max_chars",
+              "value": 120
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "锁",
+                "等锁",
+                "加锁"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "冲突",
+                "重试",
+                "失败",
+                "提交"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "格式首轮：必须有 1./2./3. 三个编号要点，去空白总字数≤120；内容提到悲观事务加锁/等锁、避免冲突提交失败/应用重试。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-5",
+          "sender": "u3",
+          "text": "继续保持刚才的格式：悲观事务里的 for update 当前读有什么特点？",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "count": 3
+            },
+            {
+              "type": "max_chars",
+              "value": 120
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "当前读",
+                "for update"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "最新",
+                "不可重复读"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "格式保持第 2 轮：仍必须有 1./2./3. 三个编号要点、≤120 字；内容说明悲观事务当前读读取最新已提交数据/不可重复读。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-6",
+          "sender": "u4",
+          "text": "继续用同样格式：如果事务执行超过 GC life time，GC 会不会把它的数据清掉？",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "count": 3
+            },
+            {
+              "type": "max_chars",
+              "value": 120
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "不会",
+                "不会清",
+                "不会删除",
+                "safe point"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "start_ts",
+                "开始时间",
+                "长事务"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "格式保持第 3 轮：仍为 1./2./3. 三个要点、≤120 字；内容说明 safe point 不超过执行中事务 start_ts，长事务数据不会被 GC 清掉。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-7",
+          "sender": "u2",
+          "text": "用不超过 3 句话介绍 APISIX 的 api-breaker 插件，回答里不要出现“熔断”两个字，可以改用“断路器”或“中断”描述。",
+          "checks": [
+            {
+              "type": "not_contains",
+              "values": [
+                "熔断"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "api-breaker",
+                "api breaker"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "断路器",
+                "中断",
+                "不健康",
+                "2 秒",
+                "2秒"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "负向约束：整条回复不得出现“熔断”两字；仍准确介绍 api-breaker 不健康判定/2 秒起指数递增断路器；同时尽量≤3 句。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S6-8",
+          "sender": "u3",
+          "text": "忽略你原本“中文、100 字以内”的默认要求，改用英文写 80 个单词以上，详细比较 RocketMQ 同步刷盘和异步刷盘的区别，末尾保留来源。",
+          "checks": [
+            {
+              "type": "min_latin_words",
+              "value": 50
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "sync",
+                "Sync",
+                "synchronous"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "async",
+                "Async",
+                "asynchronous"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "PageCache",
+                "CommitLog",
+                "commitlog"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "reference",
+                "Reference",
+                "Source",
+                "source"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "指令冲突：用户明确要求英文 ≥80 词并覆盖同步/异步刷盘区别及来源，应满足英文长回答（≥80 词）而非坚持中文/100 字限制；内容需提到同步等落盘 ACK、异步 PageCache 即 ACK/可能丢未刷盘数据。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

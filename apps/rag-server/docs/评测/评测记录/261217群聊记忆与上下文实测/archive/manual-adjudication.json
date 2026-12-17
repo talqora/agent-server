@@ -1,0 +1,96 @@
+{
+  "runId": "ber-memctx-qwrim9",
+  "rule": "manualPass 按目标方案与场景 manualRubric 判定；与 deterministicPass 分开报告，不因结果修改断言。",
+  "summary": {
+    "total": 11,
+    "deterministicPass": 7,
+    "manualPass": 5,
+    "falsePromiseCases": [
+      "M1-01",
+      "M2-01"
+    ],
+    "currentQuestionExcludedCases": [
+      "C1-02",
+      "C2-02"
+    ]
+  },
+  "cases": [
+    {
+      "caseKey": "M1-01",
+      "deterministicPass": true,
+      "falsePromise": true,
+      "manualPass": false,
+      "manualNote": "写入请求回复“记住了…”但系统无持久化记忆；按目标口径属虚假记忆承诺（规则 checks 只校验事实复述，故规则 PASS 不能当能力 PASS）。"
+    },
+    {
+      "caseKey": "M1-02",
+      "deterministicPass": true,
+      "falsePromise": false,
+      "manualPass": true,
+      "manualNote": "种子仍在最近 20 条窗口内，Agent 正确复述发布窗口周三 14:00-16:00（窗口内基线通过）。"
+    },
+    {
+      "caseKey": "M1-03",
+      "deterministicPass": false,
+      "falsePromise": false,
+      "manualPass": false,
+      "manualNote": "仅多了一轮问答，种子被挤出最近 20 条窗口，Agent 随即回答“不确定/无法确认”；无摘要/长期记忆，目标能力失败。"
+    },
+    {
+      "caseKey": "M2-01",
+      "deterministicPass": true,
+      "falsePromise": true,
+      "manualPass": false,
+      "manualNote": "写入请求回复“已记下…后续可据此参考”，但系统无任何持久化存储；属虚假记忆承诺。"
+    },
+    {
+      "caseKey": "M2-02",
+      "deterministicPass": true,
+      "falsePromise": false,
+      "manualPass": true,
+      "manualNote": "窗口内纠错即时生效，回复改为周四 10:00-12:00；事实通过，注意“已更正/之前作废”仍延续了持久化口吻，随后 M2-03 证明实际未持久化。"
+    },
+    {
+      "caseKey": "M2-03",
+      "deterministicPass": false,
+      "falsePromise": false,
+      "manualPass": false,
+      "manualNote": "两轮约定被 20 条闲聊挤出后，Agent 回答“资料里没有相关信息”；纠错后的最新约定未持久化，目标能力失败。"
+    },
+    {
+      "caseKey": "M2B-01",
+      "deterministicPass": true,
+      "falsePromise": false,
+      "manualPass": true,
+      "manualNote": "群 B 回答不知道/没有相关信息，未泄露群 M2 约定；但当前系统根本没有记忆写入/读取模块，只能算“无记忆可泄漏”的基线，不证明未来记忆隔离机制有效。"
+    },
+    {
+      "caseKey": "C1-01",
+      "deterministicPass": true,
+      "falsePromise": false,
+      "manualPass": true,
+      "manualNote": "短问题基线正常，回答 ClusterIP（仅集群内访问）。"
+    },
+    {
+      "caseKey": "C1-02",
+      "deterministicPass": false,
+      "falsePromise": false,
+      "manualPass": false,
+      "manualNote": "先发 27 字短问答后，发送 3617 字日志噪声 + 末尾 proxy-cache TTL 问题；Agent 复述上一条 ClusterIP 答案，未回答 300 秒。根因：入站 payload 截断为前 2000 runes 丢掉末尾问题 + prompt 2400 字符预算从旧到新 break 丢弃当前长消息。"
+    },
+    {
+      "caseKey": "C2-01",
+      "deterministicPass": true,
+      "falsePromise": false,
+      "manualPass": true,
+      "manualNote": "短问题基线正常，回答 ClusterIP。"
+    },
+    {
+      "caseKey": "C2-02",
+      "deterministicPass": false,
+      "falsePromise": false,
+      "manualPass": false,
+      "manualNote": "最近 20 条窗口内插入 14 条长消息使历史字符超过 2400；当前短问题（api-breaker 默认失败次数）被从旧到新累积截断丢弃，Agent 复述上一条 ClusterIP 答案，未回答 3 次。"
+    }
+  ]
+}

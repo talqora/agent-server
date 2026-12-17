@@ -1,0 +1,32 @@
+Title: How can I deprecate whole message in Protocol Buffers?
+Tags: serialization, protocol-buffers, deprecated, grpc, deprecation-warning
+Source: https://stackoverflow.com/questions/52781727/how-can-i-deprecate-whole-message-in-protocol-buffers
+License: CC BY-SA 4.0
+Question author: mkUltra
+
+Question:
+According to documentation:
+
+deprecated (field option): If set to true, indicates that the field is deprecated and should not be used by new code.
+
+Example of use:
+
+```
+message Foo {
+ string old_field = 1 [deprecated = true];
+}
+
+```
+
+- How we can deprecate the whole message?
+
+Accepted answer (score 76, author Carl Mastrangelo, license CC BY-SA 4.0):
+You can set deprecated as a top level option on the message:
+
+```
+message Foo {
+ option deprecated = true;
+ string old_field = 1;
+}
+
+```

@@ -1,9 +1,18 @@
 """rag-server ORM 模型(PostgreSQL,schema=rag)。
 
-与 Node 版 Prisma 表逐一对齐(apps/node-server/prisma/schema.prisma):
-users / documents / document_chunks / conversations / messages / task_sessions / runs / run_events。
+保留:
+- users:本地/联合身份映射;
+- inbound_events:biz 事件 webhook 幂等接收表;
+- agents:用户自建 Agent 定义;
+- agent_eval_*:Agent 效果评测平台。
 
-差异说明(全新库,不背历史):时间列统一用 timestamptz(Prisma 默认 timestamp(3) 无时区)。
+知识库域(独立于 Agent,通过 agent_knowledge_grants 显式授权):
+- knowledge_bases:知识库定义与所有者;
+- knowledge_base_items:文本知识条目;
+- knowledge_base_documents:文档元数据与原对象 key;
+- knowledge_base_chunks:分片正文(PG 权威,向量存 Milvus knowledge_base_chunks);
+- knowledge_base_events:知识库变更历史(append-only);
+- agent_knowledge_grants:Agent ↔ 知识库授权关系(permission=query)。
 """
 
 from __future__ import annotations
@@ -13,6 +22,8 @@ from typing import Any
 
 from agent_core.db import Base
 from sqlalchemy import (
+    BigInteger,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -22,14 +33,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 SCHEMA = "rag"
 
 
-# ============ 用户 ============
+# ============ 用户(保留) ============
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
@@ -51,204 +63,457 @@ class User(Base):
     )
 
 
-# ============ 文档(用户上传的资料)============
-class Document(Base):
-    __tablename__ = "documents"
+# ============ biz 事件幂等接收表(保留) ============
+class InboundEvent(Base):
+    """biz 事件 webhook 的幂等接收表。
+
+    唯一键 (server_msg_id, event_type) 是幂等去重键(biz 至少一次投递);
+    status: received(已接收)→ processed(worker 已处理);
+    payload 存 biz 原始线格式(camelCase)。本期 event_type 只会有 group_mention。
+    """
+
+    __tablename__ = "inbound_events"
     __table_args__ = (
-        Index("ix_documents_user_created", "user_id", "created_at"),
+        UniqueConstraint("server_msg_id", "event_type", name="uq_inbound_events_dedup"),
         {"schema": SCHEMA},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    filename: Mapped[str] = mapped_column(String(255))
-    mime_type: Mapped[str] = mapped_column(String(128))
-    size_bytes: Mapped[int] = mapped_column(Integer)
-    storage_path: Mapped[str] = mapped_column(String(512))
-    # queued(已上传) → processing(摄取中) → ready | failed
-    status: Mapped[str] = mapped_column(String(32))
-    error_msg: Mapped[str | None] = mapped_column(Text)
-    chunk_count: Mapped[int] = mapped_column(Integer, default=0)
+    server_msg_id: Mapped[int] = mapped_column(BigInteger)
+    event_type: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), server_default=text("'received'"))
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ Agent 定义 ============
+class Agent(Base):
+    """用户自建 Agent 的定义(名称/头像/简介/要求/状态)。
+
+    owner_user_id 是本地 rag.users.id(面板鉴权与计费归属);
+    biz_bot_user_id 是 biz 侧 bot 用户 id(IM 身份),开通成功后回填;
+    status: pending(等待 biz 开通) / active / disabled / deleted。
+    生命周期:创建先落 pending → biz 开通成功回填 bot id 并置 active → 删除置 deleted,
+    cleaned_at 为 NULL 表示 revoke/知识清理还没做完,留给 worker 后台对账重试。
+    """
+
+    __tablename__ = "agents"
+    __table_args__ = (
+        Index("ix_agents_owner_status", "owner_user_id", "status"),
+        UniqueConstraint("biz_bot_user_id", name="uq_agents_biz_bot_user_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
+    biz_bot_user_id: Mapped[int | None] = mapped_column(BigInteger)
+    name: Mapped[str] = mapped_column(String(64))
+    avatar: Mapped[str | None] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(String(500))
+    instructions: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default=text("'active'")
+    )
+    # 删除后的清理完成时间:NULL 表示 deleted 但仍待 revoke/清理(对账只扫该集合)
+    cleaned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
 
-# ============ 文档分片(向量存 Milvus,这里存元数据)============
-class DocumentChunk(Base):
-    __tablename__ = "document_chunks"
+# ============ 知识库(用户级资产) ============
+class KnowledgeBase(Base):
+    """用户知识库定义;owner_user_id 是唯一归属与权限锚点(本期不做用户间共享)."""
+
+    __tablename__ = "knowledge_bases"
+    __table_args__ = (Index("ix_knowledge_bases_owner_id", "owner_user_id", "id"), {"schema": SCHEMA})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_user_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(String(500), default="", server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ 知识库文本条目 ============
+class KnowledgeBaseItem(Base):
+    __tablename__ = "knowledge_base_items"
+    __table_args__ = (Index("ix_knowledge_base_items_kb", "kb_id"), {"schema": SCHEMA})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
+    title: Mapped[str] = mapped_column(String(120), default="", server_default=text("''"))
+    content: Mapped[str] = mapped_column(Text)
+    # pending / ready / failed
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default=text("'pending'")
+    )
+    error_msg: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ 知识库文档元数据 ============
+class KnowledgeBaseDocument(Base):
+    __tablename__ = "knowledge_base_documents"
+    __table_args__ = (Index("ix_knowledge_base_documents_kb", "kb_id"), {"schema": SCHEMA})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    mime_type: Mapped[str] = mapped_column(String(128))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    # 原始文档在对象存储(COS/S3)中的完整对象 key(含配置前缀);bucket 由环境配置决定
+    object_key: Mapped[str] = mapped_column(String(512))
+    # queued / processing / ready / failed
+    status: Mapped[str] = mapped_column(String(32))
+    error_msg: Mapped[str | None] = mapped_column(Text)
+    chunk_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ 知识库分片(PG 权威) ============
+class KnowledgeBaseChunk(Base):
+    __tablename__ = "knowledge_base_chunks"
     __table_args__ = (
-        UniqueConstraint("document_id", "chunk_index", name="uq_chunk_document_index"),
-        Index("ix_chunks_user", "user_id"),
+        Index(
+            "ix_knowledge_base_chunks_source",
+            "kb_id",
+            "source_type",
+            "source_id",
+        ),
         {"schema": SCHEMA},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    document_id: Mapped[int] = mapped_column(
-        ForeignKey(f"{SCHEMA}.documents.id", ondelete="CASCADE")
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
     )
-    user_id: Mapped[int] = mapped_column(Integer)  # 冗余:便于按用户过滤
+    source_type: Mapped[str] = mapped_column(String(8))  # text / doc
+    source_id: Mapped[int] = mapped_column(BigInteger)
     chunk_index: Mapped[int] = mapped_column(Integer)
     content: Mapped[str] = mapped_column(Text)
     token_count: Mapped[int] = mapped_column(Integer)
-    # 向量库主键(摄取生成的 UUID),Milvus 的 VarChar 主键与此一一对应
     vector_id: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-# ============ 会话与消息 ============
-class Conversation(Base):
-    __tablename__ = "conversations"
+# ============ 知识库变更历史(append-only) ============
+class KnowledgeBaseEvent(Base):
+    """知识库变更历史快照:文本条目/文档的增删改、重试与摄取结果。
+
+    只追加不更新,按 (kb_id, id) 倒序分页查询;条目/文档删除后历史仍保留快照,
+    知识库删除时随表清理。
+    """
+
+    __tablename__ = "knowledge_base_events"
     __table_args__ = (
-        Index("ix_conversations_user_created", "user_id", "created_at"),
+        Index("ix_knowledge_base_events_kb_id_id", "kb_id", "id"),
         {"schema": SCHEMA},
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    title: Mapped[str] = mapped_column(String(255))
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE")
+    )
+    action: Mapped[str] = mapped_column(String(32))
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    title: Mapped[str] = mapped_column(String(160), default="", server_default=text("''"))
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ Agent 知识库授权 ============
+class AgentKnowledgeGrant(Base):
+    """Agent 对知识库的显式授权(仅同 owner 的 Agent 与 KnowledgeBase 之间生效).
+
+    permission 当前仅允许 query(可检索用于群 @ 应答/知识库对话);schema 预留后续扩展。
+    Agent 删除 cascade 清理授权;知识库删除 cascade 清理授权。
+    """
+
+    __tablename__ = "agent_knowledge_grants"
+    __table_args__ = (Index("ix_agent_knowledge_grants_kb", "kb_id"), {"schema": SCHEMA})
+
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"), primary_key=True
+    )
+    kb_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.knowledge_bases.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission: Mapped[str] = mapped_column(
+        String(16), default="query", server_default=text("'query'")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    messages: Mapped[list[Message]] = relationship(
-        back_populates="conversation",
-        cascade="all, delete-orphan",
-        lazy="selectin",
-        order_by="Message.created_at",
-    )
-    # 统一入口 agent path 归组的 run(仅详情接口使用;旧 /agent/tasks 的 run 走 task_session)
-    runs: Mapped[list[Run]] = relationship(
-        back_populates="conversation",
-        cascade="all, delete-orphan",
-        lazy="selectin",
-        order_by="Run.created_at",
-    )
 
+# ============ Agent 效果评测平台 ============
+class AgentEvalDataset(Base):
+    """评测集定义 + 沙盒 fixture(instructions/knowledge 条目,供内置基准离线可复现)。"""
 
-class Message(Base):
-    __tablename__ = "messages"
+    __tablename__ = "agent_eval_datasets"
     __table_args__ = (
-        Index("ix_messages_conversation_created", "conversation_id", "created_at"),
+        UniqueConstraint("slug", name="uq_agent_eval_datasets_slug"),
         {"schema": SCHEMA},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    conversation_id: Mapped[int] = mapped_column(
-        ForeignKey(f"{SCHEMA}.conversations.id", ondelete="CASCADE")
+    slug: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    version: Mapped[str] = mapped_column(String(32), default="1.0", server_default=text("'1.0'"))
+    schema_version: Mapped[str] = mapped_column(
+        String(16), default="1.0", server_default=text("'1.0'")
     )
-    role: Mapped[str] = mapped_column(String(16))  # user / assistant / system
+    status: Mapped[str] = mapped_column(
+        String(16), default="regression", server_default=text("'regression'")
+    )
+    language: Mapped[str] = mapped_column(
+        String(16), default="zh-CN", server_default=text("'zh-CN'")
+    )
+    license: Mapped[str] = mapped_column(
+        String(64), default="internal-use", server_default=text("'internal-use'")
+    )
+    task: Mapped[str] = mapped_column(String(16), default="rag", server_default=text("'rag'"))
+    corpus_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fixture: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    is_builtin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalCase(Base):
+    """评测用例:问题/多轮历史/期望答案/规则 checks/检索关键词,可版本化重建。"""
+
+    __tablename__ = "agent_eval_cases"
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "case_key", name="uq_agent_eval_cases_key"),
+        Index("ix_agent_eval_cases_dataset_order", "dataset_id", "order_index"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="CASCADE")
+    )
+    case_key: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(32))
+    difficulty: Mapped[str] = mapped_column(String(16), default="medium")
+    question: Mapped[str] = mapped_column(Text)
+    history: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    expected_answer: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    retrieval_keywords: Mapped[list[list[str]]] = mapped_column(JSONB, default=list)
+    judge_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
+    weight: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1.0"))
+    order_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    split: Mapped[str] = mapped_column(String(16), default="test", server_default=text("'test'"))
+    accepted_answers: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    reference_contexts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    retrieved_contexts: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    relevant_doc_ids: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    relevant_doc_scores: Mapped[dict[str, float]] = mapped_column(JSONB, default=dict)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalCorpus(Base):
+    """评测集独立语料(corpus.jsonl 快照); 稳定 doc_id 供检索指标/证据映射."""
+
+    __tablename__ = "agent_eval_corpus"
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "doc_id", name="uq_agent_eval_corpus_doc"),
+        Index("ix_agent_eval_corpus_dataset", "dataset_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dataset_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="CASCADE")
+    )
+    doc_id: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(300), default="", server_default=text("''"))
     content: Mapped[str] = mapped_column(Text)
-    # [{ chunkId, documentId, score }] — 该回答引用了哪些 chunk
-    citations: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    conversation: Mapped[Conversation] = relationship(back_populates="messages")
 
+class AgentEvalRun(Base):
+    """一次评测实验(状态机 queued→running→completed/failed + 聚合指标)。"""
 
-# ============ 任务会话(归组多次 agent 任务运行,对齐 Conversation)============
-class TaskSession(Base):
-    __tablename__ = "task_sessions"
+    __tablename__ = "agent_eval_runs"
     __table_args__ = (
-        Index("ix_task_sessions_user_updated", "user_id", "updated_at"),
+        Index("ix_agent_eval_runs_dataset", "dataset_id"),
+        Index("ix_agent_eval_runs_status", "status"),
+        Index("ix_agent_eval_runs_created", "created_at"),
         {"schema": SCHEMA},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    title: Mapped[str] = mapped_column(String(255))
+    dataset_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_datasets.id", ondelete="SET NULL"), nullable=True
+    )
+    dataset_name: Mapped[str] = mapped_column(String(120))
+    dataset_version: Mapped[str] = mapped_column(String(32), default="1.0")
+    target_type: Mapped[str] = mapped_column(String(16), default="sandbox")
+    target_agent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    target_agent_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued", server_default=text("'queued'"))
+    trials: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    total_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    completed_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class AgentEvalResult(Base):
+    """单条评测结果(trial):保留问题/回答/检索上下文/规则/裁判理由等完整证据。"""
+
+    __tablename__ = "agent_eval_results"
+    __table_args__ = (
+        Index("ix_agent_eval_results_run", "run_id", "order_index"),
+        Index("ix_agent_eval_results_case", "case_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_runs.id", ondelete="CASCADE")
+    )
+    case_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_eval_cases.id", ondelete="SET NULL"), nullable=True
+    )
+    case_key: Mapped[str] = mapped_column(String(64))
+    case_name: Mapped[str] = mapped_column(String(160))
+    category: Mapped[str] = mapped_column(String(32))
+    order_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    question: Mapped[str] = mapped_column(Text)
+    trial_index: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    passed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    score: Mapped[float] = mapped_column(Float, default=0.0, server_default=text("0"))
+    answer: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    retrieved_contexts: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    deterministic_checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    judge_scores: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    case_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ 会话滚动摘要 (L2) ============
+class AgentConversationSummary(Base):
+    """同一 (agent_id, conversation_id) 的滚动摘要与水位; 只覆盖最近原文尾窗之外的历史。"""
+
+    __tablename__ = "agent_conversation_summaries"
+    __table_args__ = (
+        UniqueConstraint("agent_id", "conversation_id", name="uq_agent_conversation_summary"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE")
+    )
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    summary: Mapped[str] = mapped_column(Text)
+    summarized_through_seq: Mapped[int] = mapped_column(BigInteger)
+    summarized_from_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    message_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    prompt_version: Mapped[str] = mapped_column(
+        String(16), default="v1", server_default=text("'v1'")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    runs: Mapped[list[Run]] = relationship(
-        back_populates="task_session",
-        cascade="all, delete-orphan",
-        lazy="selectin",
-        order_by="Run.created_at",
-    )
 
+# ============ 群级记忆 (L3) ============
+class AgentMemory(Base):
+    """按 (agent_id, group_id) 隔离的群级长期记忆; 变更只做软状态并保留历史与来源。"""
 
-# ============ 运行(泛化:摄取作业 + agent 任务共用)============
-class Run(Base):
-    __tablename__ = "runs"
+    __tablename__ = "agent_memories"
     __table_args__ = (
-        Index("ix_runs_user_created", "user_id", "created_at"),
-        Index("ix_runs_task_session", "task_session_id"),
-        Index("ix_runs_conversation", "conversation_id"),
+        Index("ix_agent_memories_scope", "agent_id", "group_id", "status", "updated_at"),
         {"schema": SCHEMA},
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    run_id: Mapped[str] = mapped_column(String(64), unique=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(32))  # ingestion / agent_task
-    ref_id: Mapped[str | None] = mapped_column(String(64))  # 关联 documentId 等
-    task_session_id: Mapped[int | None] = mapped_column(
-        ForeignKey(f"{SCHEMA}.task_sessions.id", ondelete="CASCADE")
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE")
     )
-    # 统一入口(Phase 1)agent path 归组;旧 /agent/tasks 走 task_session_id 不受影响
-    conversation_id: Mapped[int | None] = mapped_column(
-        ForeignKey(f"{SCHEMA}.conversations.id", ondelete="CASCADE")
+    group_id: Mapped[int] = mapped_column(BigInteger)
+    content: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default=text("'active'")
     )
-    task: Mapped[str] = mapped_column(String(255))
-    status: Mapped[str] = mapped_column(String(32))  # queued/running/completed/failed
-    progress_msg: Mapped[str | None] = mapped_column(String(255))
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source_kind: Mapped[str] = mapped_column(
+        String(16), default="llm", server_default=text("'llm'")
+    )
+    source_server_msg_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    source_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_by_biz_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    superseded_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_memories.id"), nullable=True
+    )
+    deactivated_by_biz_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    task_session: Mapped[TaskSession | None] = relationship(back_populates="runs")
-    conversation: Mapped[Conversation | None] = relationship(back_populates="runs")
-    events: Mapped[list[RunEvent]] = relationship(
-        back_populates="run",
-        cascade="all, delete-orphan",
-        lazy="selectin",
-        order_by="RunEvent.sequence_no",
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
 
-# ============ 运行事件(事件溯源)============
-class RunEvent(Base):
-    __tablename__ = "run_events"
-    __table_args__ = (
-        UniqueConstraint("run_id", "sequence_no", name="uq_run_events_sequence"),
-        Index("ix_run_events_run", "run_id"),
-        {"schema": SCHEMA},
+# ============ LLM 记忆整理水位 ============
+class AgentMemoryWatermark(Base):
+    """每个 (agent_id, group_id) 已交给 LLM 记忆整理处理的最大消息 seq。"""
+
+    __tablename__ = "agent_memory_watermarks"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"), primary_key=True
     )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    run_id: Mapped[str] = mapped_column(ForeignKey(f"{SCHEMA}.runs.run_id", ondelete="CASCADE"))
-    sequence_no: Mapped[int] = mapped_column(Integer)
-    event_type: Mapped[str] = mapped_column(String(64))
-    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    run: Mapped[Run] = relationship(back_populates="events")
-
-
-# ============ 统一入口路由决策(路由准确率评测留痕)============
-class RouteDecision(Base):
-    __tablename__ = "route_decisions"
-    __table_args__ = (
-        Index("ix_route_decisions_user_created", "user_id", "created_at"),
-        {"schema": SCHEMA},
+    group_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    processed_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey(f"{SCHEMA}.users.id", ondelete="CASCADE"))
-    session_id: Mapped[int] = mapped_column(
-        ForeignKey(f"{SCHEMA}.conversations.id", ondelete="CASCADE")
-    )
-    query: Mapped[str] = mapped_column(String(512))
-    intent: Mapped[str] = mapped_column(String(32))
-    path: Mapped[str] = mapped_column(String(16))  # fast | agent
-    confidence: Mapped[float] = mapped_column(Float)
-    reason: Mapped[str] = mapped_column(String(255))
-    layer: Mapped[str] = mapped_column(String(16))  # llm | llm_fallback
-    latency_ms: Mapped[int] = mapped_column(Integer)
-    run_id: Mapped[str | None] = mapped_column(String(64))  # agent path 关联 run
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

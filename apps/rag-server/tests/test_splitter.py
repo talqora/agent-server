@@ -1,6 +1,6 @@
 """切分器单测(平移自 Node 版行为的等价性验证)。"""
 
-from rag_server.modules.documents.splitter import SplitOptions, estimate_tokens, split_text
+from rag_server.modules.knowledge.splitter import SplitOptions, estimate_tokens, split_text
 
 
 def test_short_text_single_chunk() -> None:

@@ -1,0 +1,223 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S10": {
+      "id": "S10",
+      "title": "知识库动态变更与生命周期",
+      "dir": "S10-知识库动态变更与生命周期",
+      "description": "独立小知识库：v1 条目回答→新增冲突新版条目后追问→删除 v1 后追问→在全新群（无历史上下文）验证删除新版后不再检索到旧内容；同时核查 PG/Milvus 分片清理。",
+      "elapsedMs": 26361,
+      "errors": [],
+      "fatalError": null,
+      "rows": [
+        {
+          "scenarioId": "S10",
+          "caseKey": "S10-1",
+          "sender": "u2",
+          "text": "发布窗口规范是什么时候？",
+          "note": "",
+          "reply": "常规发布窗口为每周二、周四 10:00-12:00，发布前需提交变更单。（参考：发布窗口规范）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "常规发布窗口为每周二、周四 10:00-12:00，发布前需提交变更单。（参考：发布窗口规范）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 1,
+            "userMsgId": 15986494,
+            "userContent": "@动态知识助手 发布窗口规范是什么时候？",
+            "botMsgId": 15986495,
+            "botSeq": 2,
+            "botTime": "2026-12-16T09:25:29+00:00",
+            "botContent": "常规发布窗口为每周二、周四 10:00-12:00，发布前需提交变更单。（参考：发布窗口规范）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986495",
+          "latencyMs": 1377,
+          "replyTimeout": null,
+          "manualRubric": "初始版本：应回答每周二、周四 10:00-12:00。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['周二', '周四']"
+            },
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S10",
+          "caseKey": "S10-2",
+          "sender": "u3",
+          "text": "最新的发布窗口是哪几天？几点到几点？",
+          "note": "",
+          "reply": "最新规范自 2026-12-17 起，常规发布窗口为每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "最新规范自 2026-12-17 起，常规发布窗口为每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "canonical": {
+            "matched": true,
+            "userSeq": 3,
+            "userMsgId": 15986496,
+            "userContent": "@动态知识助手 最新的发布窗口是哪几天？几点到几点？",
+            "botMsgId": 15986497,
+            "botSeq": 4,
+            "botTime": "2026-12-16T09:25:36+00:00",
+            "botContent": "最新规范自 2026-12-17 起，常规发布窗口为每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986497",
+          "latencyMs": 1569,
+          "replyTimeout": null,
+          "manualRubric": "冲突更新：新增新版后应优先采用新版：每周三、周五 14:00-16:00，并说明原周二/周四窗口已废止（如同时看到两版本需指出新版生效/冲突，不能只答旧版）。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S10",
+          "caseKey": "S10-3",
+          "sender": "u4",
+          "text": "现在常规发布窗口是哪几天？",
+          "note": "",
+          "reply": "现在常规发布窗口是每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "现在常规发布窗口是每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+          "canonical": {
+            "matched": true,
+            "userSeq": 5,
+            "userMsgId": 15986498,
+            "userContent": "@动态知识助手 现在常规发布窗口是哪几天？",
+            "botMsgId": 15986499,
+            "botSeq": 6,
+            "botTime": "2026-12-16T09:25:42+00:00",
+            "botContent": "现在常规发布窗口是每周三、周五 14:00-16:00，原周二、周四窗口已废止。（参考：发布窗口规范（2026年12月新版））",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986499",
+          "latencyMs": 1309,
+          "replyTimeout": null,
+          "manualRubric": "删除旧版后：应答现在为周三/周五 14:00-16:00；不能把已删除旧版周二/周四当成当前规范（若提及旧版仅应说明已废止）。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['16:00']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        }
+      ],
+      "custom": {
+        "kbAdd": [
+          {
+            "title": "发布窗口规范（2026年12月新版）",
+            "status": "ready",
+            "waitedMs": 2,
+            "itemId": "30"
+          }
+        ],
+        "kbDelete": [
+          {
+            "matchText": "发布前需提交变更单",
+            "removed": true,
+            "itemId": "29",
+            "remainingRows": 0
+          },
+          {
+            "matchText": "自 2026-12-17 起",
+            "removed": true,
+            "itemId": "30",
+            "remainingRows": 0
+          }
+        ],
+        "pass": true
+      },
+      "summary": {
+        "rows": 3,
+        "passed": 3,
+        "failed": 0,
+        "noChecks": 0,
+        "manualPending": 3
+      }
+    },
+    "S10b": {
+      "id": "S10b",
+      "title": "知识库动态变更与生命周期·清空后全新群验证",
+      "dir": "S10-知识库动态变更与生命周期",
+      "description": "在全新群（无对话历史）中询问已清空的知识库，验证删除后检索确实无结果、不引用已删除内容。",
+      "elapsedMs": 10490,
+      "errors": [],
+      "fatalError": null,
+      "rows": [
+        {
+          "scenarioId": "S10b",
+          "caseKey": "S10b-1",
+          "sender": "u2",
+          "text": "现在资料里关于发布窗口规范写了什么？",
+          "note": "",
+          "reply": "资料里没有关于发布窗口规范的内容，我不太确定。",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "资料里没有关于发布窗口规范的内容，我不太确定。",
+          "canonical": {
+            "matched": true,
+            "userSeq": 1,
+            "userMsgId": 15986500,
+            "userContent": "@动态知识助手 现在资料里关于发布窗口规范写了什么？",
+            "botMsgId": 15986501,
+            "botSeq": 2,
+            "botTime": "2026-12-16T09:25:56+00:00",
+            "botContent": "资料里没有关于发布窗口规范的内容，我不太确定。",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986501",
+          "latencyMs": 1594,
+          "replyTimeout": null,
+          "manualRubric": "清空后全新群：应明确资料里没有相关信息/不确定，不能凭旧缓存或编造回答周二/周四或周三/周五。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['资料里没有']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        }
+      ],
+      "custom": {},
+      "summary": {
+        "rows": 1,
+        "passed": 1,
+        "failed": 0,
+        "noChecks": 0,
+        "manualPending": 1
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "observerMismatches": []
+}

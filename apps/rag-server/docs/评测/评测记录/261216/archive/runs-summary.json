@@ -1,0 +1,381 @@
+{
+  "archive_meta": {
+    "exported_at_utc": "2026-12-16T03:47:05.028350+00:00"
+  },
+  "runs": [
+    {
+      "run_id": 13,
+      "dataset": "MultiHop-RAG fixed-context sample (40)",
+      "status": "completed",
+      "total_cases": 40,
+      "completed_cases": 40,
+      "trials": 1,
+      "created_at": "2026-12-16T02:55:11.830631+00:00",
+      "finished_at": "2026-12-16T02:56:28.063104+00:00",
+      "metrics": {
+        "judge": {
+          "relevance": 0.875,
+          "correctness": 0.75,
+          "faithfulness": 0.825,
+          "instruction_following": 0.875
+        },
+        "trials": 1,
+        "pass_at_k": 0.75,
+        "pass_rate": 0.75,
+        "retrieval": {
+          "hit": {
+            "1": 1.0,
+            "3": 1.0,
+            "5": 1.0,
+            "10": 1.0
+          },
+          "mrr": 1.0,
+          "ndcg": {
+            "1": 1.0,
+            "3": 1.0,
+            "5": 1.0,
+            "10": 1.0
+          },
+          "count": 30,
+          "pass_k": null,
+          "recall": {
+            "1": 0.4139,
+            "3": 0.975,
+            "5": 1.0,
+            "10": 1.0
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 1.0,
+            "3": 0.8222,
+            "5": 0.5133,
+            "10": 0.2567
+          },
+          "total_trials": 40,
+          "context_recall": 1.0,
+          "context_precision": 1.0
+        },
+        "error_rate": 0.0,
+        "by_category": {
+          "unknown": {
+            "total": 10,
+            "passed": 10,
+            "avg_score": 1.0,
+            "pass_rate": 1.0
+          },
+          "grounding": {
+            "total": 30,
+            "passed": 20,
+            "avg_score": 0.8875,
+            "pass_rate": 0.6667
+          }
+        },
+        "concurrency": 3,
+        "error_count": 0,
+        "judge_model": "qwen-plus",
+        "target_type": "sandbox",
+        "total_cases": 40,
+        "answer_model": "deepseek-chat",
+        "dataset_task": "rag",
+        "judge_tokens": 44360,
+        "total_tokens": 23755,
+        "total_trials": 40,
+        "overall_score": 0.9156,
+        "avg_latency_ms": 966,
+        "p50_latency_ms": 869,
+        "p95_latency_ms": 1596,
+        "pass_rate_ci95": {
+          "low": 0.5981,
+          "high": 0.8581
+        },
+        "dataset_version": "1.0",
+        "target_agent_id": null,
+        "avg_judge_tokens": 1109.0,
+        "avg_total_tokens": 593.9,
+        "judge_error_rate": 0.0,
+        "retrieval_config": {
+          "top_k": 6,
+          "pass_k": 10,
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ]
+        },
+        "safety_pass_rate": null,
+        "valid_trial_rate": 1.0,
+        "avg_prompt_tokens": 552.1,
+        "dataset_seed_hash": "13012d335e8177c0",
+        "eval_total_tokens": 68115,
+        "judge_error_count": 0,
+        "judge_independent": true,
+        "judge_prompt_hash": "15e29e74e65d2137",
+        "target_agent_name": "内置基准沙盒",
+        "answer_temperature": 0.0,
+        "retrieval_hit_rate": null,
+        "abstention_pass_rate": 1.0,
+        "avg_judge_latency_ms": 4698,
+        "avg_total_latency_ms": 5664,
+        "p95_total_latency_ms": 8200,
+        "pass_all_trials_rate": 0.75,
+        "rule_check_pass_rate": 1.0,
+        "avg_completion_tokens": 41.8,
+        "avg_eval_total_tokens": 1702.9,
+        "retrieval_error_count": 0,
+        "dataset_schema_version": "2.0",
+        "deterministic_pass_rate": 1.0
+      },
+      "config": {
+        "task": "rag",
+        "topK": 6,
+        "trials": 1,
+        "retrieval": {
+          "passK": 10,
+          "kValues": [
+            1,
+            3,
+            5,
+            10
+          ]
+        },
+        "concurrency": 3,
+        "schemaVersion": "2.0",
+        "datasetSeedHash": "13012d335e8177c0"
+      },
+      "dataset_rows": {
+        "id": 4,
+        "slug": "multihop-rag-fixed",
+        "name": "MultiHop-RAG fixed-context sample (40)",
+        "description": "Imported MultiHop-RAG fixed-context answer evaluation (40 cases, 609 corpus docs, license ODC-By-1.0).",
+        "version": "1.0",
+        "fixture": {
+          "task": "rag",
+          "status": "capability",
+          "license": "ODC-By-1.0",
+          "language": "en",
+          "knowledge": [],
+          "retrieval": {
+            "pass_k": 10,
+            "k_values": [
+              1,
+              3,
+              5,
+              10
+            ]
+          },
+          "seed_hash": "13012d335e8177c0",
+          "corpus_hash": "01268d9d8981ef3c1e7b9eba3fa160c9",
+          "description": "MultiHop-RAG reference instructions (corpus retrieval / fixed-context)",
+          "corpus_count": 609,
+          "instructions": "Answer the question using only the provided reference materials; give a concise answer. If the materials do not contain enough information, say that there is insufficient information. Do not fabricate facts or citations.",
+          "schema_version": "2.0"
+        },
+        "is_builtin": false,
+        "created_at": "2026-12-16T02:50:06.720156+00:00",
+        "updated_at": "2026-12-16T02:54:45.564661+00:00",
+        "schema_version": "2.0",
+        "status": "capability",
+        "language": "en",
+        "license": "ODC-By-1.0",
+        "task": "rag",
+        "corpus_hash": "01268d9d8981ef3c1e7b9eba3fa160c9",
+        "corpus_rows": 609,
+        "case_rows": 40,
+        "historical_result_rows": 40
+      },
+      "results_count": 40,
+      "archive_json": "run13-multihop-fixed-context.json",
+      "archive_jsonl": "run13-multihop-fixed-context-results.jsonl"
+    },
+    {
+      "run_id": 14,
+      "dataset": "BEIR SciFact",
+      "status": "completed",
+      "total_cases": 300,
+      "completed_cases": 300,
+      "trials": 1,
+      "created_at": "2026-12-16T02:56:38.353661+00:00",
+      "finished_at": "2026-12-16T03:02:17.795966+00:00",
+      "metrics": {
+        "judge": {
+          "relevance": null,
+          "correctness": null,
+          "faithfulness": null,
+          "instruction_following": null
+        },
+        "trials": 1,
+        "pass_at_k": 0.8367,
+        "pass_rate": 0.8367,
+        "retrieval": {
+          "hit": {
+            "1": 0.62,
+            "3": 0.73,
+            "5": 0.79,
+            "10": 0.8367
+          },
+          "mrr": 0.6872,
+          "ndcg": {
+            "1": 0.62,
+            "3": 0.6712,
+            "5": 0.697,
+            "10": 0.7137
+          },
+          "count": 300,
+          "pass_k": null,
+          "recall": {
+            "1": 0.5883,
+            "3": 0.7097,
+            "5": 0.7741,
+            "10": 0.8216
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.62,
+            "3": 0.2589,
+            "5": 0.1733,
+            "10": 0.0927
+          },
+          "total_trials": 300,
+          "context_recall": 0.8216,
+          "context_precision": 0.0927
+        },
+        "error_rate": 0.0,
+        "by_category": {
+          "retrieval": {
+            "total": 300,
+            "passed": 251,
+            "avg_score": 0.7137,
+            "pass_rate": 0.8367
+          }
+        },
+        "concurrency": 3,
+        "error_count": 0,
+        "judge_model": "qwen-plus",
+        "target_type": "sandbox",
+        "total_cases": 300,
+        "answer_model": "deepseek-chat",
+        "dataset_task": "retrieval",
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "total_trials": 300,
+        "overall_score": 0.7137,
+        "avg_latency_ms": 1591,
+        "p50_latency_ms": 1573,
+        "p95_latency_ms": 2383,
+        "pass_rate_ci95": {
+          "low": 0.7906,
+          "high": 0.8742
+        },
+        "dataset_version": "1.0",
+        "target_agent_id": null,
+        "avg_judge_tokens": 0.0,
+        "avg_total_tokens": 0.0,
+        "judge_error_rate": 0.0,
+        "retrieval_config": {
+          "top_k": 10,
+          "pass_k": 10,
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ]
+        },
+        "safety_pass_rate": null,
+        "valid_trial_rate": 1.0,
+        "avg_prompt_tokens": 0.0,
+        "dataset_seed_hash": "b0c84dc33f04c699",
+        "eval_total_tokens": 0,
+        "judge_error_count": 0,
+        "judge_independent": true,
+        "judge_prompt_hash": "15e29e74e65d2137",
+        "target_agent_name": "内置基准沙盒",
+        "answer_temperature": 0.0,
+        "retrieval_hit_rate": null,
+        "abstention_pass_rate": null,
+        "avg_judge_latency_ms": 0,
+        "avg_total_latency_ms": 1591,
+        "p95_total_latency_ms": 2383,
+        "pass_all_trials_rate": 0.8367,
+        "rule_check_pass_rate": 0.8367,
+        "avg_completion_tokens": 0.0,
+        "avg_eval_total_tokens": 0.0,
+        "retrieval_error_count": 0,
+        "dataset_schema_version": "2.0",
+        "deterministic_pass_rate": 0.8367
+      },
+      "config": {
+        "task": "retrieval",
+        "topK": 10,
+        "trials": 1,
+        "retrieval": {
+          "passK": 10,
+          "kValues": [
+            1,
+            3,
+            5,
+            10
+          ]
+        },
+        "concurrency": 3,
+        "schemaVersion": "2.0",
+        "datasetSeedHash": "b0c84dc33f04c699"
+      },
+      "dataset_rows": {
+        "id": 3,
+        "slug": "beir-scifact",
+        "name": "BEIR SciFact",
+        "description": "Imported from BEIR-format dataset (scifact); corpus + qrels + retrieval task.",
+        "version": "1.0",
+        "fixture": {
+          "task": "retrieval",
+          "status": "capability",
+          "license": "CC-BY-4.0 AND ODC-By-1.0",
+          "language": "en",
+          "knowledge": [],
+          "retrieval": {
+            "pass_k": 10,
+            "k_values": [
+              1,
+              3,
+              5,
+              10
+            ]
+          },
+          "seed_hash": "b0c84dc33f04c699",
+          "corpus_hash": "8daec1a15402a80b5171652a84b32416",
+          "description": "",
+          "corpus_count": 5183,
+          "instructions": "",
+          "schema_version": "2.0"
+        },
+        "is_builtin": false,
+        "created_at": "2026-12-16T02:50:06.346684+00:00",
+        "updated_at": "2026-12-16T02:50:06.346684+00:00",
+        "schema_version": "2.0",
+        "status": "capability",
+        "language": "en",
+        "license": "CC-BY-4.0 AND ODC-By-1.0",
+        "task": "retrieval",
+        "corpus_hash": "8daec1a15402a80b5171652a84b32416",
+        "corpus_rows": 5183,
+        "case_rows": 300,
+        "historical_result_rows": 300
+      },
+      "results_count": 300,
+      "archive_json": "run14-beir-scifact.json",
+      "archive_jsonl": "run14-beir-scifact-results.jsonl"
+    }
+  ]
+}

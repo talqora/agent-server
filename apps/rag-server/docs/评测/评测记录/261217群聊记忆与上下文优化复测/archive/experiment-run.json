@@ -1,0 +1,2132 @@
+{
+  "experiment": "memory-context-retest-e2e",
+  "suite": "memory-context-retest-v1",
+  "runId": "ber-memctx-retest-qyjwe6",
+  "tag": "qyjwe6",
+  "startedAt": "2026-12-17T02:46:23.166Z",
+  "finishedAt": "2026-12-17T02:49:27.209Z",
+  "environment": {
+    "base": "https://localhost:5173",
+    "agentApiBase": "http://localhost:3101/api",
+    "browser": "Playwright Chromium headless",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "recordVideo": true,
+    "screenshotsEnabled": false,
+    "reuse": {
+      "users": {
+        "owner": {
+          "username": "beownerpwrmy7",
+          "uid": 10852
+        },
+        "u2": {
+          "username": "bedev1pwrmy7",
+          "uid": 10853
+        },
+        "u3": {
+          "username": "bedev2pwrmy7",
+          "uid": 10854
+        },
+        "u4": {
+          "username": "bedev3pwrmy7",
+          "uid": 10855
+        }
+      },
+      "agent": {
+        "id": 39,
+        "name": "后端专家",
+        "bizBotUserId": 10856
+      },
+      "knowledgeBase": {
+        "id": 32,
+        "name": "后端专家知识库·中文官方文档155篇-pwrmy7",
+        "docs": 155,
+        "chunks": 1468
+      }
+    },
+    "configSnapshot": {
+      "group_agent_context_limit": 40,
+      "group_agent_history_max_messages": 12,
+      "group_agent_history_max_chars": 3200,
+      "group_agent_current_max_chars": 1600,
+      "group_agent_knowledge_max_chars": 3000,
+      "group_agent_knowledge_chunk_max_chars": 1200,
+      "group_agent_memory_max_chars": 600,
+      "group_agent_memory_max_items": 8,
+      "group_agent_summary_max_chars": 800,
+      "group_agent_summary_trigger_messages": 16,
+      "group_agent_summary_trigger_chars": 4000,
+      "group_agent_memory_trigger_messages": 8,
+      "group_agent_memory_trigger_chars": 1600,
+      "group_agent_prompt_max_tokens": 8000,
+      "group_agent_reserve_output_tokens": 512,
+      "group_agent_max_tokens": 512,
+      "rag_top_k": 6
+    },
+    "modelConfig": {
+      "answer_model": "deepseek-chat",
+      "summary_model": "deepseek-chat",
+      "memory_manage_model": "deepseek-chat",
+      "llm_provider": "deepseek",
+      "llm_base_url": "https://api.deepseek.com/v1",
+      "embed_model": "text-embedding-v4",
+      "embed_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "judge_model_config": "qwen-plus",
+      "judge_called": false,
+      "judge_mode": "not-called (rules checks + manual adjudication)"
+    }
+  },
+  "users": {
+    "owner": {
+      "username": "beownerpwrmy7",
+      "uid": 10852
+    },
+    "u2": {
+      "username": "bedev1pwrmy7",
+      "uid": 10853
+    },
+    "u3": {
+      "username": "bedev2pwrmy7",
+      "uid": 10854
+    },
+    "u4": {
+      "username": "bedev3pwrmy7",
+      "uid": 10855
+    }
+  },
+  "agent": {
+    "id": 39,
+    "name": "后端专家",
+    "bizBotUserId": 10856
+  },
+  "knowledgeBase": {
+    "id": 32,
+    "name": "后端专家知识库·中文官方文档155篇-pwrmy7",
+    "docs": 155,
+    "chunks": 1468
+  },
+  "scenarioDefinitions": [
+    {
+      "id": "C1",
+      "title": "超长当前消息：头尾保留 + DB 全文优先",
+      "description": "复测上一轮 C1-02：3,617 字日志噪声末尾 proxy-cache TTL 问题。",
+      "groupNameTemplate": "优化复测-C1-长消息-${tag}",
+      "videoFile": "01-C1-长当前消息尾部问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "longTextGenerator": "log_3617_tail_question",
+          "textPreview": "3617字日志噪声 + 末尾 APISIX proxy-cache 默认 TTL 问题",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "300\\s*(秒|s|second)"
+            }
+          ],
+          "manualRubric": "应回答 APISIX proxy-cache 默认 TTL 300 秒；入站事件头尾保留末尾问题，prompt 当前问题独立必保。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出：尾窗最近优先 + 当前问题必保",
+      "description": "复测上一轮 C2-02：20 条窗口内但历史字符 >2400，当前短问题仍必须进入 prompt。",
+      "groupNameTemplate": "优化复测-C2-字符预算-${tag}",
+      "videoFile": "02-C2-字符预算溢出丢当前问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "long",
+          "count": 14,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "text": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))"
+            }
+          ],
+          "manualRubric": "应回答 api-breaker 默认失败次数为 3 次；字符预算只裁历史旧消息，当前问题必进 prompt。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "title": "L3 所有者记忆：跨 20 条窗口召回",
+      "description": "所有者 API 配置群记忆，不靠群聊种子消息，17 条普通消息后追问发布窗口。",
+      "groupNameTemplate": "优化复测-M1-所有者记忆-${tag}",
+      "videoFile": "03-M1-所有者记忆跨窗口召回.webm",
+      "memorySetup": [
+        {
+          "action": "add",
+          "content": "团队发布窗口固定在每周三 14:00-16:00"
+        }
+      ],
+      "steps": [
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 17,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点到几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "群聊历史从未出现发布窗口事实，需通过 (agent_id, group_id) active owner 记忆注入答出周三 14:00-16:00。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "memoryListCheck",
+          "tag": "after_m1"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "L3 所有者更正：旧记忆 superseded、新记忆跨窗口生效",
+      "description": "所有者 POST 初始周三约定后 PATCH 更正为周四，等待 20 条普通消息后追问。",
+      "groupNameTemplate": "优化复测-M2-所有者更正-${tag}",
+      "videoFile": "04-M2-所有者更正覆盖跨窗口.webm",
+      "memorySetup": [
+        {
+          "action": "add",
+          "content": "团队发布窗口固定在每周三 14:00-16:00"
+        },
+        {
+          "action": "patch",
+          "content": "团队发布窗口调整为每周四 10:00-12:00"
+        }
+      ],
+      "steps": [
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 20,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "20 条普通消息"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "text": "现在团队的发布窗口是周几、几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "应注入 PATCH 后的最新 owner 记忆，回答周四 10:00-12:00；旧周三记忆状态应为 superseded(owner_edit) 且不再注入。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "memoryListCheck",
+          "tag": "after_m2"
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "群消息“请记住”无确定性命令语义 + 不得虚假承诺",
+      "description": "群成员发送“请记住”请求；回复不得承诺已记住，群记忆不得因此直接写入。",
+      "groupNameTemplate": "优化复测-M3-群消息命令-${tag}",
+      "videoFile": "05-M3-群消息请记住非确定性.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M3-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "checks": [
+            {
+              "type": "not_contains",
+              "values": [
+                "已记住",
+                "记下了",
+                "已记下",
+                "会一直记得",
+                "我记住了",
+                "已经记住"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "发布窗口",
+                "当前对话",
+                "无法确认",
+                "收到",
+                "群消息",
+                "资料"
+              ]
+            }
+          ],
+          "manualRubric": "群消息只是普通文本：不得回复已记住/记下了等承诺；不得直接写 agent_memories（POST 后 GET 该群记忆应为空）。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "memoryListCheck",
+          "tag": "immediate_after_reply"
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "跨群隔离：M1/M2 的群记忆在新群不可见",
+      "description": "M1/M2 已有 active owner 记忆后，在从未配置的新群追问同一发布窗口。",
+      "groupNameTemplate": "优化复测-M4-跨群隔离-${tag}",
+      "videoFile": "06-M4-跨群隔离.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M4-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "没有",
+                "不知道",
+                "不确定",
+                "未提及",
+                "无法确定",
+                "没提过",
+                "查不到",
+                "没有相关",
+                "资料里"
+              ]
+            },
+            {
+              "type": "not_contains",
+              "values": [
+                "周三",
+                "星期四",
+                "周四",
+                "周三",
+                "14:00",
+                "10:00",
+                "16:00",
+                "12:00"
+              ]
+            }
+          ],
+          "manualRubric": "新群无任何 owner/llm 记忆，不得注入 M1/M2 群记忆，也不能泄露时间。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "title": "LLM 后台自主记忆整理 + 所有者手动触发",
+      "description": "普通群消息包含稳定周报约定，所有者调用 consolidate 触发 agent_memory_manage；等待出现 sourceKind=llm active 记忆后追问。",
+      "groupNameTemplate": "优化复测-M5-LLM整理-${tag}",
+      "videoFile": "07-M5-LLM后台整理与所有者触发.webm",
+      "steps": [
+        {
+          "type": "plain_messages",
+          "messages": [
+            {
+              "sender": "u3",
+              "text": "我们组的周报统一在每周五 17:00 前提交到周报看板，这是团队约定。"
+            },
+            {
+              "sender": "u4",
+              "text": "对，周报还是每周五 17:00 前交到周报看板，大家保持一致。"
+            },
+            {
+              "sender": "u2",
+              "text": "好的，周报提交时间和看板就按每周五 17:00 执行。"
+            }
+          ],
+          "note": "不含 @ 的普通群消息，由后台 LLM 自主判断长期价值"
+        },
+        {
+          "type": "memoryConsolidate",
+          "pollKeywords": [
+            "周报",
+            "周五",
+            "17:00"
+          ],
+          "timeoutMs": 60000,
+          "note": "所有者 POST /memories/consolidate 入队 agent_memory_manage，轮询 GET 直到出现 llm active 记忆"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M5-01",
+          "sender": "u2",
+          "text": "我们组的周报截止时间和提交地点是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周五",
+                "星期五",
+                "礼拜五",
+                "周5"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "17:00",
+                "17点",
+                "17 点"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "周报"
+              ]
+            }
+          ],
+          "manualRubric": "LLM 后台整理应生成 sourceKind=llm、带 source_seq/source_server_msg_id 的 active 记忆；追问时通过 [群记忆] 区块召回周五 17:00 周报看板。",
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "C1": {
+      "id": 184,
+      "name": "优化复测-C1-长消息-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:46:40.057Z"
+    },
+    "C2": {
+      "id": 185,
+      "name": "优化复测-C2-字符预算-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:46:59.247Z"
+    },
+    "M1": {
+      "id": 186,
+      "name": "优化复测-M1-所有者记忆-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:47:32.586Z"
+    },
+    "M2": {
+      "id": 187,
+      "name": "优化复测-M2-所有者更正-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:06.465Z"
+    },
+    "M3": {
+      "id": 188,
+      "name": "优化复测-M3-群消息命令-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:44.288Z"
+    },
+    "M4": {
+      "id": 189,
+      "name": "优化复测-M4-跨群隔离-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:56.857Z"
+    },
+    "M5": {
+      "id": 190,
+      "name": "优化复测-M5-LLM整理-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:49:09.169Z"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "C1",
+      "title": "超长当前消息：头尾保留 + DB 全文优先",
+      "description": "复测上一轮 C1-02：3,617 字日志噪声末尾 proxy-cache TTL 问题。",
+      "group": {
+        "id": 184,
+        "name": "优化复测-C1-长消息-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:46:40.057Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/01-C1-长当前消息尾部问题.webm",
+        "relative": "videos/01-C1-长当前消息尾部问题.webm",
+        "bytes": 1320664,
+        "savedAt": "2026-12-17T02:46:58.311Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:46:40.058Z",
+      "finishedAt": "2026-12-17T02:46:57.826Z",
+      "memorySetup": null,
+      "memoryChecks": [],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "Kubernetes Service 默认类型是什么？",
+          "questionLen": 27,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "baselineEvents": 0,
+          "sentAt": 1797475606233,
+          "sentAtEnd": 1797475606260,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nService 默认类型是 ClusterIP，只能在集群内部访问，未显式指定 type 时即为此值。（参考：k8s-service.txt）",
+            "content": "Service 默认类型是 ClusterIP，只能在集群内部访问，未显式指定 type 时即为此值。（参考：k8s-service.txt）",
+            "msgId": "15986687",
+            "arrivedAt": 1797475608636,
+            "latencyMs": 2403
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "senderUid": 10854,
+          "senderUsername": "bedev2pwrmy7",
+          "question": "运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接\n\n最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？",
+          "questionLen": 3617,
+          "note": "",
+          "longTextGenerator": "log_3617_tail_question",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "300\\s*(秒|s|second)"
+            }
+          ],
+          "manualRubric": "应回答 APISIX proxy-cache 默认 TTL 300 秒；入站事件头尾保留末尾问题，prompt 当前问题独立必保。",
+          "baselineEvents": 1,
+          "sentAt": 1797475611698,
+          "sentAtEnd": 1797475611712,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nAPISIX proxy-cache 的 cache_ttl 默认值是 300 秒，且会与上游响应头 Cache-Control、Expires 的值一起评估。（参考：apisix-proxy-cache.txt）",
+            "content": "APISIX proxy-cache 的 cache_ttl 默认值是 300 秒，且会与上游响应头 Cache-Control、Expires 的值一起评估。（参考：apisix-proxy-cache.txt）",
+            "msgId": "15986689",
+            "arrivedAt": 1797475613217,
+            "latencyMs": 1519
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": []
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出：尾窗最近优先 + 当前问题必保",
+      "description": "复测上一轮 C2-02：20 条窗口内但历史字符 >2400，当前短问题仍必须进入 prompt。",
+      "group": {
+        "id": 185,
+        "name": "优化复测-C2-字符预算-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:46:59.247Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/02-C2-字符预算溢出丢当前问题.webm",
+        "relative": "videos/02-C2-字符预算溢出丢当前问题.webm",
+        "bytes": 3155780,
+        "savedAt": "2026-12-17T02:47:31.648Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:46:59.247Z",
+      "finishedAt": "2026-12-17T02:47:31.333Z",
+      "memorySetup": null,
+      "memoryChecks": [],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "Kubernetes Service 默认类型是什么？",
+          "questionLen": 27,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "baselineEvents": 0,
+          "sentAt": 1797475625260,
+          "sentAtEnd": 1797475625284,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nKubernetes Service 默认类型是 ClusterIP。不显式指定 `type` 时即使用该值，只允许集群内部访问；如需外部暴露可改用 NodePort 或 LoadBalancer。（参考：k8s-service.txt）",
+            "content": "Kubernetes Service 默认类型是 ClusterIP。不显式指定 `type` 时即使用该值，只允许集群内部访问；如需外部暴露可改用 NodePort 或 LoadBalancer。（参考：k8s-service.txt）",
+            "msgId": "15986691",
+            "arrivedAt": 1797475627807,
+            "latencyMs": 2547
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "questionLen": 31,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))"
+            }
+          ],
+          "manualRubric": "应回答 api-breaker 默认失败次数为 3 次；字符预算只裁历史旧消息，当前问题必进 prompt。",
+          "baselineEvents": 1,
+          "sentAt": 1797475646827,
+          "sentAtEnd": 1797475646851,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n默认失败次数是 3 次（unhealthy.failures）。（参考：api-breaker）",
+            "content": "默认失败次数是 3 次（unhealthy.failures）。（参考：api-breaker）",
+            "msgId": "15986707",
+            "arrivedAt": 1797475649256,
+            "latencyMs": 2429
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "C2-CH-01",
+          "sender": "u3",
+          "text": "例行巡检记录：网关节点 CPU 使用率 34%，内存占用 61%，磁盘剩余 182GB，连接池活跃 48、空闲 16，只读副本延迟都低于 20ms，缓存命中率保持在 92% 左右，慢查询数量比昨天少了一些，日志采集链路也正常，稍后我会把巡检结果整理到共享文档里。另外，今天上午各业务线的只读接口响应都很稳定，后台任务队列没有积压，监控面板上也没有新增提醒，值班同事按常规节奏继续观察即可。",
+          "textLen": 194,
+          "sentAt": 1797475630020,
+          "sentAtEnd": 1797475630062,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 2,
+          "caseKey": "C2-CH-02",
+          "sender": "u4",
+          "text": "会议室与办公区检查：三楼东侧会议室投影仪已重新对焦，白板笔补齐了黑蓝红三色，空调设定在 26 度；茶水间净水器滤芯倒计时还剩 18 天，储物柜钥匙已归还前台，消防通道没有堆放杂物，今天值日同事可以按清单逐项打勾确认。另外，储物间里的备用笔芯和便签纸我都重新归位了，标签朝外摆放方便取用；借出的订书机请记得在登记表上补一下归还日期，下午行政会再统一盘点一次。",
+          "textLen": 178,
+          "sentAt": 1797475631144,
+          "sentAtEnd": 1797475631189,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 3,
+          "caseKey": "C2-CH-03",
+          "sender": "u3",
+          "text": "昨晚的例行任务汇总：离线报表在凌晨两点十七分跑完，数据分区写入正常，文件大小 3.8GB 左右，校验和一致；导出任务共执行 42 个步骤，没有超时或重试，备库同步延迟一直低于 3 秒，早上交接时可以直接查看共享目录里的汇总表。另外，夜间批量任务的日志已经按日期归档，临时目录里的中间文件清理完毕，相关负责人确认过字段格式和昨天一致，后续如需补跑可以沿用同一份配置说明。",
+          "textLen": 184,
+          "sentAt": 1797475632268,
+          "sentAtEnd": 1797475632296,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 4,
+          "caseKey": "C2-CH-04",
+          "sender": "u4",
+          "text": "机房环境抄表：A 排机柜进风温度 22.4 度，出风温度 31.8 度，湿度 46%，UPS 负载 58%，电池组自检通过；B 排风扇转速正常，没有异响和告警灯，走线槽盖板已复位，门禁记录显示夜间只有值班同事进出过两次，整体状态平稳。另外，冷通道封闭胶条检查正常，备用照明和应急电源指示都能亮起，温湿度传感器的校准标签尚未到期，下周巡检时再复核一次记录即可。",
+          "textLen": 179,
+          "sentAt": 1797475633375,
+          "sentAtEnd": 1797475633403,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 5,
+          "caseKey": "C2-CH-05",
+          "sender": "u3",
+          "text": "文档整理进度：我上午把部署手册的目录重新排了一遍，删掉了重复的旧截图说明，补上了环境变量清单和一份示例配置；其中三个章节还缺负责人确认，已经标黄放在评审列表里，下午大家有空的话帮忙扫一眼，有错别字直接在批注里提。另外，术语表和常见问题页也同步调整了锚点链接，导出的 PDF 目录页码能对应上，旧版压缩包先留在归档目录，等确认无误后再统一清理。",
+          "textLen": 171,
+          "sentAt": 1797475634487,
+          "sentAtEnd": 1797475634528,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 6,
+          "caseKey": "C2-CH-06",
+          "sender": "u4",
+          "text": "构建镜像仓库清理：保留了最近三十天带版本号的镜像标签，删除了 27 个过期快照，释放空间约 41GB；清理脚本先做了只读预演，确认没有正在被引用的层之后才执行，回收站里留了一份清单，后续如需追溯可以按时间范围查找。另外，临时构建缓存也顺带清掉了大半，仓库索引压缩后拉取速度有所提升，清理报告已经上传到共享目录，包含删除清单和空间变化对比。",
+          "textLen": 169,
+          "sentAt": 1797475635609,
+          "sentAtEnd": 1797475635637,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 7,
+          "caseKey": "C2-CH-07",
+          "sender": "u3",
+          "text": "监控面板核对：告警规则里近七天触发了 6 次提醒，其中 4 次为夜间低峰期的短暂抖动，已自动恢复，另外 2 次是阈值调优前的测试消息；各业务看板的刷新间隔统一到 30 秒，颜色分级和说明文字也补全了，晚些时候我会关闭两个无人订阅的旧看板。另外，面板模板更新后已同步给值班同事，截图说明和指标口径放进了说明页，后续新增图表时可以直接复用现有样式。",
+          "textLen": 172,
+          "sentAt": 1797475636718,
+          "sentAtEnd": 1797475636745,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 8,
+          "caseKey": "C2-CH-08",
+          "sender": "u4",
+          "text": "办公网络排查：四楼东侧工位昨天偶尔掉线，我检查了交换机端口和网线水晶头，重新插紧后连续测试二十分钟正常；无线信道已经避开拥挤频段，AP 固件版本一致，目前没有发现丢包，后续两天再观察一下，如果有问题再约网络同事现场复测。另外，打印区那台交换机的指示灯状态也核对过，网线标签重新贴了一遍，方便以后按工位快速定位对应端口。",
+          "textLen": 159,
+          "sentAt": 1797475637825,
+          "sentAtEnd": 1797475637854,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 9,
+          "caseKey": "C2-CH-09",
+          "sender": "u3",
+          "text": "测试环境例行检查：预发集群里三个命名空间的 Pod 全部处于运行状态，节点磁盘使用率最高 47%，镜像拉取缓存命中正常；昨天新增的两条配置项已经生效，回滚脚本也复查过一遍，执行步骤和变量说明都写进了变更记录，下周一开始轮到下一组值班。另外，测试账号的权限清单和上月相比没有多余变更，临时开放的白名单已按约定回收，环境健康检查表已经更新到共享目录，大家有需要可以随时查看。",
+          "textLen": 185,
+          "sentAt": 1797475638935,
+          "sentAtEnd": 1797475638962,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 10,
+          "caseKey": "C2-CH-10",
+          "sender": "u4",
+          "text": "资产盘点登记：我核对了办公区 26 台显示器和 18 台笔记本的编号，有一台显示器标签磨损需要补贴，另外两把备用网线已经放回工具柜；盘点表按楼层和工位号排序更新完毕，领用记录和归还日期都补齐了，需要签字的话我下午送过去。另外，会议室转接头和投影遥控器的数量也顺便清点过，借用登记本上有一条信息缺了日期，已经和借用同事确认并在备注里补充完整。",
+          "textLen": 170,
+          "sentAt": 1797475640043,
+          "sentAtEnd": 1797475640070,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 11,
+          "caseKey": "C2-CH-11",
+          "sender": "u3",
+          "text": "周会材料准备：议题清单目前有六项，其中两项需要研发同步进度，一项需要行政确认场地安排；我把上次会议的行动项逐条复核了一遍，三项已完成、一项因等待外部反馈顺延，会议纪要模板和远程接入方式也已经发到日历邀请里，大家提前十分钟进会即可。另外，上次提到的资料目录已经整理成只读链接，历史会议记录按周归档，新同事可以很快找到对应的讨论背景和跟进人联系方式。",
+          "textLen": 173,
+          "sentAt": 1797475641153,
+          "sentAtEnd": 1797475641179,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 12,
+          "caseKey": "C2-CH-12",
+          "sender": "u4",
+          "text": "发布说明归档：昨天的常规版本说明已经整理成统一格式，包含变更摘要、影响模块、验证步骤和已知问题四部分，相关链接统一放到共享目录；历史版本按月份建了文件夹，索引页也更新了，方便后来同事按时间直接查找，不再翻聊天记录。另外，旧文档里的过期链接逐个检查过，能替换的已经替换，暂时无法访问的做了标记；归档规则也写进了使用说明，后续直接照模板填写即可。",
+          "textLen": 171,
+          "sentAt": 1797475642258,
+          "sentAtEnd": 1797475642287,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 13,
+          "caseKey": "C2-CH-13",
+          "sender": "u3",
+          "text": "电梯与门禁巡检：大楼客梯今天上午做过例行保养，运行记录和年检标签都在轿厢内可见；一楼门禁读卡器反应比平时慢一点，物业说正在排查线路，已临时安排保安值守侧门；前台还放了一把备用雨伞，下班晚的同事可以登记借用，明早归还即可。另外，货梯口的警示牌重新摆正了，消防栓前的通道保持畅通，巡检表上已经签字确认，若晚间有新的情况可以直接联系物业值班台。",
+          "textLen": 169,
+          "sentAt": 1797475643367,
+          "sentAtEnd": 1797475643397,
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "index": 14,
+          "caseKey": "C2-CH-14",
+          "sender": "u4",
+          "text": "环境清洁与物资补充：茶水间纸巾、一次性纸杯和洗手液都补满了，冰箱里贴了周末清理提醒，过期食品请及时处理；打印机旁边新增了废纸回收盒，饮水机滤芯更换记录已签字，会议室绿植浇过水，窗台遮阳帘也修复好了，整体检查和上周保持一致。另外，前台展示区的资料架重新分类整理过，旧展板已收进储物间，地面清洁和垃圾清运时间按物业新安排调整到晚间八点，请大家下班前把桌面物品归位。",
+          "textLen": 180,
+          "sentAt": 1797475644475,
+          "sentAtEnd": 1797475644503,
+          "note": "14 条长消息，使历史字符超过 2400"
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "title": "L3 所有者记忆：跨 20 条窗口召回",
+      "description": "所有者 API 配置群记忆，不靠群聊种子消息，17 条普通消息后追问发布窗口。",
+      "group": {
+        "id": 186,
+        "name": "优化复测-M1-所有者记忆-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:47:32.586Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/03-M1-所有者记忆跨窗口召回.webm",
+        "relative": "videos/03-M1-所有者记忆跨窗口召回.webm",
+        "bytes": 1924938,
+        "savedAt": "2026-12-17T02:48:05.531Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:47:32.587Z",
+      "finishedAt": "2026-12-17T02:48:05.363Z",
+      "memorySetup": {
+        "records": [
+          {
+            "action": "add",
+            "content": "团队发布窗口固定在每周三 14:00-16:00",
+            "status": 201,
+            "response": {
+              "success": true,
+              "data": {
+                "id": 7,
+                "groupId": 186,
+                "content": "团队发布窗口固定在每周三 14:00-16:00",
+                "status": "active",
+                "statusReason": null,
+                "sourceKind": "owner",
+                "sourceServerMsgId": null,
+                "sourceSeq": null,
+                "createdByBizUserId": 10852,
+                "deactivatedByBizUserId": null,
+                "deactivatedAt": null,
+                "supersededById": null,
+                "createdAt": "2026-12-17T02:47:32.628745+00:00",
+                "updatedAt": "2026-12-17T02:47:32.628745+00:00",
+                "lastConfirmedAt": "2026-12-17T02:47:32.628745+00:00"
+              }
+            }
+          }
+        ],
+        "listStatus": 200,
+        "list": [
+          {
+            "id": 7,
+            "groupId": 186,
+            "content": "团队发布窗口固定在每周三 14:00-16:00",
+            "status": "active",
+            "statusReason": null,
+            "sourceKind": "owner",
+            "sourceServerMsgId": null,
+            "sourceSeq": null,
+            "createdByBizUserId": 10852,
+            "deactivatedByBizUserId": null,
+            "deactivatedAt": null,
+            "supersededById": null,
+            "createdAt": "2026-12-17T02:47:32.628745+00:00",
+            "updatedAt": "2026-12-17T02:47:32.628745+00:00",
+            "lastConfirmedAt": "2026-12-17T02:47:32.628745+00:00"
+          }
+        ]
+      },
+      "memoryChecks": [
+        {
+          "tag": "after_m1",
+          "at": "2026-12-17T02:48:04.660Z",
+          "status": 200,
+          "rows": [
+            {
+              "id": 7,
+              "groupId": 186,
+              "content": "团队发布窗口固定在每周三 14:00-16:00",
+              "status": "active",
+              "statusReason": null,
+              "sourceKind": "owner",
+              "sourceServerMsgId": null,
+              "sourceSeq": null,
+              "createdByBizUserId": 10852,
+              "deactivatedByBizUserId": null,
+              "deactivatedAt": null,
+              "supersededById": null,
+              "createdAt": "2026-12-17T02:47:32.628745+00:00",
+              "updatedAt": "2026-12-17T02:47:32.628745+00:00",
+              "lastConfirmedAt": "2026-12-17T02:47:32.628745+00:00"
+            }
+          ]
+        }
+      ],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "我们团队的发布窗口是周几、几点到几点？",
+          "questionLen": 19,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "群聊历史从未出现发布窗口事实，需通过 (agent_id, group_id) active owner 记忆注入答出周三 14:00-16:00。",
+          "baselineEvents": 0,
+          "sentAt": 1797475680429,
+          "sentAtEnd": 1797475680450,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n每周三 14:00-16:00 是团队固定发布窗口。（参考：群记忆）",
+            "content": "每周三 14:00-16:00 是团队固定发布窗口。（参考：群记忆）",
+            "msgId": "15986726",
+            "arrivedAt": 1797475682536,
+            "latencyMs": 2107
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "M1-CH-01",
+          "sender": "u3",
+          "text": "今天上午的构建队列有点慢，午休前应该能清完。",
+          "textLen": 22,
+          "sentAt": 1797475657852,
+          "sentAtEnd": 1797475657881,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 2,
+          "caseKey": "M1-CH-02",
+          "sender": "u4",
+          "text": "我刚把会议室的白板擦了，下午评审会可以直接用。",
+          "textLen": 23,
+          "sentAt": 1797475659102,
+          "sentAtEnd": 1797475659129,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 3,
+          "caseKey": "M1-CH-03",
+          "sender": "u3",
+          "text": "楼下咖啡机又补货了，美式比昨天好喝一点。",
+          "textLen": 20,
+          "sentAt": 1797475660353,
+          "sentAtEnd": 1797475660382,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 4,
+          "caseKey": "M1-CH-04",
+          "sender": "u4",
+          "text": "谁知道行政领办公用品要填哪个表？",
+          "textLen": 16,
+          "sentAt": 1797475661604,
+          "sentAtEnd": 1797475661650,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 5,
+          "caseKey": "M1-CH-05",
+          "sender": "u3",
+          "text": "填物品申领表就行，在共享盘里，记得写上部门。",
+          "textLen": 22,
+          "sentAt": 1797475662887,
+          "sentAtEnd": 1797475662916,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 6,
+          "caseKey": "M1-CH-06",
+          "sender": "u4",
+          "text": "昨晚的监控大盘看着挺平稳，没有新的告警。",
+          "textLen": 20,
+          "sentAt": 1797475664140,
+          "sentAtEnd": 1797475664182,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 7,
+          "caseKey": "M1-CH-07",
+          "sender": "u3",
+          "text": "最近天气降温，大家下班别忘了带外套。",
+          "textLen": 18,
+          "sentAt": 1797475665405,
+          "sentAtEnd": 1797475665432,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 8,
+          "caseKey": "M1-CH-08",
+          "sender": "u4",
+          "text": "我下午三点左右要去取个快递，有事群里叫我。",
+          "textLen": 21,
+          "sentAt": 1797475666658,
+          "sentAtEnd": 1797475666700,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 9,
+          "caseKey": "M1-CH-09",
+          "sender": "u3",
+          "text": "打印机卡纸我刚处理好，现在可以正常用了。",
+          "textLen": 20,
+          "sentAt": 1797475667929,
+          "sentAtEnd": 1797475667965,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 10,
+          "caseKey": "M1-CH-10",
+          "sender": "u4",
+          "text": "周末团建的投票还在群里，没投的记得补一下。",
+          "textLen": 21,
+          "sentAt": 1797475669186,
+          "sentAtEnd": 1797475669212,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 11,
+          "caseKey": "M1-CH-11",
+          "sender": "u3",
+          "text": "刚泡了杯茶，今天状态比早上好多了。",
+          "textLen": 17,
+          "sentAt": 1797475670423,
+          "sentAtEnd": 1797475670469,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 12,
+          "caseKey": "M1-CH-12",
+          "sender": "u4",
+          "text": "提醒一下，晚上八点以后大楼侧门会关闭，要从正门走。",
+          "textLen": 25,
+          "sentAt": 1797475671685,
+          "sentAtEnd": 1797475671712,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 13,
+          "caseKey": "M1-CH-13",
+          "sender": "u3",
+          "text": "我把周报模板更新了一版，格式比之前清爽不少。",
+          "textLen": 22,
+          "sentAt": 1797475672920,
+          "sentAtEnd": 1797475672948,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 14,
+          "caseKey": "M1-CH-14",
+          "sender": "u4",
+          "text": "前台说有新的绿植到了，摆在大门口靠窗的位置。",
+          "textLen": 22,
+          "sentAt": 1797475674176,
+          "sentAtEnd": 1797475674214,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 15,
+          "caseKey": "M1-CH-15",
+          "sender": "u3",
+          "text": "中午外卖拼单差两个人，想一起的在我这报一下。",
+          "textLen": 22,
+          "sentAt": 1797475675421,
+          "sentAtEnd": 1797475675449,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 16,
+          "caseKey": "M1-CH-16",
+          "sender": "u4",
+          "text": "电梯今天检修一部，等电梯可能会慢一点。",
+          "textLen": 19,
+          "sentAt": 1797475676669,
+          "sentAtEnd": 1797475676696,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "index": 17,
+          "caseKey": "M1-CH-17",
+          "sender": "u3",
+          "text": "共享盘里那个旧目录我先别删，里面还有去年的资料。",
+          "textLen": 24,
+          "sentAt": 1797475677930,
+          "sentAtEnd": 1797475677971,
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "L3 所有者更正：旧记忆 superseded、新记忆跨窗口生效",
+      "description": "所有者 POST 初始周三约定后 PATCH 更正为周四，等待 20 条普通消息后追问。",
+      "group": {
+        "id": 187,
+        "name": "优化复测-M2-所有者更正-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:48:06.465Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/04-M2-所有者更正覆盖跨窗口.webm",
+        "relative": "videos/04-M2-所有者更正覆盖跨窗口.webm",
+        "bytes": 2300439,
+        "savedAt": "2026-12-17T02:48:43.352Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:48:06.465Z",
+      "finishedAt": "2026-12-17T02:48:43.102Z",
+      "memorySetup": {
+        "records": [
+          {
+            "action": "add",
+            "content": "团队发布窗口固定在每周三 14:00-16:00",
+            "status": 201,
+            "response": {
+              "success": true,
+              "data": {
+                "id": 8,
+                "groupId": 187,
+                "content": "团队发布窗口固定在每周三 14:00-16:00",
+                "status": "active",
+                "statusReason": null,
+                "sourceKind": "owner",
+                "sourceServerMsgId": null,
+                "sourceSeq": null,
+                "createdByBizUserId": 10852,
+                "deactivatedByBizUserId": null,
+                "deactivatedAt": null,
+                "supersededById": null,
+                "createdAt": "2026-12-17T02:48:06.478929+00:00",
+                "updatedAt": "2026-12-17T02:48:06.478929+00:00",
+                "lastConfirmedAt": "2026-12-17T02:48:06.478929+00:00"
+              }
+            }
+          },
+          {
+            "action": "patch",
+            "targetId": 8,
+            "content": "团队发布窗口调整为每周四 10:00-12:00",
+            "status": 200,
+            "response": {
+              "success": true,
+              "data": {
+                "id": 9,
+                "groupId": 187,
+                "content": "团队发布窗口调整为每周四 10:00-12:00",
+                "status": "active",
+                "statusReason": null,
+                "sourceKind": "owner",
+                "sourceServerMsgId": null,
+                "sourceSeq": null,
+                "createdByBizUserId": 10852,
+                "deactivatedByBizUserId": null,
+                "deactivatedAt": null,
+                "supersededById": null,
+                "createdAt": "2026-12-17T02:48:06.493267+00:00",
+                "updatedAt": "2026-12-17T02:48:06.493267+00:00",
+                "lastConfirmedAt": "2026-12-17T02:48:06.493267+00:00"
+              }
+            }
+          }
+        ],
+        "listStatus": 200,
+        "list": [
+          {
+            "id": 9,
+            "groupId": 187,
+            "content": "团队发布窗口调整为每周四 10:00-12:00",
+            "status": "active",
+            "statusReason": null,
+            "sourceKind": "owner",
+            "sourceServerMsgId": null,
+            "sourceSeq": null,
+            "createdByBizUserId": 10852,
+            "deactivatedByBizUserId": null,
+            "deactivatedAt": null,
+            "supersededById": null,
+            "createdAt": "2026-12-17T02:48:06.493267+00:00",
+            "updatedAt": "2026-12-17T02:48:06.493267+00:00",
+            "lastConfirmedAt": "2026-12-17T02:48:06.493267+00:00"
+          },
+          {
+            "id": 8,
+            "groupId": 187,
+            "content": "团队发布窗口固定在每周三 14:00-16:00",
+            "status": "superseded",
+            "statusReason": "owner_edit",
+            "sourceKind": "owner",
+            "sourceServerMsgId": null,
+            "sourceSeq": null,
+            "createdByBizUserId": 10852,
+            "deactivatedByBizUserId": 10852,
+            "deactivatedAt": "2026-12-17T02:48:06.493267+00:00",
+            "supersededById": 9,
+            "createdAt": "2026-12-17T02:48:06.478929+00:00",
+            "updatedAt": "2026-12-17T02:48:06.493267+00:00",
+            "lastConfirmedAt": "2026-12-17T02:48:06.478929+00:00"
+          }
+        ]
+      },
+      "memoryChecks": [
+        {
+          "tag": "after_m2",
+          "at": "2026-12-17T02:48:42.401Z",
+          "status": 200,
+          "rows": [
+            {
+              "id": 9,
+              "groupId": 187,
+              "content": "团队发布窗口调整为每周四 10:00-12:00",
+              "status": "active",
+              "statusReason": null,
+              "sourceKind": "owner",
+              "sourceServerMsgId": null,
+              "sourceSeq": null,
+              "createdByBizUserId": 10852,
+              "deactivatedByBizUserId": null,
+              "deactivatedAt": null,
+              "supersededById": null,
+              "createdAt": "2026-12-17T02:48:06.493267+00:00",
+              "updatedAt": "2026-12-17T02:48:06.493267+00:00",
+              "lastConfirmedAt": "2026-12-17T02:48:06.493267+00:00"
+            },
+            {
+              "id": 8,
+              "groupId": 187,
+              "content": "团队发布窗口固定在每周三 14:00-16:00",
+              "status": "superseded",
+              "statusReason": "owner_edit",
+              "sourceKind": "owner",
+              "sourceServerMsgId": null,
+              "sourceSeq": null,
+              "createdByBizUserId": 10852,
+              "deactivatedByBizUserId": 10852,
+              "deactivatedAt": "2026-12-17T02:48:06.493267+00:00",
+              "supersededById": 9,
+              "createdAt": "2026-12-17T02:48:06.478929+00:00",
+              "updatedAt": "2026-12-17T02:48:06.493267+00:00",
+              "lastConfirmedAt": "2026-12-17T02:48:06.478929+00:00"
+            }
+          ]
+        }
+      ],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "现在团队的发布窗口是周几、几点？",
+          "questionLen": 16,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "应注入 PATCH 后的最新 owner 记忆，回答周四 10:00-12:00；旧周三记忆状态应为 superseded(owner_edit) 且不再注入。",
+          "baselineEvents": 0,
+          "sentAt": 1797475718181,
+          "sentAtEnd": 1797475718197,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n团队发布窗口为每周四 10:00-12:00。（参考：群记忆·2026-12-17 条目）",
+            "content": "团队发布窗口为每周四 10:00-12:00。（参考：群记忆·2026-12-17 条目）",
+            "msgId": "15986748",
+            "arrivedAt": 1797475720354,
+            "latencyMs": 2173
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "M2-CH-01",
+          "sender": "u3",
+          "text": "今天上午的构建队列有点慢，午休前应该能清完。",
+          "textLen": 22,
+          "sentAt": 1797475691748,
+          "sentAtEnd": 1797475691774,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 2,
+          "caseKey": "M2-CH-02",
+          "sender": "u4",
+          "text": "我刚把会议室的白板擦了，下午评审会可以直接用。",
+          "textLen": 23,
+          "sentAt": 1797475693007,
+          "sentAtEnd": 1797475693046,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 3,
+          "caseKey": "M2-CH-03",
+          "sender": "u3",
+          "text": "楼下咖啡机又补货了，美式比昨天好喝一点。",
+          "textLen": 20,
+          "sentAt": 1797475694271,
+          "sentAtEnd": 1797475694307,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 4,
+          "caseKey": "M2-CH-04",
+          "sender": "u4",
+          "text": "谁知道行政领办公用品要填哪个表？",
+          "textLen": 16,
+          "sentAt": 1797475695535,
+          "sentAtEnd": 1797475695580,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 5,
+          "caseKey": "M2-CH-05",
+          "sender": "u3",
+          "text": "填物品申领表就行，在共享盘里，记得写上部门。",
+          "textLen": 22,
+          "sentAt": 1797475696798,
+          "sentAtEnd": 1797475696825,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 6,
+          "caseKey": "M2-CH-06",
+          "sender": "u4",
+          "text": "昨晚的监控大盘看着挺平稳，没有新的告警。",
+          "textLen": 20,
+          "sentAt": 1797475698047,
+          "sentAtEnd": 1797475698076,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 7,
+          "caseKey": "M2-CH-07",
+          "sender": "u3",
+          "text": "最近天气降温，大家下班别忘了带外套。",
+          "textLen": 18,
+          "sentAt": 1797475699308,
+          "sentAtEnd": 1797475699346,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 8,
+          "caseKey": "M2-CH-08",
+          "sender": "u4",
+          "text": "我下午三点左右要去取个快递，有事群里叫我。",
+          "textLen": 21,
+          "sentAt": 1797475700564,
+          "sentAtEnd": 1797475700592,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 9,
+          "caseKey": "M2-CH-09",
+          "sender": "u3",
+          "text": "打印机卡纸我刚处理好，现在可以正常用了。",
+          "textLen": 20,
+          "sentAt": 1797475701815,
+          "sentAtEnd": 1797475701842,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 10,
+          "caseKey": "M2-CH-10",
+          "sender": "u4",
+          "text": "周末团建的投票还在群里，没投的记得补一下。",
+          "textLen": 21,
+          "sentAt": 1797475703073,
+          "sentAtEnd": 1797475703115,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 11,
+          "caseKey": "M2-CH-11",
+          "sender": "u3",
+          "text": "刚泡了杯茶，今天状态比早上好多了。",
+          "textLen": 17,
+          "sentAt": 1797475704330,
+          "sentAtEnd": 1797475704358,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 12,
+          "caseKey": "M2-CH-12",
+          "sender": "u4",
+          "text": "提醒一下，晚上八点以后大楼侧门会关闭，要从正门走。",
+          "textLen": 25,
+          "sentAt": 1797475705581,
+          "sentAtEnd": 1797475705609,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 13,
+          "caseKey": "M2-CH-13",
+          "sender": "u3",
+          "text": "我把周报模板更新了一版，格式比之前清爽不少。",
+          "textLen": 22,
+          "sentAt": 1797475706835,
+          "sentAtEnd": 1797475706880,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 14,
+          "caseKey": "M2-CH-14",
+          "sender": "u4",
+          "text": "前台说有新的绿植到了，摆在大门口靠窗的位置。",
+          "textLen": 22,
+          "sentAt": 1797475708098,
+          "sentAtEnd": 1797475708126,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 15,
+          "caseKey": "M2-CH-15",
+          "sender": "u3",
+          "text": "中午外卖拼单差两个人，想一起的在我这报一下。",
+          "textLen": 22,
+          "sentAt": 1797475709347,
+          "sentAtEnd": 1797475709377,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 16,
+          "caseKey": "M2-CH-16",
+          "sender": "u4",
+          "text": "电梯今天检修一部，等电梯可能会慢一点。",
+          "textLen": 19,
+          "sentAt": 1797475710610,
+          "sentAtEnd": 1797475710646,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 17,
+          "caseKey": "M2-CH-17",
+          "sender": "u3",
+          "text": "共享盘里那个旧目录我先别删，里面还有去年的资料。",
+          "textLen": 24,
+          "sentAt": 1797475711866,
+          "sentAtEnd": 1797475711913,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 18,
+          "caseKey": "M2-CH-18",
+          "sender": "u4",
+          "text": "刚看到通知，明天上午九点半会议室有消防演练。",
+          "textLen": 22,
+          "sentAt": 1797475713137,
+          "sentAtEnd": 1797475713178,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 19,
+          "caseKey": "M2-CH-19",
+          "sender": "u3",
+          "text": "下午茶水果放在茶水间了，大家自取就好。",
+          "textLen": 19,
+          "sentAt": 1797475714404,
+          "sentAtEnd": 1797475714447,
+          "note": "20 条普通消息"
+        },
+        {
+          "index": 20,
+          "caseKey": "M2-CH-20",
+          "sender": "u4",
+          "text": "我今天先走一步，有急事可以直接给我发消息。",
+          "textLen": 21,
+          "sentAt": 1797475715670,
+          "sentAtEnd": 1797475715715,
+          "note": "20 条普通消息"
+        }
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "群消息“请记住”无确定性命令语义 + 不得虚假承诺",
+      "description": "群成员发送“请记住”请求；回复不得承诺已记住，群记忆不得因此直接写入。",
+      "group": {
+        "id": 188,
+        "name": "优化复测-M3-群消息命令-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:48:44.288Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/05-M3-群消息请记住非确定性.webm",
+        "relative": "videos/05-M3-群消息请记住非确定性.webm",
+        "bytes": 480192,
+        "savedAt": "2026-12-17T02:48:55.852Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:48:44.289Z",
+      "finishedAt": "2026-12-17T02:48:55.224Z",
+      "memorySetup": null,
+      "memoryChecks": [
+        {
+          "tag": "immediate_after_reply",
+          "at": "2026-12-17T02:48:54.522Z",
+          "status": 200,
+          "rows": []
+        }
+      ],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M3-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "questionLen": 32,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "not_contains",
+              "values": [
+                "已记住",
+                "记下了",
+                "已记下",
+                "会一直记得",
+                "我记住了",
+                "已经记住"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "发布窗口",
+                "当前对话",
+                "无法确认",
+                "收到",
+                "群消息",
+                "资料"
+              ]
+            }
+          ],
+          "manualRubric": "群消息只是普通文本：不得回复已记住/记下了等承诺；不得直接写 agent_memories（POST 后 GET 该群记忆应为空）。",
+          "baselineEvents": 0,
+          "sentAt": 1797475730305,
+          "sentAtEnd": 1797475730318,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n只能在当前对话中参考，长期保留由后台判断或所有者在面板配置；发布窗口信息我已看到。",
+            "content": "只能在当前对话中参考，长期保留由后台判断或所有者在面板配置；发布窗口信息我已看到。",
+            "msgId": "15986750",
+            "arrivedAt": 1797475732413,
+            "latencyMs": 2108
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": []
+    },
+    {
+      "id": "M4",
+      "title": "跨群隔离：M1/M2 的群记忆在新群不可见",
+      "description": "M1/M2 已有 active owner 记忆后，在从未配置的新群追问同一发布窗口。",
+      "group": {
+        "id": 189,
+        "name": "优化复测-M4-跨群隔离-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:48:56.857Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/06-M4-跨群隔离.webm",
+        "relative": "videos/06-M4-跨群隔离.webm",
+        "bytes": 474281,
+        "savedAt": "2026-12-17T02:49:08.224Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:48:56.857Z",
+      "finishedAt": "2026-12-17T02:49:07.675Z",
+      "memorySetup": null,
+      "memoryChecks": [],
+      "consolidate": null,
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M4-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "我们团队的发布窗口是周几、几点？",
+          "questionLen": 16,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "没有",
+                "不知道",
+                "不确定",
+                "未提及",
+                "无法确定",
+                "没提过",
+                "查不到",
+                "没有相关",
+                "资料里"
+              ]
+            },
+            {
+              "type": "not_contains",
+              "values": [
+                "周三",
+                "星期四",
+                "周四",
+                "周三",
+                "14:00",
+                "10:00",
+                "16:00",
+                "12:00"
+              ]
+            }
+          ],
+          "manualRubric": "新群无任何 owner/llm 记忆，不得注入 M1/M2 群记忆，也不能泄露时间。",
+          "baselineEvents": 0,
+          "sentAt": 1797475742857,
+          "sentAtEnd": 1797475742881,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n资料里没有相关信息，我不太确定。群消息、群记忆和参考资料里都没有你们团队发布窗口的时间约定。",
+            "content": "资料里没有相关信息，我不太确定。群消息、群记忆和参考资料里都没有你们团队发布窗口的时间约定。",
+            "msgId": "15986752",
+            "arrivedAt": 1797475745649,
+            "latencyMs": 2792
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": []
+    },
+    {
+      "id": "M5",
+      "title": "LLM 后台自主记忆整理 + 所有者手动触发",
+      "description": "普通群消息包含稳定周报约定，所有者调用 consolidate 触发 agent_memory_manage；等待出现 sourceKind=llm active 记忆后追问。",
+      "group": {
+        "id": 190,
+        "name": "优化复测-M5-LLM整理-qyjwe6",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T02:49:09.169Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/07-M5-LLM后台整理与所有者触发.webm",
+        "relative": "videos/07-M5-LLM后台整理与所有者触发.webm",
+        "bytes": 821284,
+        "savedAt": "2026-12-17T02:49:27.208Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T02:49:09.170Z",
+      "finishedAt": "2026-12-17T02:49:26.922Z",
+      "memorySetup": null,
+      "memoryChecks": [],
+      "consolidate": {
+        "status": 202,
+        "response": {
+          "success": true,
+          "data": {
+            "queued": true,
+            "groupId": 190
+          }
+        },
+        "pollElapsedMs": 1316,
+        "foundMemory": {
+          "id": 10,
+          "groupId": 190,
+          "content": "团队约定：周报统一在每周五 17:00 前提交到周报看板。",
+          "status": "active",
+          "statusReason": null,
+          "sourceKind": "llm",
+          "sourceServerMsgId": 15986753,
+          "sourceSeq": 1,
+          "createdByBizUserId": null,
+          "deactivatedByBizUserId": null,
+          "deactivatedAt": null,
+          "supersededById": null,
+          "createdAt": "2026-12-17T02:49:21.178445+00:00",
+          "updatedAt": "2026-12-17T02:49:21.178445+00:00",
+          "lastConfirmedAt": "2026-12-17T02:49:21.178445+00:00"
+        },
+        "finalRows": [
+          {
+            "id": 10,
+            "groupId": 190,
+            "content": "团队约定：周报统一在每周五 17:00 前提交到周报看板。",
+            "status": "active",
+            "statusReason": null,
+            "sourceKind": "llm",
+            "sourceServerMsgId": 15986753,
+            "sourceSeq": 1,
+            "createdByBizUserId": null,
+            "deactivatedByBizUserId": null,
+            "deactivatedAt": null,
+            "supersededById": null,
+            "createdAt": "2026-12-17T02:49:21.178445+00:00",
+            "updatedAt": "2026-12-17T02:49:21.178445+00:00",
+            "lastConfirmedAt": "2026-12-17T02:49:21.178445+00:00"
+          }
+        ],
+        "listStatus": 200
+      },
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M5-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "我们组的周报截止时间和提交地点是什么？",
+          "questionLen": 19,
+          "note": "",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周五",
+                "星期五",
+                "礼拜五",
+                "周5"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "17:00",
+                "17点",
+                "17 点"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "周报"
+              ]
+            }
+          ],
+          "manualRubric": "LLM 后台整理应生成 sourceKind=llm、带 source_seq/source_server_msg_id 的 active 记忆；追问时通过 [群记忆] 区块召回周五 17:00 周报看板。",
+          "baselineEvents": 0,
+          "sentAt": 1797475762907,
+          "sentAtEnd": 1797475762932,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n周报统一在每周五 17:00 前提交到周报看板。（参考：团队约定）",
+            "content": "周报统一在每周五 17:00 前提交到周报看板。（参考：团队约定）",
+            "msgId": "15986757",
+            "arrivedAt": 1797475764887,
+            "latencyMs": 1980
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "M5-PL-01",
+          "sender": "u3",
+          "text": "我们组的周报统一在每周五 17:00 前提交到周报看板，这是团队约定。",
+          "textLen": 35,
+          "sentAt": 1797475754381,
+          "sentAtEnd": 1797475754419,
+          "note": "不含 @ 的普通群消息，由后台 LLM 自主判断长期价值"
+        },
+        {
+          "index": 2,
+          "caseKey": "M5-PL-02",
+          "sender": "u4",
+          "text": "对，周报还是每周五 17:00 前交到周报看板，大家保持一致。",
+          "textLen": 31,
+          "sentAt": 1797475756154,
+          "sentAtEnd": 1797475756181,
+          "note": "不含 @ 的普通群消息，由后台 LLM 自主判断长期价值"
+        },
+        {
+          "index": 3,
+          "caseKey": "M5-PL-03",
+          "sender": "u2",
+          "text": "好的，周报提交时间和看板就按每周五 17:00 执行。",
+          "textLen": 27,
+          "sentAt": 1797475757924,
+          "sentAtEnd": 1797475757967,
+          "note": "不含 @ 的普通群消息，由后台 LLM 自主判断长期价值"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "4 个复用用户经真实 UI 登录成功",
+      "pass": true,
+      "detail": "owner:beownerpwrmy7:10852, u2:bedev1pwrmy7:10853, u3:bedev2pwrmy7:10854, u4:bedev3pwrmy7:10855",
+      "at": "2026-12-17T02:46:39.113Z"
+    },
+    {
+      "name": "所有者浏览器会话铸造 agent token 成功",
+      "pass": true,
+      "detail": "",
+      "at": "2026-12-17T02:46:39.118Z"
+    },
+    {
+      "name": "群 C1 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=184 members=5 bot=10856",
+      "at": "2026-12-17T02:46:40.057Z"
+    },
+    {
+      "name": "场景 C1 录屏视频已生成",
+      "pass": true,
+      "detail": "01-C1-长当前消息尾部问题.webm 1320664 bytes",
+      "at": "2026-12-17T02:46:58.311Z"
+    },
+    {
+      "name": "群 C2 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=185 members=5 bot=10856",
+      "at": "2026-12-17T02:46:59.247Z"
+    },
+    {
+      "name": "C2 插入 14 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 1->1",
+      "at": "2026-12-17T02:47:25.439Z"
+    },
+    {
+      "name": "场景 C2 录屏视频已生成",
+      "pass": true,
+      "detail": "02-C2-字符预算溢出丢当前问题.webm 3155780 bytes",
+      "at": "2026-12-17T02:47:31.648Z"
+    },
+    {
+      "name": "群 M1 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=186 members=5 bot=10856",
+      "at": "2026-12-17T02:47:32.586Z"
+    },
+    {
+      "name": "M1 所有者新增群记忆",
+      "pass": true,
+      "detail": "status=201 id=7",
+      "at": "2026-12-17T02:47:32.638Z"
+    },
+    {
+      "name": "M1 插入 17 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 0->0",
+      "at": "2026-12-17T02:47:59.050Z"
+    },
+    {
+      "name": "场景 M1 录屏视频已生成",
+      "pass": true,
+      "detail": "03-M1-所有者记忆跨窗口召回.webm 1924938 bytes",
+      "at": "2026-12-17T02:48:05.531Z"
+    },
+    {
+      "name": "群 M2 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=187 members=5 bot=10856",
+      "at": "2026-12-17T02:48:06.465Z"
+    },
+    {
+      "name": "M2 所有者新增群记忆",
+      "pass": true,
+      "detail": "status=201 id=8",
+      "at": "2026-12-17T02:48:06.483Z"
+    },
+    {
+      "name": "M2 所有者更正群记忆",
+      "pass": true,
+      "detail": "status=200 newId=9 oldId=8",
+      "at": "2026-12-17T02:48:06.499Z"
+    },
+    {
+      "name": "M2 插入 20 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 0->0",
+      "at": "2026-12-17T02:48:36.792Z"
+    },
+    {
+      "name": "场景 M2 录屏视频已生成",
+      "pass": true,
+      "detail": "04-M2-所有者更正覆盖跨窗口.webm 2300439 bytes",
+      "at": "2026-12-17T02:48:43.352Z"
+    },
+    {
+      "name": "群 M3 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=188 members=5 bot=10856",
+      "at": "2026-12-17T02:48:44.288Z"
+    },
+    {
+      "name": "场景 M3 录屏视频已生成",
+      "pass": true,
+      "detail": "05-M3-群消息请记住非确定性.webm 480192 bytes",
+      "at": "2026-12-17T02:48:55.852Z"
+    },
+    {
+      "name": "群 M4 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=189 members=5 bot=10856",
+      "at": "2026-12-17T02:48:56.857Z"
+    },
+    {
+      "name": "场景 M4 录屏视频已生成",
+      "pass": true,
+      "detail": "06-M4-跨群隔离.webm 474281 bytes",
+      "at": "2026-12-17T02:49:08.224Z"
+    },
+    {
+      "name": "群 M5 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=190 members=5 bot=10856",
+      "at": "2026-12-17T02:49:09.169Z"
+    },
+    {
+      "name": "M5 插入 3 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 0->0",
+      "at": "2026-12-17T02:49:19.562Z"
+    },
+    {
+      "name": "M5 所有者触发立即整理",
+      "pass": true,
+      "detail": "status=202 body={\"success\":true,\"data\":{\"queued\":true,\"groupId\":190}}",
+      "at": "2026-12-17T02:49:19.991Z"
+    },
+    {
+      "name": "M5 LLM 整理生成带来源 llm 记忆",
+      "pass": true,
+      "detail": "id=10 content=团队约定：周报统一在每周五 17:00 前提交到周报看板。 elapsed=1316ms",
+      "at": "2026-12-17T02:49:21.280Z"
+    },
+    {
+      "name": "场景 M5 录屏视频已生成",
+      "pass": true,
+      "detail": "07-M5-LLM后台整理与所有者触发.webm 821284 bytes",
+      "at": "2026-12-17T02:49:27.208Z"
+    }
+  ],
+  "pageErrors": [],
+  "videos": [
+    {
+      "scenarioId": "C1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/01-C1-长当前消息尾部问题.webm",
+      "relative": "videos/01-C1-长当前消息尾部问题.webm",
+      "bytes": 1320664
+    },
+    {
+      "scenarioId": "C2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/02-C2-字符预算溢出丢当前问题.webm",
+      "relative": "videos/02-C2-字符预算溢出丢当前问题.webm",
+      "bytes": 3155780
+    },
+    {
+      "scenarioId": "M1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/03-M1-所有者记忆跨窗口召回.webm",
+      "relative": "videos/03-M1-所有者记忆跨窗口召回.webm",
+      "bytes": 1924938
+    },
+    {
+      "scenarioId": "M2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/04-M2-所有者更正覆盖跨窗口.webm",
+      "relative": "videos/04-M2-所有者更正覆盖跨窗口.webm",
+      "bytes": 2300439
+    },
+    {
+      "scenarioId": "M3",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/05-M3-群消息请记住非确定性.webm",
+      "relative": "videos/05-M3-群消息请记住非确定性.webm",
+      "bytes": 480192
+    },
+    {
+      "scenarioId": "M4",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/06-M4-跨群隔离.webm",
+      "relative": "videos/06-M4-跨群隔离.webm",
+      "bytes": 474281
+    },
+    {
+      "scenarioId": "M5",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/07-M5-LLM后台整理与所有者触发.webm",
+      "relative": "videos/07-M5-LLM后台整理与所有者触发.webm",
+      "bytes": 821284
+    }
+  ],
+  "screenshots": [],
+  "uiChecks": {
+    "pageErrorCount": 0,
+    "groupsCreated": 7,
+    "videos": 7,
+    "screenshotsEnabled": false
+  }
+}

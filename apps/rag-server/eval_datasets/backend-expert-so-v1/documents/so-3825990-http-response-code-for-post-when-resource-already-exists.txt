@@ -1,0 +1,39 @@
+Title: HTTP response code for POST when resource already exists
+Tags: rest, http, http-status-codes
+Source: https://stackoverflow.com/questions/3825990/http-response-code-for-post-when-resource-already-exists
+License: CC BY-SA 4.0
+Question author: vmj
+
+Question:
+I'm building a server that allows clients to store objects. Those objects are fully constructed client-side, complete with object IDs that are permanent for the whole lifetime of the object.
+
+I have defined the API so that clients can create or modify objects using PUT:
+
+```
+PUT /objects/{id} HTTP/1.1
+...
+
+{json representation of the object}
+
+```
+
+The `{id}` is the object ID (defined by the client), so it is part of the Request-URI.
+
+Now, I'm also considering allowing clients to create the object using POST:
+
+```
+POST /objects/ HTTP/1.1
+...
+
+{json representation of the object, including ID}
+
+```
+
+Since POST is meant as "append" operation, I'm not sure what to do in case the object is already there. Should I treat the request as modification request or should I return some error code (which)?
+
+Accepted answer (score 1692, author Wrikken, license CC BY-SA 4.0):
+My feeling is `409 Conflict` is the most appropriate, however, seldom seen in the wild of course:
+
+The request could not be completed due to a conflict with the current state of the resource. This code is only allowed in situations where it is expected that the user might be able to resolve the conflict and resubmit the request. The response body SHOULD include enough information for the user to recognize the source of the conflict. Ideally, the response entity would include enough information for the user or user agent to fix the problem; however, that might not be possible and is not required.
+
+Conflicts are most likely to occur in response to a PUT request. For example, if versioning were being used and the entity being PUT included changes to a resource which conflict with those made by an earlier (third-party) request, the server might use the 409 response to indicate that it can't complete the request. In this case, the response entity would likely contain a list of the differences between the two versions in a format defined by the response Content-Type.

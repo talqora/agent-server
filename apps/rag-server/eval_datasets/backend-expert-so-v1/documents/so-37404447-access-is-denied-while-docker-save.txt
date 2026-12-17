@@ -1,0 +1,24 @@
+Title: Access is denied while docker save
+Tags: docker, microservices
+Source: https://stackoverflow.com/questions/37404447/access-is-denied-while-docker-save
+License: CC BY-SA 4.0
+Question author: lambodar
+
+Question:
+I am trying to save a docker image in windows so that I can load to another Linux box,in between while saving the images in windows, I got an error stating access is denied to rename the docker temp file.
+
+I checked the permission everything looks fine, in fact I can able to edit. Any help here is highly appreciable. I am using docker 1.11.0
+
+```
+docker save -o . <imgID>
+rename .docker_temp_742575903 .: Access is denied.
+
+```
+
+Accepted answer (score 48, author lambodar, license CC BY-SA 4.0):
+Never mind, along with path I need to give my new file name that docker wanted to create and it don't happen implicitly, in my cases I gave
+
+```
+docker save -o ./<tar name that you wanted docker to create> <imgID>
+
+```

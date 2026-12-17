@@ -1,0 +1,76 @@
+schema_version: '2.0'
+slug: backend-expert-zh-docs-v1
+name: Backend Expert 中文官方文档知识库（6 源 155 篇）
+version: '1.0'
+status: capability
+builtin: false
+language: zh-CN
+license: Apache-2.0 AND CC-BY-4.0 AND CC-BY-SA-3.0
+owner: evaluation
+created_at: '2026-12-17'
+updated_at: '2026-12-17'
+description: 面向「后端专家」Agent 的中文官方文档精选语料：Kubernetes 中文文档、TiDB 中文文档、
+  Apache APISIX、Apache RocketMQ、Apache Dubbo、Apache DolphinScheduler 六个权威开源项目的官方中文文档，
+  固定 commit 可追溯；共 155 篇、约 91 万字符，配套 30 条中文测评用例（22 grounding + 2 unknown + 2 safety +
+  2 instruction + 2 multi_turn）。非社区问答，结构完整、术语统一，适合 RAG/群聊 @ 端到端实验。
+tags:
+- external
+- official-docs
+- chinese
+- backend
+- rag
+- group-chat
+design_docs:
+- apps/rag-server/docs/评测/评测记录/261217群聊端到端实测/群聊端到端实测-数据列表与结果分析.md
+- apps/rag-server/docs/评测/评测记录/261217群聊端到端实测/群聊端到端实测-真实流程与生产差异分析.md
+provenance:
+  origin: curated-official-chinese-docs
+  build_script: apps/rag-server/tools/fetch_backend_expert_zh_docs.py
+  built_at: '2026-12-16'
+  doc_count: 155
+  sources:
+  - name: Kubernetes 中文文档
+    repo: kubernetes/website
+    commit: fb6f79ec4d7a599f0f6aee7c707ec3c0f48aa986
+    license: CC-BY-4.0
+    doc_count: 38
+  - name: TiDB 中文文档
+    repo: pingcap/docs-cn
+    commit: a7475c5600bdf0855dfc319086ae71aab9756bda
+    license: CC-BY-SA-3.0
+    doc_count: 30
+  - name: Apache APISIX 中文文档
+    repo: apache/apisix
+    commit: e4d364e74fdfaad04b1a76ae39049daafd5688e3
+    license: Apache-2.0
+    doc_count: 27
+  - name: Apache RocketMQ 中文文档
+    repo: apache/rocketmq
+    commit: 2f5b5a4a21589344600ccbd5ca66b927e1596ef4
+    license: Apache-2.0
+    doc_count: 25
+  - name: Apache Dubbo 中文文档
+    repo: apache/dubbo-website
+    commit: 61552b91fbb5c5f119102831cdff36025b3da6b5
+    license: Apache-2.0
+    doc_count: 22
+  - name: Apache DolphinScheduler 中文文档
+    repo: apache/dolphinscheduler
+    commit: 6670934236f7799bcdc5c60011672eb16f237225
+    license: Apache-2.0
+    doc_count: 13
+  license: Apache-2.0 AND CC-BY-4.0 AND CC-BY-SA-3.0
+  notes: 每篇文档头部与 metadata 保留来源、固定 commit 原文链接与许可证；清洗规则见构建脚本 clean_markdown。
+task: rag
+retrieval:
+  k_values:
+  - 1
+  - 3
+  - 5
+  - 10
+  pass_k: 10
+corpus: corpus.jsonl
+cases:
+  files:
+  - cases.jsonl
+  count: 30

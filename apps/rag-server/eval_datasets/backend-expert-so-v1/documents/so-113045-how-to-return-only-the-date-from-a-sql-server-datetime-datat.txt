@@ -1,0 +1,45 @@
+Title: How to return only the Date from a SQL Server DateTime datatype
+Tags: sql, date, t-sql, datetime, sql-server-2008
+Source: https://stackoverflow.com/questions/113045/how-to-return-only-the-date-from-a-sql-server-datetime-datatype
+License: CC BY-SA 4.0
+Question author: Eddie Groves
+
+Question:
+```
+SELECT GETDATE()
+
+```
+
+Returns: `2008-09-22 15:24:13.790`
+
+I want that date part without the time part: `2008-09-22 00:00:00.000`
+
+How can I get that?
+
+Accepted answer (score 2877, author aku, license CC BY-SA 4.0):
+NOTE: This answer returns the original `DATETIME` or `DATETIME2` type. For an expression that returns a true `DATE` type (SQL Server 2008 and later), see BenR's answer below.
+
+```
+SELECT DATEADD(dd, 0, DATEDIFF(dd, 0, @your_date))
+
+```
+
+for example
+
+```
+SELECT DATEADD(dd, 0, DATEDIFF(dd, 0, GETDATE()))
+
+```
+
+gives me
+
+```
+2008-09-22 00:00:00.000
+
+```
+
+Pros:
+
+- No varchar<->datetime conversions required
+
+- No need to think about locale

@@ -1,0 +1,25 @@
+Title: RabbitMQ: Verify version of rabbitmq
+Tags: rabbitmq
+Source: https://stackoverflow.com/questions/7593269/rabbitmq-verify-version-of-rabbitmq
+License: CC BY-SA 4.0
+Question author: Hussain Fakhruddin
+
+Question:
+How can I verify which version of rabbitmq is running on a server?
+
+Is there a command to verify that rabbitmq is running?
+
+Accepted answer (score 237, author Marek, license CC BY-SA 4.0):
+Use this command:
+
+```
+sudo rabbitmqctl status
+
+```
+
+and look for line that looks like this:
+
+```
+{rabbit,"RabbitMQ","2.6.1"},
+
+```

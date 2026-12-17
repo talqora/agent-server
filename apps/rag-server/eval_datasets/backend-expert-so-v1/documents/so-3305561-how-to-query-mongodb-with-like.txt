@@ -1,0 +1,36 @@
+Title: How to query MongoDB with "like"
+Tags: sql, mongodb, mongodb-query, sql-like
+Source: https://stackoverflow.com/questions/3305561/how-to-query-mongodb-with-like
+License: CC BY-SA 4.0
+Question author: Freewind
+
+Question:
+I want to query something with SQL's `like` query:
+
+```
+SELECT * FROM users WHERE name LIKE '%m%'
+
+```
+
+How can I achieve the same in MongoDB? I can't find an operator for `like` in the documentation.
+
+Accepted answer (score 2603, author Kyle H, license CC BY-SA 4.0):
+That would have to be:
+
+```
+db.users.find({"name": /.*m.*/})
+
+```
+
+Or, similar:
+
+```
+db.users.find({"name": /m/})
+
+```
+
+You're looking for something that contains "m" somewhere (SQL's '`%`' operator is equivalent to regular expressions' '`.*`'), not something that has "m" anchored to the beginning of the string.
+
+Note: MongoDB uses regular expressions (see the documentation) which are more powerful than "LIKE" in SQL. With regular expressions you can create any pattern that you imagine.
+
+For more information on regular expressions, refer to Regular expressions (MDN).

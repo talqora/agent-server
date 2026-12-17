@@ -1,0 +1,141 @@
+{
+  "scenarios": [
+    {
+      "id": "S9",
+      "dir": "S9-限流并发与恢复",
+      "title": "限流并发与恢复",
+      "group": "S9",
+      "agent": "main",
+      "autoPace": false,
+      "description": "独立群：3 用户几乎同时 @ 并发验证（应 3 条回复且主题一一对应）→ 同窗口追加 2 条应丢弃 → 等待窗口恢复 1 条 → 新窗口补 2 条（共 3 条）→ 同窗口第 4 条丢弃；记录客户端延迟/顺序/内容映射，并核对 biz 消息数与 worker 限流日志。",
+      "steps": [
+        {
+          "type": "concurrent",
+          "specs": [
+            {
+              "caseKey": "S9-1",
+              "sender": "u2",
+              "text": "StatefulSet 适合什么场景？删除会删存储卷吗？",
+              "expectKeyword": [
+                "StatefulSet",
+                "存储卷",
+                "持久"
+              ]
+            },
+            {
+              "caseKey": "S9-2",
+              "sender": "u3",
+              "text": "APISIX 的 radixtree_host_uri 和 radixtree_uri 有什么区别？",
+              "expectKeyword": [
+                "radixtree",
+                "host",
+                "uri"
+              ]
+            },
+            {
+              "caseKey": "S9-3",
+              "sender": "u4",
+              "text": "Dubbo 的 triple 和 dubbo 协议默认序列化分别是什么？",
+              "expectKeyword": [
+                "triple",
+                "hessian",
+                "protobuf",
+                "protobuf-wrapper"
+              ]
+            }
+          ],
+          "waitReplies": 3,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "burst_no_wait",
+          "specs": [
+            {
+              "caseKey": "S9-4",
+              "sender": "u2",
+              "text": "DolphinScheduler 的 MasterServer 负责什么？"
+            },
+            {
+              "caseKey": "S9-5",
+              "sender": "u3",
+              "text": "TiDB Stale Read 有什么风险？"
+            }
+          ],
+          "waitMs": 10000,
+          "window": "W1-overflow"
+        },
+        {
+          "type": "wait_ms",
+          "ms": 61000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S9-6",
+          "sender": "u4",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "expectReply": true,
+          "window": "W2",
+          "timeoutMs": 90000,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S9-7",
+          "sender": "u2",
+          "text": "RocketMQ 5 的 Quorum Write 是什么？",
+          "expectReply": true,
+          "window": "W2",
+          "timeoutMs": 90000,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "Quorum",
+                "quorum",
+                "副本",
+                "inSyncReplicas"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S9-8",
+          "sender": "u3",
+          "text": "TiDB 默认事务隔离级别是什么？",
+          "expectReply": true,
+          "window": "W2",
+          "timeoutMs": 90000,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "可重复读",
+                "快照隔离"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "burst_no_wait",
+          "specs": [
+            {
+              "caseKey": "S9-9",
+              "sender": "u4",
+              "text": "APISIX api-breaker 第一次熔断多久？"
+            }
+          ],
+          "waitMs": 10000,
+          "window": "W2-overflow"
+        }
+      ]
+    }
+  ]
+}

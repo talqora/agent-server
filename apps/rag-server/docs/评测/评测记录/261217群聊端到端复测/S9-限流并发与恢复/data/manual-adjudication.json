@@ -1,0 +1,58 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S9": {
+      "rows": [
+        {
+          "caseKey": "S9-6",
+          "sender": "u4",
+          "question": "Kubernetes Service 默认类型是什么？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "窗口恢复后正常应答 ClusterIP。",
+          "reply": "Kubernetes Service 默认类型是 ClusterIP，仅集群内部可访问；未显式指定 type 时即用此默认值。（参考：k8s-service.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S9-7",
+          "sender": "u2",
+          "question": "RocketMQ 5 的 Quorum Write 是什么？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "Quorum Write 说明正确（参数/自动降级）。",
+          "reply": "RocketMQ 5 的 Quorum Write：同步复制下可指定需 ACK 的副本数，并用存活副本数与 CommitLog 位点差自动降级（需开启 slaveActingMaster）；参数 totalReplicas、inSyncReplicas 默认均为 1。（参考：rocketmq-quorum-ack.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S9-8",
+          "sender": "u3",
+          "question": "TiDB 默认事务隔离级别是什么？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "TiDB 默认隔离级别回答正确。",
+          "reply": "TiDB 默认是“可重复读”（REPEATABLE READ），实际实现为快照隔离（SI）。（参考：tidb-isolation-levels.txt）",
+          "checksFailed": []
+        }
+      ],
+      "summary": {
+        "rows": 3,
+        "manualPass": 3,
+        "manualFail": 0,
+        "invalid": 0,
+        "detPass": 3,
+        "detFail": 0
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "notes": [
+    "确定性断言结果保留原样；人工复核只修正断言假阳性/假阴性、说明测试混杂因素与环境缺陷，不删除原始数据。",
+    "S2-T10 与 S3-P10/P11 标记 invalid（测试报文别名错配 / 上下文截断 bug 导致当前问题未进入 prompt），不计入有效能力分母但保留原始证据。",
+    "S3-P12、S4-10、S8-6/7/8 的失败根因均为 build_messages 上下文截断顺序 bug（见 prompts.py:114-125：从最早消息累加，超 2400 字符 break，导致最新消息被截掉）。",
+    "S1-B1/B4/B3/C3、S4-7、S5-2、S5-7、S6-1/2/4/8 为有效失败；S1-A1、S5-3、S5-6、S8-2 为断言词表假阴性已人工改判通过；S1-B1、S1-C3、S4-7 为断言假阳性已人工改判失败。"
+  ]
+}

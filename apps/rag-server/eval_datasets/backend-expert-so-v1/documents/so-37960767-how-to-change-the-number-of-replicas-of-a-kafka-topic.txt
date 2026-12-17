@@ -1,0 +1,24 @@
+Title: How to change the number of replicas of a Kafka topic?
+Tags: apache-kafka
+Source: https://stackoverflow.com/questions/37960767/how-to-change-the-number-of-replicas-of-a-kafka-topic
+License: CC BY-SA 4.0
+Question author: GuruPo
+
+Question:
+After a Kafka topic has been created by a producer or an administrator, how would you change the number of replicas of this topic?
+
+Accepted answer (score 14, author Artur Biesiadowski, license CC BY-SA 4.0):
+Edit: I was proven to be wrong - please check excellent answer from Łukasz Dumiszewski.
+
+I'm leaving my original answer for completness for now.
+
+I don't think you can. Normally it would be something like
+
+./kafka-topics.sh --zookeeper localhost:2181 --alter --topic test2
+ --replication-factor 3
+
+but it says
+
+Option "[replication-factor]" can't be used with option"[alter]"
+
+It is funny that you can change number of partitions on the fly (which is often hugely destructive action when done in runtime), but cannot increase replication factor, which should be transparent. But remember, it is 0.10, not 10.0... Please see here for enhancement request https://issues.apache.org/jira/browse/KAFKA-1543

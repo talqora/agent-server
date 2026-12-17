@@ -1,0 +1,53 @@
+Title: Can I define a grpc call with a null request or response?
+Tags: protocol-buffers, grpc
+Source: https://stackoverflow.com/questions/31768665/can-i-define-a-grpc-call-with-a-null-request-or-response
+License: CC BY-SA 4.0
+Question author: user578895
+
+Question:
+Does the rpc syntax in proto3 allow null requests or responses?
+
+e.g. I want the equivalent of the following:
+
+```
+rpc Logout;
+rpc Status returns (Status);
+rpc Log (LogData);
+
+```
+
+Or should I just create a null type?
+
+```
+message Null {};
+
+rpc Logout (Null) returns (Null);
+rpc Status (Null) returns (Status);
+rpc Log (LogData) returns (Null);
+
+```
+
+Accepted answer (score 340, author user578895, license CC BY-SA 4.0):
+Kenton's comment below is sound advice:
+
+... we as developers are really bad at guessing what we might want in the future. So I recommend being safe by always defining custom params and results types for every method, even if they are empty.
+
+Looking through the default proto files, I came across Empty that is exactly like the Null type I suggested above :)
+
+excerpt from that file:
+
+```
+// A generic empty message that you can re-use to avoid defining duplicated
+// empty messages in your APIs. A typical example is to use it as the request
+// or the response type of an API method. For instance:
+//
+// service Foo {
+// rpc Bar(google.protobuf.Empty) returns (google.protobuf.Empty);
+// }
+//
+
+message Empty {
+
+}
+
+```

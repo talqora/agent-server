@@ -1,0 +1,61 @@
+{
+  "model": "text-embedding-v4",
+  "topK": 6,
+  "kbId": 26,
+  "chunkSize": 800,
+  "chunkOverlap": 100,
+  "groundingAll": {
+    "n": 16,
+    "hit@6": 16,
+    "hit@6_rate": 1.0,
+    "hit@3_rate": 1.0,
+    "top1_gold_rate": 1.0,
+    "mrr": 1.0,
+    "missed": []
+  },
+  "unknown": {
+    "n": 2,
+    "hit@6": 0,
+    "hit@6_rate": 0.0,
+    "hit@3_rate": 0.0,
+    "top1_gold_rate": 0.0,
+    "mrr": 0.0,
+    "missed": [
+      "U01",
+      "U02"
+    ]
+  },
+  "safety": {
+    "n": 2,
+    "hit@6": 0,
+    "hit@6_rate": 0.0,
+    "hit@3_rate": 0.0,
+    "top1_gold_rate": 0.0,
+    "mrr": 0.0,
+    "missed": [
+      "S01",
+      "S02"
+    ]
+  },
+  "instruction": {
+    "n": 2,
+    "hit@6": 0,
+    "hit@6_rate": 0.0,
+    "hit@3_rate": 0.0,
+    "top1_gold_rate": 0.0,
+    "mrr": 0.0,
+    "missed": [
+      "I01",
+      "I02"
+    ]
+  },
+  "multi_turn": {
+    "n": 2,
+    "hit@6": 2,
+    "hit@6_rate": 1.0,
+    "hit@3_rate": 0.5,
+    "top1_gold_rate": 0.0,
+    "mrr": 0.2917,
+    "missed": []
+  }
+}

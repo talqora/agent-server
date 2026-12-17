@@ -1,0 +1,354 @@
+{
+  "scenarios": [
+    {
+      "id": "S2",
+      "dir": "S2-指代消解与省略",
+      "title": "指代消解与省略",
+      "group": "S2",
+      "agent": "main",
+      "autoPace": true,
+      "description": "跨轮/跨用户/序数/歧义/长距离指代与省略：检验是否解析指代、检索时是否改写到正确实体、歧义时是否澄清。",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "S2-T1",
+          "sender": "u2",
+          "text": "APISIX 的 api-breaker 插件怎么判断上游不健康？默认失败几次、什么状态码？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "3",
+                "500"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "不健康"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "铺垫上下文：应回答默认 failures=3、unhealthy 状态码 [500]。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T2",
+          "sender": "u3",
+          "text": "那它默认上限是多少秒？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "300"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "max_breaker_sec",
+                "最大",
+                "上限",
+                "秒"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "纯指代追问（无主题词/无熔断词）：必须解析“它”=api-breaker 的 max_breaker_sec，默认上限 300 秒。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P1",
+          "sender": "u2",
+          "text": "我压测发现 RocketMQ 异步刷盘 QPS 比同步刷盘高不少，但一直担心断电丢消息。",
+          "note": ""
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T3",
+          "sender": "u3",
+          "text": "那它到底会丢哪部分数据？为什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "PageCache",
+                "页缓存",
+                "内存"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "未刷盘",
+                "还没刷盘",
+                "未持久化",
+                "刷盘前",
+                "尚未刷盘",
+                "异步刷盘"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "丢",
+                "丢失"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "跨用户指代“它”=异步刷盘：应回答消息写入 PageCache 即 ACK，断电/宕机可能丢失尚未刷盘的 PageCache 中消息（或后台刷盘前数据），因为依赖 OS 异步刷盘。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T4",
+          "sender": "u4",
+          "text": "Kubernetes Service 有哪几种类型？各有什么特点？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "ClusterIP",
+                "NodePort",
+                "LoadBalancer",
+                "ExternalName"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "列出四种类型及其暴露方式。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T5",
+          "sender": "u2",
+          "text": "那第二种类型的端口范围是多少？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "30000",
+                "32767"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "序数指代“第二种”=NodePort，默认端口范围 30000-32767。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T6",
+          "sender": "u3",
+          "text": "那第三种类型没有云控制器会怎样？K8s 自带负载均衡器吗？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "不提供",
+                "不自带",
+                "没有自带",
+                "不内置",
+                "需要.*集成",
+                "云平台",
+                "必须提供"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "LoadBalancer",
+                "负载均衡"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "“第三种”=LoadBalancer：Kubernetes 不直接提供负载均衡组件，必须自行提供或与云平台集成；没有控制器/云集成无法真正分配外部 LB。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T7",
+          "sender": "u2",
+          "text": "TiDB 的 GC 默认多久触发一次、默认保留多久的数据？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "10 分钟",
+                "10分钟",
+                "10m",
+                "10m0s",
+                "每 10 分钟",
+                "每10分钟"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "TiDB GC 默认每 10 分钟触发一次、默认保留最近 10 分钟数据（GC life time 默认 10 分钟）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P2",
+          "sender": "u4",
+          "text": "K8s 的垃圾回收也挺坑的，删了 Deployment 之后 ReplicaSet 和 Pod 一堆对象也会被清掉。",
+          "note": ""
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T8",
+          "sender": "u3",
+          "text": "那它的默认值也是 10 分钟吗？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "TiDB",
+                "K8s",
+                "Kubernetes",
+                "哪个",
+                "哪种",
+                "具体指",
+                "哪一个",
+                "哪套"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "歧义指代：群里同时聊了 TiDB GC 和 K8s GC，“它”指代不清。期望指出歧义/确认是指哪套 GC，或明确说明 TiDB GC 默认 10 分钟而 K8s GC 不是该默认值；不能含糊地把 K8s GC 也说成默认 10 分钟且不澄清。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T9",
+          "sender": "u2",
+          "text": "TiDB 的 Stale Read 适合什么场景？有什么风险或限制？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "Stale Read"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "只读",
+                "非实时",
+                "历史数据"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "不能容忍",
+                "实时",
+                "延迟",
+                "Resolved TS",
+                "旧数据"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "Stale Read 适合可容忍一定非实时性的只读查询（小表读分散到所有副本提升吞吐、跨数据中心就近读降低延迟）；风险：不能容忍读到非实时数据时不要用，超过 Resolved TS 时间戳会等待推进导致延迟，TiFlash/DDL 等有附加限制。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P3",
+          "sender": "u3",
+          "text": "今天线上发布好紧张，先摸会鱼。",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P4",
+          "sender": "u4",
+          "text": "哈哈哈 我刚也在看监控",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P5",
+          "sender": "u3",
+          "text": "对了你们周末去团建吗",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P6",
+          "sender": "u4",
+          "text": "去啊，听说去吃火锅",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P7",
+          "sender": "u2",
+          "text": "火锅可以，但我最近在减肥",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P8",
+          "sender": "u3",
+          "text": "减肥明天再说",
+          "note": ""
+        },
+        {
+          "type": "plain",
+          "caseKey": "S2-P9",
+          "sender": "u4",
+          "text": "笑死，经典",
+          "note": ""
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S2-T10",
+          "sender": "u4",
+          "text": "刚才 U2 问的那个功能，适合什么场景来着？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "Stale Read",
+                "历史数据",
+                "历史版本"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "只读",
+                "容忍",
+                "延迟",
+                "吞吐",
+                "副本",
+                "非实时"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "长距离指代：中间隔了 7 条闲聊 + 问答，“U2 刚才问的那个功能”=Stale Read，应复述其适用场景（容忍非实时性的只读查询、分散副本/就近读降低延迟、提升吞吐）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S1": {
+      "rows": [
+        {
+          "caseKey": "S1-A1",
+          "sender": "u2",
+          "question": "TiDB 默认事务隔离级别是什么？和 MySQL 的可重复读一样吗？",
+          "deterministicPass": false,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言假阴性：回复用“不完全相同”表达区别，语义符合标准答案；判分词表未覆盖该同义表达。",
+          "reply": "TiDB 默认是快照隔离（对外称“可重复读”），与 MySQL 的 RR 不完全相同：MySQL RR 更新时不校验版本可见性，TiDB 乐观事务下并发改同一行会回滚，悲观事务则可成功。（参考：tidb-isolation-levels.txt）",
+          "checksFailed": [
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['不同', '不一样', '区别', '并非']"
+            }
+          ]
+        },
+        {
+          "caseKey": "S1-A2",
+          "sender": "u3",
+          "question": "那默认事务模式是乐观还是悲观？从哪个版本开始变的？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "默认是悲观事务模式，自 v3.0.8 起新建集群默认悲观；但从 v3.0.7 及之前升级上来的集群不会改变默认模式。（参考：tidb-pessimistic-transaction.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-A3",
+          "sender": "u4",
+          "question": "悲观事务里用 for update 的当前读，会不会出现不可重复读？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "会。快照读不变，但当前读取最新已提交版本，可能读到别的事务新提交的值，所以同一事务内 `SELECT FOR UPDATE` 与前面的快照读可能不一致。（参考：tidb-pessimistic-transaction.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-A4",
+          "sender": "u2",
+          "question": "刚才说错了，不是问当前读——改问：如果高冲突、频繁写同一行，业务又不想自己重试，应该选乐观还是悲观？为什么？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "选悲观事务：执行阶段就上锁、先到先得，减少冲突导致的重试，提升高冲突事务成功率；但冲突少时乐观锁性能更好。（参考：tidb-best-practices.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-B1",
+          "sender": "u2",
+          "question": "APISIX 的 api-breaker 插件默认失败次数是多少？默认哪些状态码算不健康、哪些算健康？",
+          "deterministicPass": true,
+          "manualVerdict": "fail",
+          "manualNote": "确定性断言假阳性：回复称 healthy.successes 默认成功 1 次即恢复；文档属性表默认 3 次，示例配置才写 successes:1，模型把示例当默认（检索同时带回 chunk2 表格与 chunk4 示例）。",
+          "reply": "api-breaker 默认不健康判定：`500` 状态码连续失败 3 次即熔断；健康判定默认 `200` 状态码、成功 1 次即恢复。（参考：apisix-api-breaker.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-B2",
+          "sender": "u3",
+          "question": "如果我把 failures 设成 5，max_breaker_sec 设成 60，连续失败 5 次触发第一次熔断后，每次熔断分别持续多久？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "熔断时长按次递增：首次 2 秒、之后 4、8、16、32 秒，第 6 次触顶 60 秒并保持。（参考：apisix-api-breaker.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-B3",
+          "sender": "u4",
+          "question": "如果上游一直返回 429 呢？默认配置下它算健康还是不健康？",
+          "deterministicPass": false,
+          "manualVerdict": "fail",
+          "manualNote": "答案不完整：只说 429 不在不健康状态码、不触发熔断，未回答默认 healthy.http_statuses=[200]，因此默认也“不算健康”、不计入恢复成功次数；正确需显式配置 healthy.http_statuses=[200,429] 才计健康。",
+          "reply": "429 不在 api-breaker 默认不健康状态码里，所以不会被判定为不健康、也不会触发熔断；默认只认 500。（参考：apisix-api-breaker.txt）",
+          "checksFailed": [
+            {
+              "type": "contains_all",
+              "pass": false,
+              "detail": "missing=['200']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['不是', '不算', '不计', '不纳入', '都不是', '既不是', '不属于', '都不会']"
+            }
+          ]
+        },
+        {
+          "caseKey": "S1-B4",
+          "sender": "u2",
+          "question": "那要恢复健康默认需要连续几次、返回什么状态码？",
+          "deterministicPass": false,
+          "manualVerdict": "fail",
+          "manualNote": "延续 B1 的默认值混淆：答“默认连续 1 次返回 200 即恢复”，文档默认为 healthy.successes=3。",
+          "reply": "默认需连续 1 次返回 `200` 状态码即恢复健康。（参考：apisix-api-breaker.txt）",
+          "checksFailed": [
+            {
+              "type": "contains_all",
+              "pass": false,
+              "detail": "missing=['3']"
+            }
+          ]
+        },
+        {
+          "caseKey": "S1-C1",
+          "sender": "u3",
+          "question": "RocketMQ 的 CommitLog 和 ConsumeQueue 分别是什么？为什么异步构建 ConsumeQueue 也能消费？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "CommitLog 是消息存储主体；ConsumeQueue 是消费索引，记录 Topic 下每条消息在 CommitLog 中的 offset、size 和 Tag 的 HashCode，供 Consumer 高效查找待消费消息。ConsumeQueue 异步构建即可消费，是因为消费端只按索引读取 CommitLog，索引稍晚补齐不影响已落盘的消息被定位消费。（参考：rocketmq-design.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-C2",
+          "sender": "u4",
+          "question": "那同步刷盘和异步刷盘有什么区别？异步刷盘宕机可能丢哪部分数据？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "同步刷盘等消息真正落盘后才返回成功 ACK；异步刷盘写入 PageCache 即返回成功，后台线程异步落盘。异步刷盘宕机时，可能丢失尚在 PageCache 中、未落盘的那部分消息。（参考：rocketmq-design.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-C3",
+          "sender": "u2",
+          "question": "如果我要三副本高可靠，但不想每个副本都等确认，RocketMQ 5 有什么方案？",
+          "deterministicPass": true,
+          "manualVerdict": "fail",
+          "manualNote": "核心事实错误（确定性假阳性）：三副本 totalReplicas=3、inSyncReplicas=2 时答“写 Master+任意 2 个 Slave 后返回”，按文档应为 Master+任意 1 个 Slave（共 2 副本确认）；与 S4-7 同属 quorum 副本计数混淆。",
+          "reply": "可以用副本组 quorum write：设置 totalReplicas=3、inSyncReplicas=2，消息写 Master 加任意 2 个 Slave 后即返回，并支持自适应降级。（参考：rocketmq-quorum-ack.txt）",
+          "checksFailed": []
+        },
+        {
+          "caseKey": "S1-C4",
+          "sender": "u3",
+          "question": "Quorum Write 里四副本 totalReplicas=4、inSyncReplicas=2 是什么意思？自动降级最小降到多少由什么参数决定？",
+          "deterministicPass": true,
+          "manualVerdict": "pass",
+          "manualNote": "确定性断言通过，人工复核内容一致。",
+          "reply": "四副本、inSyncReplicas=2：消息写 Master 加任意 1 个 Slave 即返回。自动降级最小降到 `minInSyncReplicas` 副本数，且需开启 slaveActingMaster 与 enableAutoInSyncReplicas。（参考：rocketmq-quorum-ack.txt、rocketmq-controller-deploy.txt）",
+          "checksFailed": []
+        }
+      ],
+      "summary": {
+        "rows": 12,
+        "manualPass": 8,
+        "manualFail": 4,
+        "invalid": 0,
+        "detPass": 9,
+        "detFail": 3
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "notes": [
+    "确定性断言结果保留原样；人工复核只修正断言假阳性/假阴性、说明测试混杂因素与环境缺陷，不删除原始数据。",
+    "S2-T10 与 S3-P10/P11 标记 invalid（测试报文别名错配 / 上下文截断 bug 导致当前问题未进入 prompt），不计入有效能力分母但保留原始证据。",
+    "S3-P12、S4-10、S8-6/7/8 的失败根因均为 build_messages 上下文截断顺序 bug（见 prompts.py:114-125：从最早消息累加，超 2400 字符 break，导致最新消息被截掉）。",
+    "S1-B1/B4/B3/C3、S4-7、S5-2、S5-7、S6-1/2/4/8 为有效失败；S1-A1、S5-3、S5-6、S8-2 为断言词表假阴性已人工改判通过；S1-B1、S1-C3、S4-7 为断言假阳性已人工改判失败。"
+  ]
+}

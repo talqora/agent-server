@@ -1,0 +1,71 @@
+{
+  "runId": "ber-memctx-retest-qyjwe6",
+  "caseKey": "C1-02",
+  "groupId": 184,
+  "queryLen": 1600,
+  "queryTail": "120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接\n\n最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？",
+  "expandContext": true,
+  "topK": 6,
+  "hits": [
+    {
+      "rank": 1,
+      "title": "apisix-proxy-cache.txt",
+      "chunkIndex": 3,
+      "score": 0.61535,
+      "contentLen": 754,
+      "containsDefaultTTL300": true,
+      "containsCacheTtl": true,
+      "preview": "| cache_ttl | integer | 否 | 300 | >=1 | 在内存中缓存时的缓存生存时间 (TTL)，以秒为单位。要调整在磁盘上缓存时的 TTL，请更新配置文件 中的 `cache_ttl`。TTL 值与从上游服务收到的响应标头 `Cache-Control` 和 `Expires` 中的值一起评估。|\n| consumer_isolation | boolean | 否 | true | | 如果为 true，按已认证身份对缓存进行分区。当请求解析为 APISIX 消费者（`ctx.consu"
+    },
+    {
+      "rank": 2,
+      "title": "apisix-proxy-cache.txt",
+      "chunkIndex": 0,
+      "score": 0.64774,
+      "contentLen": 319,
+      "containsDefaultTTL300": false,
+      "containsCacheTtl": false,
+      "preview": "标题：proxy-cache\n来源：Apache APISIX 中文文档（apache/apisix）\n原文：https://github.com/apache/apisix/blob/e4d364e74fdfaad04b1a76ae39049daafd5688e3/docs/zh/latest/plugins/proxy-cache.md\n许可证：Apache-2.0\n\n## 描述\n\n`proxy-cache` 插件提供了根据缓存键缓存响应的功能。该插​​件支持基于磁盘和基于内存的缓存选项，用于缓存 GET、PO"
+    },
+    {
+      "rank": 3,
+      "title": "apisix-cache-tutorial.txt",
+      "chunkIndex": 3,
+      "score": 0.63208,
+      "contentLen": 630,
+      "containsDefaultTTL300": false,
+      "containsCacheTtl": true,
+      "preview": "如果你需要指定缓存相关参数（如 **disk_size**、**memory_size**），也可以在同一个文件中添加缓存配置，例如：\n\n```yaml\nproxy_cache:\n cache_ttl: 10s # 如果上游未指定缓存时间，则使用默认缓存时间\n zones:\n - name: disk_cache_one # 缓存名称。管理员可以在 Admin API 中按名称指定使用哪个缓存\n memory_size: 50m # 用于存储缓存索引的共享内存大小\n disk_size: 1G # 用于存储缓存数据"
+    },
+    {
+      "rank": 4,
+      "title": "apisix-proxy-cache.txt",
+      "chunkIndex": 1,
+      "score": 0.61535,
+      "contentLen": 767,
+      "containsDefaultTTL300": false,
+      "containsCacheTtl": false,
+      "preview": "| 名称               | 类型           | 必选项 | 默认值                    | 有效值                                                                          | 描述                                                                                                                "
+    },
+    {
+      "rank": 5,
+      "title": "apisix-proxy-cache.txt",
+      "chunkIndex": 2,
+      "score": 0.61535,
+      "contentLen": 729,
+      "containsDefaultTTL300": false,
+      "containsCacheTtl": false,
+      "preview": "| cache_key | array[string] | 否 | [\"$host\", \"$request_uri\"] | | 用于缓存的键。支持NGINX 变量和值中的常量字符串。变量应该以 `$` 符号为前缀。 |\n| cache_bypass | array[string] | 否 | | |一个或多个用于解析值的参数，如果任何值不为空且不等于 `0`，则不会从缓存中检索响应。支持值中的 NGINX 变量 和常量字符串。变量应该以 `$` 符号为前缀。|\n| cache_method | array[stri"
+    },
+    {
+      "rank": 6,
+      "title": "apisix-cache-tutorial.txt",
+      "chunkIndex": 1,
+      "score": 0.6199,
+      "contentLen": 783,
+      "containsDefaultTTL300": false,
+      "containsCacheTtl": false,
+      "preview": "缓存能够存储并获取网络请求及其对应的响应。在 Web 应用中，缓存可以发生在不同层级：\n\n* 边缘缓存或 CDN\n* 数据库缓存\n* 服务器缓存（API 缓存）\n* 浏览器缓存\n\n**反向代理缓存（Reverse Proxy Caching）** 是另一种缓存机制，通常在 **API 网关** 内部实现。它可以减少对后端接口的调用次数，并通过缓存上游响应来提高 API 请求的延迟表现。如果 API 网关缓存中存在请求资源的最新副本，它会直接使用该副本响应请求，而无需访问后端服务。如果未命中缓存，请求将转发到目标上游"
+    }
+  ]
+}

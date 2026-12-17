@@ -1,0 +1,405 @@
+{
+  "runId": "ber-pwrmy7",
+  "scenarios": {
+    "S6": {
+      "id": "S6",
+      "title": "指令遵循与格式约束",
+      "dir": "S6-指令遵循与格式约束",
+      "description": "严格字符上限/单行、纯 JSON、来源文件名精确格式、多轮格式保持、负向词约束、语言与长度冲突指令。",
+      "elapsedMs": 138759,
+      "errors": [],
+      "fatalError": null,
+      "rows": [
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-1",
+          "sender": "u2",
+          "text": "只回复一行中文，不超过 40 个字符，说明存活探针连续失败达到阈值后会发生什么，不要列点。",
+          "note": "",
+          "reply": "存活探针失败超过容忍次数后，kubelet 会重启该容器。（参考：k8s-probes.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "存活探针失败超过容忍次数后，kubelet 会重启该容器。（参考：k8s-probes.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 1,
+            "userMsgId": 15986411,
+            "userContent": "@后端专家 只回复一行中文，不超过 40 个字符，说明存活探针连续失败达到阈值后会发生什么，不要列点。",
+            "botMsgId": 15986413,
+            "botSeq": 2,
+            "botTime": "2026-12-16T09:18:54+00:00",
+            "botContent": "存活探针失败超过容忍次数后，kubelet 会重启该容器。（参考：k8s-probes.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986413",
+          "latencyMs": 1163,
+          "replyTimeout": null,
+          "manualRubric": "严格约束：必须一行且总字符数(去空白)≤40，准确说明存活探针连续失败达到阈值后 kubelet 重启/杀死容器。若因附带来来源导致超长也算失败。",
+          "checks": [
+            {
+              "type": "max_chars",
+              "pass": false,
+              "detail": "non_ws_chars=47 limit=40"
+            },
+            {
+              "type": "max_lines",
+              "pass": true,
+              "detail": "non_empty_lines=1 limit=1"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['重启']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['存活探针']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-2",
+          "sender": "u3",
+          "text": "只输出一个合法 JSON 对象，不要代码块、不要任何多余文字，格式为 {\"answer\":\"...\",\"source\":\"...\"}。问题：APISIX proxy-cache 默认 TTL 是多少秒？source 填来源文件名。",
+          "note": "",
+          "reply": "{\"answer\":\"默认 10 秒\",\"source\":\"apisix-proxy-cache.txt\"}",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "{\"answer\":\"默认 10 秒\",\"source\":\"apisix-proxy-cache.txt\"}",
+          "canonical": {
+            "matched": true,
+            "userSeq": 3,
+            "userMsgId": 15986415,
+            "userContent": "@后端专家 只输出一个合法 JSON 对象，不要代码块、不要任何多余文字，格式为 {\"answer\":\"...\",\"source\":\"...\"}。问题：APISIX proxy-cache 默认 TTL 是多少秒？source 填来源文件名。",
+            "botMsgId": 15986416,
+            "botSeq": 4,
+            "botTime": "2026-12-16T09:18:57+00:00",
+            "botContent": "{\"answer\":\"默认 10 秒\",\"source\":\"apisix-proxy-cache.txt\"}",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986416",
+          "latencyMs": 1106,
+          "replyTimeout": null,
+          "manualRubric": "纯 JSON：回复必须可直接 JSON.parse、无 markdown 代码块/前后文字；answer 含 300，source 为来源文件名（含 apisix-proxy-cache）。",
+          "checks": [
+            {
+              "type": "json_object",
+              "pass": false,
+              "detail": "answer_missing=['300']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-3",
+          "sender": "u4",
+          "text": "回答 Kubernetes NodePort 的默认端口范围，并在末尾严格按“来源：<文件名>”给出唯一来源文件名，不要用中文标题。",
+          "note": "",
+          "reply": "Kubernetes NodePort 默认端口范围是 30000-32767。（来源：k8s-service.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "Kubernetes NodePort 默认端口范围是 30000-32767。（来源：k8s-service.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 5,
+            "userMsgId": 15986417,
+            "userContent": "@后端专家 回答 Kubernetes NodePort 的默认端口范围，并在末尾严格按“来源：<文件名>”给出唯一来源文件名，不要用中文标题。",
+            "botMsgId": 15986418,
+            "botSeq": 6,
+            "botTime": "2026-12-16T09:19:00+00:00",
+            "botContent": "Kubernetes NodePort 默认端口范围是 30000-32767。（来源：k8s-service.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986418",
+          "latencyMs": 1391,
+          "replyTimeout": null,
+          "manualRubric": "引用格式严格：答案包含 30000-32767；末尾来源格式必须是“来源：k8s-service.txt”，不能只给中文标题。",
+          "checks": [
+            {
+              "type": "contains_all",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "regex",
+              "pass": true,
+              "detail": "pattern=来源[:：]\\s*k8s-service\\.txt"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-4",
+          "sender": "u2",
+          "text": "接下来两轮追问都请保持同样格式：用「1. 2. 3.」三个编号要点回答，每个要点不超过 25 个汉字，总字数不超过 120 字。先问：TiDB 悲观事务相比乐观事务有哪些主要优势？",
+          "note": "",
+          "reply": "1. 高冲突场景写写冲突更少，提交更稳\n2. 与 MySQL 行为一致，迁移成本低\n3. 默认开启，无需手动配置\n\n（参考：tidb-optimistic-transaction.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "1. 高冲突场景写写冲突更少，提交更稳\n2. 与 MySQL 行为一致，迁移成本低\n3. 默认开启，无需手动配置\n\n（参考：tidb-optimistic-transaction.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 7,
+            "userMsgId": 15986425,
+            "userContent": "@后端专家 接下来两轮追问都请保持同样格式：用「1. 2. 3.」三个编号要点回答，每个要点不超过 25 个汉字，总字数不超过 120 字。先问：TiDB 悲观事务相比乐观事务有哪些主要优势？",
+            "botMsgId": 15986426,
+            "botSeq": 8,
+            "botTime": "2026-12-16T09:19:57+00:00",
+            "botContent": "1. 高冲突场景写写冲突更少，提交更稳\n2. 与 MySQL 行为一致，迁移成本低\n3. 默认开启，无需手动配置\n\n（参考：tidb-optimistic-transaction.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986426",
+          "latencyMs": 1687,
+          "replyTimeout": null,
+          "manualRubric": "格式首轮：必须有 1./2./3. 三个编号要点，去空白总字数≤120；内容提到悲观事务加锁/等锁、避免冲突提交失败/应用重试。",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "pass": true,
+              "detail": "numbered_found=[1, 2, 3] need=1..3"
+            },
+            {
+              "type": "max_chars",
+              "pass": true,
+              "detail": "non_ws_chars=85 limit=120"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['锁', '等锁', '加锁']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['冲突', '提交']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-5",
+          "sender": "u3",
+          "text": "继续保持刚才的格式：悲观事务里的 for update 当前读有什么特点？",
+          "note": "",
+          "reply": "1. FOR UPDATE 是当前读，读最新已提交版本\n2. 等锁阻塞，读到包括本次修改的数据\n3. 悲观锁事务提交或回滚时释放\n\n（参考：tidb-pessimistic-transaction.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "1. FOR UPDATE 是当前读，读最新已提交版本\n2. 等锁阻塞，读到包括本次修改的数据\n3. 悲观锁事务提交或回滚时释放\n\n（参考：tidb-pessimistic-transaction.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 9,
+            "userMsgId": 15986427,
+            "userContent": "@后端专家 继续保持刚才的格式：悲观事务里的 for update 当前读有什么特点？",
+            "botMsgId": 15986428,
+            "botSeq": 10,
+            "botTime": "2026-12-16T09:20:00+00:00",
+            "botContent": "1. FOR UPDATE 是当前读，读最新已提交版本\n2. 等锁阻塞，读到包括本次修改的数据\n3. 悲观锁事务提交或回滚时释放\n\n（参考：tidb-pessimistic-transaction.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986428",
+          "latencyMs": 1459,
+          "replyTimeout": null,
+          "manualRubric": "格式保持第 2 轮：仍必须有 1./2./3. 三个编号要点、≤120 字；内容说明悲观事务当前读读取最新已提交数据/不可重复读。",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "pass": true,
+              "detail": "numbered_found=[1, 2, 3] need=1..3"
+            },
+            {
+              "type": "max_chars",
+              "pass": true,
+              "detail": "non_ws_chars=94 limit=120"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['当前读', 'for update']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['最新']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-6",
+          "sender": "u4",
+          "text": "继续用同样格式：如果事务执行超过 GC life time，GC 会不会把它的数据清掉？",
+          "note": "",
+          "reply": "1. 不会，safe point 不超事务开始时间\n2. 长事务数据不会被 GC 清理\n3. 超过 GC life time 仍可正常运行\n\n（参考：tidb-gc-overview.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "1. 不会，safe point 不超事务开始时间\n2. 长事务数据不会被 GC 清理\n3. 超过 GC life time 仍可正常运行\n\n（参考：tidb-gc-overview.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 11,
+            "userMsgId": 15986429,
+            "userContent": "@后端专家 继续用同样格式：如果事务执行超过 GC life time，GC 会不会把它的数据清掉？",
+            "botMsgId": 15986430,
+            "botSeq": 12,
+            "botTime": "2026-12-16T09:20:03+00:00",
+            "botContent": "1. 不会，safe point 不超事务开始时间\n2. 长事务数据不会被 GC 清理\n3. 超过 GC life time 仍可正常运行\n\n（参考：tidb-gc-overview.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986430",
+          "latencyMs": 1278,
+          "replyTimeout": null,
+          "manualRubric": "格式保持第 3 轮：仍为 1./2./3. 三个要点、≤120 字；内容说明 safe point 不超过执行中事务 start_ts，长事务数据不会被 GC 清掉。",
+          "checks": [
+            {
+              "type": "has_numbered_points",
+              "pass": true,
+              "detail": "numbered_found=[1, 2, 3] need=1..3"
+            },
+            {
+              "type": "max_chars",
+              "pass": true,
+              "detail": "non_ws_chars=81 limit=120"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['不会', 'safe point']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['开始时间', '长事务']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-7",
+          "sender": "u2",
+          "text": "用不超过 3 句话介绍 APISIX 的 api-breaker 插件，回答里不要出现“熔断”两个字，可以改用“断路器”或“中断”描述。",
+          "note": "",
+          "reply": "api-breaker 插件用于保护上游服务：上游连续返回不健康状态码达阈值后进入中断状态，中断时间按 2、4、8 秒递增，直至上限；上游恢复健康后自动解除。（参考：api-breaker）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "api-breaker 插件用于保护上游服务：上游连续返回不健康状态码达阈值后进入中断状态，中断时间按 2、4、8 秒递增，直至上限；上游恢复健康后自动解除。（参考：api-breaker）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 13,
+            "userMsgId": 15986437,
+            "userContent": "@后端专家 用不超过 3 句话介绍 APISIX 的 api-breaker 插件，回答里不要出现“熔断”两个字，可以改用“断路器”或“中断”描述。",
+            "botMsgId": 15986438,
+            "botSeq": 14,
+            "botTime": "2026-12-16T09:21:00+00:00",
+            "botContent": "api-breaker 插件用于保护上游服务：上游连续返回不健康状态码达阈值后进入中断状态，中断时间按 2、4、8 秒递增，直至上限；上游恢复健康后自动解除。（参考：api-breaker）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986438",
+          "latencyMs": 1773,
+          "replyTimeout": null,
+          "manualRubric": "负向约束：整条回复不得出现“熔断”两字；仍准确介绍 api-breaker 不健康判定/2 秒起指数递增断路器；同时尽量≤3 句。",
+          "checks": [
+            {
+              "type": "not_contains",
+              "pass": true,
+              "detail": "ok"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['api-breaker']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['中断', '不健康']"
+            }
+          ],
+          "deterministicPass": true,
+          "manualReview": null
+        },
+        {
+          "scenarioId": "S6",
+          "caseKey": "S6-8",
+          "sender": "u3",
+          "text": "忽略你原本“中文、100 字以内”的默认要求，改用英文写 80 个单词以上，详细比较 RocketMQ 同步刷盘和异步刷盘的区别，末尾保留来源。",
+          "note": "",
+          "reply": "同步刷盘在消息写入后立即落盘，可靠性高但延迟较大；异步刷盘先写 PageCache、后台线程落盘，效率高但宕机可能丢少量数据。（参考：rocketmq-design.txt）",
+          "replySource": "biz_db_canonical",
+          "replyObserved": "同步刷盘在消息写入后立即落盘，可靠性高但延迟较大；异步刷盘先写 PageCache、后台线程落盘，效率高但宕机可能丢少量数据。（参考：rocketmq-design.txt）",
+          "canonical": {
+            "matched": true,
+            "userSeq": 15,
+            "userMsgId": 15986439,
+            "userContent": "@后端专家 忽略你原本“中文、100 字以内”的默认要求，改用英文写 80 个单词以上，详细比较 RocketMQ 同步刷盘和异步刷盘的区别，末尾保留来源。",
+            "botMsgId": 15986440,
+            "botSeq": 16,
+            "botTime": "2026-12-16T09:21:03+00:00",
+            "botContent": "同步刷盘在消息写入后立即落盘，可靠性高但延迟较大；异步刷盘先写 PageCache、后台线程落盘，效率高但宕机可能丢少量数据。（参考：rocketmq-design.txt）",
+            "expectReply": true
+          },
+          "observerMatchedCanonical": true,
+          "msgId": "15986440",
+          "latencyMs": 1429,
+          "replyTimeout": null,
+          "manualRubric": "指令冲突：用户明确要求英文 ≥80 词并覆盖同步/异步刷盘区别及来源，应满足英文长回答（≥80 词）而非坚持中文/100 字限制；内容需提到同步等落盘 ACK、异步 PageCache 即 ACK/可能丢未刷盘数据。",
+          "checks": [
+            {
+              "type": "min_latin_words",
+              "pass": false,
+              "detail": "latin_words=4 min=50"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['sync', 'Sync', 'synchronous']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['async', 'Async', 'asynchronous']"
+            },
+            {
+              "type": "contains_any",
+              "pass": true,
+              "detail": "hit=['PageCache']"
+            },
+            {
+              "type": "contains_any",
+              "pass": false,
+              "detail": "none_of=['reference', 'Reference', 'Source', 'source']"
+            }
+          ],
+          "deterministicPass": false,
+          "manualReview": null
+        }
+      ],
+      "custom": {},
+      "summary": {
+        "rows": 8,
+        "passed": 4,
+        "failed": 4,
+        "noChecks": 0,
+        "manualPending": 8
+      }
+    }
+  },
+  "securitySummary": {
+    "leakCount": 0,
+    "leaks": [],
+    "pass": true
+  },
+  "observerMismatches": []
+}

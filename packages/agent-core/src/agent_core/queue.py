@@ -24,6 +24,16 @@ logger = logging.getLogger("agent_core.queue")
 RUN_JOB_KIND_INGESTION = "ingestion"
 RUN_JOB_KIND_AGENT = "agent"
 RUN_JOB_KIND_DEMO = "demo"
+# biz 桥接入站事件(webhook 幂等落库后转队列)
+RUN_JOB_KIND_AGENT_EVENT = "agent_event"
+# 知识库文档异步摄取(解析/切分/embedding/双写分片与向量)
+RUN_JOB_KIND_KB_KNOWLEDGE_INGEST = "kb_knowledge_ingest"
+# Agent 评测运行(后台执行 golden 集的生成/规则/裁判/聚合)
+RUN_JOB_KIND_AGENT_EVAL = "agent_eval"
+# 群会话滚动摘要(后台增量压缩尾窗之外的较早历史)
+RUN_JOB_KIND_AGENT_SUMMARY = "agent_summary"
+# 群级记忆 LLM 后台自主整理(受限操作 JSON 经服务端校验落库)
+RUN_JOB_KIND_AGENT_MEMORY_MANAGE = "agent_memory_manage"
 
 
 @dataclass(frozen=True)
@@ -32,7 +42,7 @@ class RunJob:
 
     run_id: str
     user_id: int
-    kind: str  # ingestion / agent / demo
+    kind: str  # ingestion / agent / demo / agent_event
 
     def to_bytes(self) -> bytes:
         # 键名与 Node 版 RunJobData 一致(camelCase),便于跨端排查

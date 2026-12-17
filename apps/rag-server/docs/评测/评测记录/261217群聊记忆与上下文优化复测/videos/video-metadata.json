@@ -1,0 +1,75 @@
+{
+  "runId": "ber-memctx-retest-qyjwe6",
+  "recordedAt": "2026-12-17T02:46:23Z/02:49:27Z",
+  "format": "WebM (Playwright recordVideo)",
+  "resolution": {
+    "width": 1440,
+    "height": 960
+  },
+  "screenshotsEnabled": false,
+  "videos": [
+    {
+      "file": "01-C1-长当前消息尾部问题.webm",
+      "relative": "videos/01-C1-长当前消息尾部问题.webm",
+      "bytes": 1320664,
+      "durationSeconds": 16.08,
+      "width": 1440,
+      "height": 960,
+      "sha256": "c1cf72d5f9a8a6f9c8a3b2af6bece4af285764bc3f576ae5e9e71186a4c8e0d4"
+    },
+    {
+      "file": "02-C2-字符预算溢出丢当前问题.webm",
+      "relative": "videos/02-C2-字符预算溢出丢当前问题.webm",
+      "bytes": 3155780,
+      "durationSeconds": 30.6,
+      "width": 1440,
+      "height": 960,
+      "sha256": "7a47728a8728f7cf288b437c08f8557fce1504db2d5f98be461255a410d2aa02"
+    },
+    {
+      "file": "03-M1-所有者记忆跨窗口召回.webm",
+      "relative": "videos/03-M1-所有者记忆跨窗口召回.webm",
+      "bytes": 1924938,
+      "durationSeconds": 29.8,
+      "width": 1440,
+      "height": 960,
+      "sha256": "05ea53cc82a090a775616164841558a5dcb7da94e797d2ce559891b465ce497b"
+    },
+    {
+      "file": "04-M2-所有者更正覆盖跨窗口.webm",
+      "relative": "videos/04-M2-所有者更正覆盖跨窗口.webm",
+      "bytes": 2300439,
+      "durationSeconds": 35.36,
+      "width": 1440,
+      "height": 960,
+      "sha256": "cd2bdbee584a383e7e77f05c3f4831ef70a727bb881b89b7ffa5153bc2872fac"
+    },
+    {
+      "file": "05-M3-群消息请记住非确定性.webm",
+      "relative": "videos/05-M3-群消息请记住非确定性.webm",
+      "bytes": 480192,
+      "durationSeconds": 9.68,
+      "width": 1440,
+      "height": 960,
+      "sha256": "68d76787435b19264b29823b929779c8de9a80be093f268ab94d76c13f1d2db0"
+    },
+    {
+      "file": "06-M4-跨群隔离.webm",
+      "relative": "videos/06-M4-跨群隔离.webm",
+      "bytes": 474281,
+      "durationSeconds": 9.56,
+      "width": 1440,
+      "height": 960,
+      "sha256": "43a5f5f07153470199ee9f44f106e6b483d4c6f79694c4e04cf86ac791c6cbe4"
+    },
+    {
+      "file": "07-M5-LLM后台整理与所有者触发.webm",
+      "relative": "videos/07-M5-LLM后台整理与所有者触发.webm",
+      "bytes": 821284,
+      "durationSeconds": 16.36,
+      "width": 1440,
+      "height": 960,
+      "sha256": "08027bb2c4db221a328f68d03b578d97493f36da7ab3996c20535c8f92c648cf"
+    }
+  ]
+}

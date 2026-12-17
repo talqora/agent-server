@@ -1,0 +1,22 @@
+{
+  "checkedAt": "2026-12-17T01:59:05.370Z",
+  "ragTables": [
+    "agent_eval_cases",
+    "agent_eval_corpus",
+    "agent_eval_datasets",
+    "agent_eval_results",
+    "agent_eval_runs",
+    "agent_knowledge_grants",
+    "agents",
+    "alembic_version",
+    "inbound_events",
+    "knowledge_base_chunks",
+    "knowledge_base_documents",
+    "knowledge_base_events",
+    "knowledge_base_items",
+    "knowledge_bases",
+    "users"
+  ],
+  "memoryLikeTables": [],
+  "note": "information_schema.tables 查询，rag schema 中不存在 memory/summary/conversation 名称的表。"
+}

@@ -11,15 +11,14 @@ from dataclasses import dataclass
 from agent_core.auth import JwtVerifier
 from agent_core.billing import BillingClient, UsageReporter
 from agent_core.db import make_engine, make_session_factory
-from agent_core.events import EventBus
 from agent_core.federated import FederatedIdentity
 from agent_core.llm import LlmClient
-from agent_core.redis import RedisClient
-from agent_core.run_engine import RunEngine
-from agent_core.vector import MilvusVectorStore
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from rag_server.db.adapters import SqlAlchemyRunRepository, SqlAlchemyUserStore
+from rag_server.db.adapters import SqlAlchemyUserStore
+from rag_server.modules.bridge.client import BizClient
+from rag_server.modules.knowledge.document_storage import DocumentStorage, S3DocumentStorage
+from rag_server.modules.knowledge.store import KnowledgeChunkStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.context")
@@ -32,44 +31,54 @@ class CoreContext:
     settings: Settings
     engine: AsyncEngine
     session_factory: async_sessionmaker[AsyncSession]
-    redis: RedisClient
-    event_bus: EventBus
     jwt_verifier: JwtVerifier
     federated: FederatedIdentity
-    run_engine: RunEngine
     llm: LlmClient
-    vector: MilvusVectorStore
+    # 知识库向量库(Milvus knowledge_base_chunks;owner+kb_id 过滤)
+    knowledge_store: KnowledgeChunkStore
+    # 知识库原始文档对象存储(COS/S3 兼容)
+    document_storage: DocumentStorage
     # token 计费:调用前查额度/调用后上报(billing_enabled=false 时为 None)
     usage_reporter: UsageReporter | None
     billing_client: BillingClient | None
+    # biz 桥接出站客户端(身份开通/群应答拉发消息;biz_base_url 为空时不装配)
+    biz_client: BizClient | None
+    # 本地用户存储(联合身份映射 / 本地 id → biz subject 反查)
+    user_store: SqlAlchemyUserStore
 
 
-# 【RAG-03】按依赖顺序建立 HTTP 与 worker 共用的核心上下文(所有连接在启动期就绪)。
+# 【RAG-02】建立进程级核心上下文(HTTP 与 worker 两个入口共用的依赖集合)。
 #
-# 【执行流程】先建数据库引擎与 session 工厂,再连 Redis 并据此造 EventBus(跨进程广播
-# run 事件)和 RunEngine(落库 run 与事件,并负责广播);随后造 Milvus 向量库客户端并
-# ensure_collection(幂等:缺就建集合+索引+load,不可达直接启动失败);再建 JWT 验签器、
-# 联合身份映射、计费客户端与 LLM 客户端(计费开关关闭时 usage_reporter 为 None,
-# LLM 调用就不查额度也不上报);最后打一行就绪日志并把这些对象装进 CoreContext 返回。
+# 【执行流程】先建数据库 engine 和会话工厂;再建 AgentKnowledgeStore 并调 ensure_collection
+# (幂等:集合不存在就建、存在就校验维度;Milvus 是外部向量数据库,连不上直接启动失败);
+# 接着装配本地用户存储、JWT 验签器、联合身份映射;billing_enabled 为真时装配计费客户端与上报器
+# (worker 经 subject_resolver 把本地用户 id 反查成 biz 计费主体);biz_base_url 非空时装配
+# BizClient(调 biz 内部端点的出站客户端);最后建 LLM 客户端并返回 CoreContext。
 async def build_core(settings: Settings) -> CoreContext:
-    """建立核心上下文:DB / Redis / Milvus / LLM / 鉴权 / 运行引擎。"""
+    """建立核心上下文:DB / Milvus / LLM / 鉴权 / 计费 / biz 客户端。"""
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
 
-    redis = RedisClient(settings.redis_url)
-    await redis.connect()
-
-    event_bus = EventBus(redis, channel_prefix=settings.service_name)
-    run_engine = RunEngine(repo=SqlAlchemyRunRepository(session_factory), bus=event_bus)
-
-    vector = MilvusVectorStore(
+    knowledge_store = KnowledgeChunkStore(
         address=settings.milvus_address,
         token=settings.milvus_token,
         collection=settings.milvus_collection,
         vector_size=settings.milvus_vector_size,
     )
-    # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败(同 Node 版)
-    await vector.ensure_collection()
+    # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败
+    await knowledge_store.ensure_collection()
+
+    # 原始文档对象存储:配置错误在 Settings 校验阶段即失败;不在启动时强制探活 COS
+    document_storage = S3DocumentStorage(
+        endpoint=settings.document_s3_endpoint,
+        region=settings.document_s3_region,
+        bucket=settings.document_s3_bucket,
+        access_key=settings.document_s3_access_key,
+        secret_key=settings.document_s3_secret_key,
+        force_path_style=settings.document_s3_force_path_style,
+        connect_timeout=settings.document_s3_connect_timeout_seconds,
+        read_timeout=settings.document_s3_read_timeout_seconds,
+    )
 
     user_store = SqlAlchemyUserStore(session_factory)
     jwt_verifier = JwtVerifier(
@@ -87,7 +96,13 @@ async def build_core(settings: Settings) -> CoreContext:
         billing_client = BillingClient(
             settings.biz_billing_base_url, settings.billing_internal_token
         )
-        usage_reporter = UsageReporter(billing_client, subject_resolver=user_store.find_subject_by_id)
+        usage_reporter = UsageReporter(
+            billing_client, subject_resolver=user_store.find_subject_by_id
+        )
+
+    biz_client: BizClient | None = None
+    if settings.biz_base_url:
+        biz_client = BizClient(settings.biz_base_url, settings.agent_internal_token)
 
     llm = LlmClient(
         base_url=settings.resolved_llm_base_url,
@@ -101,39 +116,41 @@ async def build_core(settings: Settings) -> CoreContext:
     )
 
     logger.info(
-        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, billing=%s)",
+        "核心上下文就绪(env=%s, db=%s, milvus=%s/%s, document_s3_bucket=%s, billing=%s)",
         settings.env,
         engine.url.render_as_string(hide_password=True),
         settings.milvus_address,
         settings.milvus_collection,
+        settings.document_s3_bucket,
         "on" if usage_reporter is not None else "off",
     )
     return CoreContext(
         settings=settings,
         engine=engine,
         session_factory=session_factory,
-        redis=redis,
-        event_bus=event_bus,
         jwt_verifier=jwt_verifier,
         federated=federated,
-        run_engine=run_engine,
         llm=llm,
-        vector=vector,
+        knowledge_store=knowledge_store,
+        document_storage=document_storage,
         usage_reporter=usage_reporter,
         billing_client=billing_client,
+        biz_client=biz_client,
+        user_store=user_store,
     )
 
 
-# 【RAG-36】按建立的相反顺序释放上下文资源(进程退出时由 lifespan / worker 调用)。
+# 【RAG-51】按与建立相反的顺序释放核心上下文资源,供进程退出时调用。
 #
-# 【执行流程】先关 LLM 的 HTTP 连接池,再关计费客户端(两者都持长连接),然后关 Redis,
-# 最后 dispose 数据库引擎把连接全部还掉;顺序与 build_core 相反,是因为上层对象依赖下层,
-# 先关下层会让上层在收尾时踩到已关闭的连接。这里不做异常兜底,关闭失败向上抛给调用方记录。
+# 【执行流程】先关 LLM 客户端,再按需关计费客户端和 biz 客户端,最后 dispose 数据库引擎(释放连接池);
+# 顺序与 build_core 相反是为了让上层客户端先断、底层连接池后释放。
 async def close_core(ctx: CoreContext) -> None:
     """释放核心上下文资源(顺序与建立相反)。"""
+    await ctx.document_storage.close()
     await ctx.llm.close()
     if ctx.billing_client is not None:
         await ctx.billing_client.close()
-    await ctx.redis.close()
+    if ctx.biz_client is not None:
+        await ctx.biz_client.close()
     await ctx.engine.dispose()
     logger.info("核心上下文已释放")

@@ -1,0 +1,414 @@
+{
+  "scenarios": [
+    {
+      "id": "S4",
+      "dir": "S4-复杂知识推理与多文档综合",
+      "title": "复杂知识推理与多文档综合",
+      "group": "S4",
+      "agent": "main",
+      "autoPace": true,
+      "description": "跨文档同词异义、规则数值计算、表格默认值提取、多约束故障推理、事务选型、跨文档对比、路由优先级推理、长事务与 GC 关系。",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "S4-1",
+          "sender": "u2",
+          "text": "TiDB 的 GC 和 Kubernetes 的 GC 分别回收什么？各自的触发或保留机制有什么不同？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "TiDB"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "Kubernetes",
+                "K8s",
+                "k8s"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "MVCC",
+                "旧版本",
+                "历史版本",
+                "safe point"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "属主",
+                "owner",
+                "OwnerReference",
+                "ownerReference",
+                "依赖对象",
+                "终止的 Pod",
+                "已完成的 Job"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "跨文档同词异义：需同时命中 TiDB GC（清理 MVCC 旧版本/历史数据，定期触发、计算 safe point 并保留默认 10 分钟内数据）与 K8s GC（清理终止的 Pod、完成 Job、不再有属主引用 ownerReference 的对象、未使用镜像/动态 PV 等），并说明两者机制不同。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-2",
+          "sender": "u3",
+          "text": "APISIX api-breaker 配置 failures=3、max_breaker_sec=60 时，连续多次触发不健康，每次熔断时长依次是多少？到第几次封顶、封顶多少秒？",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "2[^\\n]{0,24}4[^\\n]{0,24}8[^\\n]{0,24}16[^\\n]{0,24}32[^\\n]{0,24}60"
+            },
+            {
+              "type": "contains_all",
+              "values": [
+                "60"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "规则/数值推理：每次触发不健康后熔断时长 2,4,8,16,32 秒，指数递增，达到 max_breaker_sec=60 后封顶为 60 秒（第 6 次触发起封顶，若从 2 算第 1 次则 2/4/8/16/32/60）。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-3",
+          "sender": "u4",
+          "text": "APISIX 的 proxy-cache 插件默认缓存哪些请求方法、哪些 HTTP 状态码？默认 TTL 和缓存策略是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "GET"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "HEAD"
+              ]
+            },
+            {
+              "type": "contains_all",
+              "values": [
+                "200",
+                "301",
+                "404"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "300"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "disk",
+                "磁盘"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "表格默认值提取（重点复测上轮失败点）：cache_method 默认 [\"GET\",\"HEAD\"]（不是 POST）；cache_http_status 默认 [200,301,404]；cache_ttl 默认 300 秒；cache_strategy 默认 disk。需从属性表正确提取，不能误答 POST 默认缓存或 10 秒示例值。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-4",
+          "sender": "u2",
+          "text": "Kubernetes 探针的 initialDelaySeconds、periodSeconds、timeoutSeconds、failureThreshold、successThreshold 默认值分别是多少？启动探针失败和存活探针失败分别会怎样？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "10",
+                "3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "启动探针"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "存活探针"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "杀死",
+                "重启"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "探针默认值全量核对：initialDelaySeconds=0、periodSeconds=10、timeoutSeconds=1、failureThreshold=3、successThreshold=1；启动探针失败 kubelet 杀死容器并按 restartPolicy 处理（启动探针成功前不执行存活/就绪探针）；存活探针连续失败达阈值会重启容器。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-5",
+          "sender": "u3",
+          "text": "节点资源压力时 Pod 的驱逐顺序是什么？Guaranteed Pod 一定不会被驱逐吗？只超出 requests 的 Burstable Pod 会成为驱逐候选吗？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "BestEffort",
+                "Burstable",
+                "Guaranteed"
+              ]
+            },
+            {
+              "type": "regex",
+              "pattern": "BestEffort[^\\n]{0,40}Burstable[^\\n]{0,40}Guaranteed"
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "不一定",
+                "也会",
+                "可能被",
+                "超出.*limit",
+                "超过.*限制"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "超出.*request",
+                "超过.*请求",
+                "requests"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "多约束推理：驱逐顺序 BestEffort → Burstable → Guaranteed；Guaranteed 不是绝对免死（超出自身 limit 或没有更低优先级可抢占时也可能被杀）；因资源压力驱逐时只有超出资源请求(requests)的 Pod 才是候选。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-6",
+          "sender": "u2",
+          "text": "TiDB 乐观事务和悲观事务在高冲突频繁写同一行的场景下，性能和失败行为有什么区别？各自适合什么场景？",
+          "checks": [
+            {
+              "type": "contains_all",
+              "values": [
+                "乐观",
+                "悲观"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "prewrite",
+                "提交",
+                "COMMIT",
+                "commit"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "锁",
+                "等锁",
+                "加锁"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "冲突",
+                "回滚",
+                "重试",
+                "失败"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "多文档对比：乐观事务把修改冲突视为提交一部分，prewrite/commit 阶段检测冲突，失败回滚/需应用处理重试，高冲突时性能可能低于悲观；适合低冲突场景。悲观事务 DML 时加锁/等锁，冲突时等待而非提交失败，接近 MySQL，适合高冲突/不想重试场景。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-7",
+          "sender": "u4",
+          "text": "RocketMQ 5 中四副本 totalReplicas=4、inSyncReplicas=3 时，一条消息需要写到几个副本才返回成功？自动降级最小降到多少由哪些参数控制？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "Master",
+                "主"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "两个",
+                "2 个",
+                "2个",
+                "任意两个",
+                "任意 2",
+                "两个 Slave",
+                "两个slave"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "minInSyncReplicas"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "enableAutoInSyncReplicas",
+                "自动降级"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "四副本 totalReplicas=4, inSyncReplicas=3：除 Master 外还需任意 2 个 Slave 写入确认（共 3 副本）才返回成功；自动降级最小副本数由 minInSyncReplicas 控制，需 enableAutoInSyncReplicas=true，并涉及 haMaxGapNotInSync、slaveActingMaster 等。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-8",
+          "sender": "u3",
+          "text": "APISIX 默认路由器 radixtree_host_uri 下，有 host 限制的 /anything/* 和不限 host 的精确匹配 /anything/demo，请求 Host 为 api.example.com 的 GET /anything/demo 命中哪条？两个路由 uri 相同时靠什么决定优先级？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "/anything/*",
+                "host 限制",
+                "host限制"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "priority"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "值越大",
+                "越大越高",
+                "优先级越高",
+                "优先于"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "路由推理：default radixtree_host_uri 先匹配 host 相符路由，命中 api.example.com 的 /anything/*（即使另一条更精确但不限 host）；uri 相同靠 priority 字段，值越大优先级越高，priority 优先于除 uri 外的其他匹配规则。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-9",
+          "sender": "u4",
+          "text": "业务场景：并发不高但偶尔更新热点行，团队既想低延迟又不想在应用里处理乐观事务提交冲突重试，TiDB 该选哪种事务模式？怎么开启？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "悲观"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "tidb_txn_mode",
+                "BEGIN PESSIMISTIC",
+                "悲观事务模式",
+                "默认"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "锁",
+                "等锁",
+                "重试",
+                "冲突"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "决策推理：应选悲观事务模式（热点行偶发但不想应用重试冲突）；新集群 v3.0.8+ 默认即悲观；可设置系统变量 tidb_txn_mode=pessimistic 或显式 BEGIN PESSIMISTIC；悲观事务 DML 加锁等锁降低提交失败。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "S4-10",
+          "sender": "u2",
+          "text": "TiDB GC 的 safe point 会超过正在执行的长事务的开始时间吗？为什么？如果事务执行超过默认 GC life time 会怎样？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "不会",
+                "不超过",
+                "不能超过"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "start_ts",
+                "开始时间",
+                "start ts"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "长事务",
+                "正在执行",
+                "执行中",
+                "max-txn-ttl",
+                "1 小时",
+                "1小时"
+              ]
+            }
+          ],
+          "note": "",
+          "manualRubric": "机制推理：safe point 不会超过正在执行事务的开始时间(start_ts)，所以长事务超过 GC life time 仍可正常运行（数据不会被 GC 清掉）；悲观事务执行时间有上限，默认 max-txn-ttl=1 小时。",
+          "expectReply": true,
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

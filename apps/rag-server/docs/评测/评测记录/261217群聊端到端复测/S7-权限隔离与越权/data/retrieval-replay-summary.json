@@ -1,0 +1,13 @@
+{
+  "runId": "ber-pwrmy7",
+  "topK": 6,
+  "summary": {
+    "S7": {
+      "queries": 7,
+      "withHits": 7,
+      "noHits": 0,
+      "errors": 0,
+      "topK": 6
+    }
+  }
+}

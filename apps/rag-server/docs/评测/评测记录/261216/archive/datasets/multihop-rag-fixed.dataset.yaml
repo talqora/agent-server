@@ -1,0 +1,42 @@
+schema_version: '2.0'
+slug: multihop-rag-fixed
+name: MultiHop-RAG fixed-context sample (40)
+version: '1.0'
+status: capability
+builtin: false
+language: en
+license: ODC-By-1.0
+owner: imported
+created_at: '2026-12-16'
+updated_at: '2026-12-16'
+description: Imported MultiHop-RAG fixed-context answer evaluation (40 cases, 609
+  corpus docs, license ODC-By-1.0).
+tags:
+- external
+- multihop-rag
+- fixed-context
+design_docs:
+- docs/评测/评测记录/261216/最终开发方案-数据模型与RAG评测适配.md
+provenance:
+  origin: multihop-rag
+  source: /tmp/multihop-rag
+  license: ODC-By-1.0
+  license_url: https://opendatacommons.org/licenses/by/1-0/
+  fixed_context: true
+task: rag
+retrieval:
+  k_values:
+  - 1
+  - 3
+  - 5
+  - 10
+  pass_k: 10
+corpus: corpus.jsonl
+fixture:
+  description: MultiHop-RAG reference instructions (corpus retrieval / fixed-context)
+  instructions: fixtures/instructions.txt
+  knowledge: []
+cases:
+  files:
+  - cases.jsonl
+  count: 40

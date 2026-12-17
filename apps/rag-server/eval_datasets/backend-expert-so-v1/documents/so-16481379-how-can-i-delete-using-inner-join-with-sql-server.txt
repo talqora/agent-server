@@ -1,0 +1,38 @@
+Title: How can I delete using INNER JOIN with SQL Server?
+Tags: sql, sql-server, sql-server-2008, inner-join, sql-delete
+Source: https://stackoverflow.com/questions/16481379/how-can-i-delete-using-inner-join-with-sql-server
+License: CC BY-SA 4.0
+Question author: nettoon493
+
+Question:
+I want to delete using `INNER JOIN` in SQL Server 2008.
+
+But I get this error:
+
+Msg 156, Level 15, State 1, Line 15
+
+Incorrect syntax near the keyword 'INNER'.
+
+My code:
+
+```
+DELETE
+FROM WorkRecord2
+INNER JOIN Employee
+ ON EmployeeRun=EmployeeNo
+WHERE Company = '1'
+ AND Date = '2013-05-06'
+
+```
+
+Accepted answer (score 3055, author Taryn, license CC BY-SA 4.0):
+You need to specify what table you are deleting from. Here is a version with an alias:
+
+```
+DELETE w
+FROM WorkRecord2 w
+INNER JOIN Employee e
+ ON EmployeeRun=EmployeeNo
+WHERE Company = '1' AND Date = '2013-05-06'
+
+```

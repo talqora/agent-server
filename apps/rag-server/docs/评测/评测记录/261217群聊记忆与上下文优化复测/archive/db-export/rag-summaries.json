@@ -1,0 +1,38 @@
+[
+  {
+    "id": 4,
+    "agent_id": 39,
+    "conversation_id": "group_185",
+    "summary": "已确认：Kubernetes Service 默认类型为 ClusterIP；不显式指定 type 时即使用该值，仅允许集群内部访问，如需外部暴露可改用 NodePort 或 LoadBalancer（参考 k8s-service.txt）。其余新增消息均为例行巡检、办公区检查、夜间任务汇总和机房环境抄表等一次性运维记录，无稳定结论或未决问题。",
+    "summarized_through_seq": 6,
+    "summarized_from_seq": 1,
+    "message_count": 6,
+    "prompt_version": "v1",
+    "created_at": "2026-12-17T02:47:30.430054+00:00",
+    "updated_at": "2026-12-17T02:47:30.430054+00:00"
+  },
+  {
+    "id": 5,
+    "agent_id": 39,
+    "conversation_id": "group_186",
+    "summary": "行政领办公用品需填写共享盘中的物品申领表，并注明部门。其余为构建队列、会议室白板、咖啡机、监控告警和天气等临时信息，无稳定价值。",
+    "summarized_through_seq": 7,
+    "summarized_from_seq": 1,
+    "message_count": 7,
+    "prompt_version": "v1",
+    "created_at": "2026-12-17T02:48:03.936227+00:00",
+    "updated_at": "2026-12-17T02:48:03.936227+00:00"
+  },
+  {
+    "id": 6,
+    "agent_id": 39,
+    "conversation_id": "group_187",
+    "summary": "行政领办公用品需填写共享盘中的物品申领表，并注明部门。打印机卡纸已处理，可正常使用。周末团建投票仍在群内，未投票者需补投。其余为构建队列、咖啡机、天气、取快递等临时信息，无稳定价值。",
+    "summarized_through_seq": 10,
+    "summarized_from_seq": 1,
+    "message_count": 10,
+    "prompt_version": "v1",
+    "created_at": "2026-12-17T02:48:41.600998+00:00",
+    "updated_at": "2026-12-17T02:48:41.600998+00:00"
+  }
+]

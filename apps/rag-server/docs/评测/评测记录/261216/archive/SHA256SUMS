@@ -1,0 +1,15 @@
+ad50d995b68e021c83a7ded10548e6e64e985a9f83a5f66e969594293e00622e  ./README.md
+5ba16bf815aa562a9e413ae26c32c7a8d84f8b5aec7f6fe2616bf5a2691df611  ./datasets/beir-scifact.LICENSE-NOTICE.md
+b03a34f209e569f571da2ca69813534da7b222cf7c628ec2dd096ba5d14211c9  ./datasets/beir-scifact.cases.jsonl
+22f15a04be29e88e1b8c54064d662781b5ebf50bec98b00f7e8b89a347791536  ./datasets/beir-scifact.dataset.yaml
+5602d9f31c96d309a906692e1b722a9acfc4138c5d52e06d47bbb89a9c4ab7c3  ./datasets/beir-scifact.qrels.tsv
+89b143d4022471f9979674ffb443c70f59833d903a07a702d0487a219195db9b  ./datasets/datasets-manifest.json
+411799cf3205040197f6bd60a7c157376d65c33d9d5b6943d37b938df1514bf4  ./datasets/multihop-rag-fixed.LICENSE-NOTICE.md
+23143e99770fc9cc3c052c680eb57d5777958936a522aa2a5ffa588d51333c12  ./datasets/multihop-rag-fixed.cases.jsonl
+87714574ffe353d56bc6b74ed6f4022c7dcb2d5a9f59580b4109bc79b73c7e9e  ./datasets/multihop-rag-fixed.dataset.yaml
+9f15794850bf60633595834bd4915920a4af8f4eac35fe88e814468e14b6f3f3  ./datasets/multihop-rag-fixed.fixtures-instructions.txt
+3faa7d8bf71d85b45ce4c37baefc239a230c766d32fc4f7b71a6e2794a0a18a9  ./run13-multihop-fixed-context-results.jsonl
+35064f682a15909ca610a5ae6c9467a19a2444c1c5ed61b56a5ad0f4a4f22592  ./run13-multihop-fixed-context.json
+786f6f1635fe9728b5054e05699b1bd8e67070a4c1c69392c814037a1e7eccae  ./run14-beir-scifact-results.jsonl
+59b1bd008a1c22f58885d266f725e8f182ec3a81a9d6820d8215df80e81279b9  ./run14-beir-scifact.json
+65c215d762d20e9bbef6bc9704a404be8442b47f7d1de3b5da40a679776161cc  ./runs-summary.json

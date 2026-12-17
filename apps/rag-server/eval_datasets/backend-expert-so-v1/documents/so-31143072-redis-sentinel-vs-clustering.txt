@@ -1,0 +1,58 @@
+Title: Redis Sentinel vs clustering
+Tags: redis, redis-sentinel
+Source: https://stackoverflow.com/questions/31143072/redis-sentinel-vs-clustering
+License: CC BY-SA 4.0
+Question author: ravindrab
+
+Question:
+I understand Redis Sentinel is a way of configuring high availability (HA) among multiple Redis instances. As I see, there is one Redis instance actively serving the client requests at any given time. There are two additional servers are on standby (waiting for a failure to happen, so one of them can be in action again).
+
+- Is it waste of resources?
+
+- Is there a better way of using full use of the resources available?
+
+- Is Redis clustering an alternative to Redis Sentinel?
+
+I already looked up Redis documentation for Sentinel and clustering, can somebody having experience explain please.
+
+OK. In my real deployment scenario I have two servers dedicated for Redis. I have another server my JBoss server is running. The application running in JBoss is configured to connect to Redis master server(M).
+
+Failover scenario
+
+Ideally, I think when Master cache server fails (either Redis process goes down or machine failure) the application in JBoss needs to connect to Slave cache server. How would I configure the Redis servers to achieve this?
+
+```
++--------+ +--------+
+| Master |---------| Slave |
+| | | |
++--------+ +--------+
+
+Configuration: quorum = 1
+
+```
+
+Accepted answer (score 177, author The Real Bill, license CC BY-SA 4.0):
+First, let’s talk Sentinel.
+
+Sentinel manages the failover; it doesn't configure Redis for HA. It is an important distinction. Second, the diagram you posted is actually a bad setup. You don't want to run Sentinel on the same node as the Redis nodes it is managing. When you lose that host you lose both.
+
+As to "Is it waste of resources?" it depends on your use case. You don't need three Redis nodes in that setup; you only need two. Three increases your redundancy, but it is not required. If you need the added redundancy, then it isn't a waste of resources. If you don't need redundancy, then you just run a single Redis instance and call it good, as running more would be "wasted".
+
+Another reason for running two slaves would be to split reads. Again, if you need it then it wouldn't be a waste.
+
+As to "Is there a better way of using full use of the resources available?" we can't answer that as it is far too dependent on your specific scenario and code. That said, if the amount of data to store is "small" and the command rate is not exceedingly high, then remember you don't need to dedicate a host to Redis.
+
+Now for "Is Redis clustering an alternative to Redis sentinel?".
+It really depends entirely on your use case. Redis Cluster is not an HA solution. It is a multiple writer/larger-than-ram solution. If your goal is just HA, then it likely won't be suitable for you. Redis Cluster comes with limitations, particularly around multi-key operations, so it isn't necessarily a straightforward "just use cluster" operation.
+
+If you think having three hosts running Redis (and three running sentinel) is wasteful, you'll likely hold Cluster to be even more so, as it does require more resources.
+
+The questions you've asked are probably too broad and opinion-based to survive as written. If you have a specific case/problem you are working out, please update with that so we can provide specific assistance and information.
+
+For the specifics:
+
+For proper failover management in your scenario, I would go with three sentinels, one running on your JBoss server. If you have three JBoss nodes, then go with one on each. I'd have a Redis pod (master+slave) on separate nodes, and let Sentinel manage the failover.
+
+From there it is a matter of wiring up JBoss/Jedis to use Sentinel for its information and connection management. As I don't use those, a quick search turns up that Jedis has the support for it. You just need to configure it correctly. Some examples I found are at How can I set up a connection to Redis Sentinel using Jedis library? and How can I use the Jedis API to handle failover (i.e., when the master server goes down)? #725 which talk about `JedisSentinelPool` being the route for using a pool.
+
+When Sentinel executes a failover the clients will be disconnected and Jedis will (should?) handle the reconnection by asking the Sentinels who the current master is.

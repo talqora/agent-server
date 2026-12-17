@@ -1,0 +1,48 @@
+Title: How to install php-redis extension using the official PHP Docker image approach?
+Tags: php, redis, docker, dockerfile
+Source: https://stackoverflow.com/questions/31369867/how-to-install-php-redis-extension-using-the-official-php-docker-image-approach
+License: CC BY-SA 4.0
+Question author: starikovs
+
+Question:
+I want to build my PHP-FPM image with `php-redis` extension based on the official PHP Docker image, for example, using this Dockerfile: php:5.6-fpm.
+
+The docs say that I can install extensions this way, installing dependencies for extensions manually:
+
+```
+FROM php:5.6-fpm
+# Install modules (iconv, mcrypt and gd extensions)
+RUN apt-get update && apt-get install -y \
+ libfreetype6-dev \
+ libjpeg62-turbo-dev \
+ libmcrypt-dev \
+ libpng12-dev \
+ && docker-php-ext-install iconv mcrypt \
+ && docker-php-ext-configure gd --with-freetype-dir=/usr/include/ --with-jpeg-dir=/usr/include/ \
+ && docker-php-ext-install gd
+CMD ["php-fpm"]
+
+```
+
+Without Docker, I installed it with `apt-get install php5-redis`. But how can I install it using the approach above?
+
+Accepted answer (score 198, author TimWolla, license CC BY-SA 4.0):
+Redis is not an extension that is included in “php-src”, therefore you cannot use `docker-php-ext-install`. Use PECL:
+
+```
+RUN pecl install --onlyreqdeps --force redis \
+&& rm -rf /tmp/pear \
+&& docker-php-ext-enable redis
+
+```
+
+On alpine php 7.3.5 we can use:
+
+```
+RUN apk add --no-cache pcre-dev $PHPIZE_DEPS \
+&& pecl install redis \
+&& docker-php-ext-enable redis.so
+
+```
+
+Note: The `pecl` installer accepts default options in these RUN commands. Keep in mind that alternative configuration options are available if needed.

@@ -1,0 +1,43 @@
+Title: What is the difference between CMD and ENTRYPOINT in a Dockerfile?
+Tags: docker, docker-entrypoint, docker-cmd
+Source: https://stackoverflow.com/questions/21553353/what-is-the-difference-between-cmd-and-entrypoint-in-a-dockerfile
+License: CC BY-SA 4.0
+Question author: Golo Roden
+
+Question:
+In Dockerfiles there are two commands that look similar to me: `CMD` and `ENTRYPOINT`. But I guess that there is a (subtle?) difference between them - otherwise it would not make any sense to have two commands for the very same thing.
+
+The documentation states for `CMD`-
+
+The main purpose of a CMD is to provide defaults for an executing container.
+
+and for `ENTRYPOINT`:
+
+An ENTRYPOINT helps you to configure a container that you can run as an executable.
+
+So, what's the difference between those two commands?
+
+Accepted answer (score 2758, author creack, license CC BY-SA 4.0):
+Docker has a default entrypoint which is `/bin/sh -c` but does not have a default command.
+
+When you run docker like this:
+`docker run -i -t ubuntu bash`
+the entrypoint is the default `/bin/sh -c`, the image is `ubuntu` and the command is `bash`.
+
+The command is run via the entrypoint. i.e., the actual thing that gets executed is `/bin/sh -c bash`. This allowed Docker to implement `RUN` quickly by relying on the shell's parser.
+
+Later on, people asked to be able to customize this, so `ENTRYPOINT` and `--entrypoint` were introduced.
+
+Everything after the image name, `ubuntu` in the example above, is the command and is passed to the entrypoint. When using the `CMD` instruction, it is exactly as if you were executing
+
+`docker run -i -t ubuntu <cmd>`
+
+The parameter of the entrypoint is `<cmd>`.
+
+You will also get the same result if you instead type this command `docker run -i -t ubuntu`: a bash shell will start in the container because in the ubuntu Dockerfile a default `CMD` is specified:
+
+`CMD ["bash"]`.
+
+As everything is passed to the entrypoint, you can have a very nice behavior from your images. @Jiri example is good, it shows how to use an image as a "binary". When using `["/bin/cat"]` as entrypoint and then doing `docker run img /etc/passwd`, you get it, `/etc/passwd` is the command and is passed to the entrypoint so the end result execution is simply `/bin/cat /etc/passwd`.
+
+Another example would be to have any cli as entrypoint. For instance, if you have a redis image, instead of running `docker run redisimg redis -H something -u toto get key`, you can simply have `ENTRYPOINT ["redis", "-H", "something", "-u", "toto"]` and then run like this for the same result: `docker run redisimg get key`.

@@ -65,7 +65,7 @@ return JSONResponse(content=wire(msg))                     # wire() = msg.to_dic
 ```
 
 - 路由仍声明 `response_model=<生成类型>`（**只用于 OpenAPI 文档**；返回 Response 时 FastAPI 跳过其序列化）；
-- `from_dict` 显式白名单映射：ORM 的内部字段（`user_id`/`storage_path` 等）不会漏出；
+- `from_dict` 显式白名单映射：ORM 的内部字段（`user_id`/`object_key` 等）不会漏出；
 - 嵌套与 `Struct`（事件 payload）由 betterproto2 正确展开（实测：`payload` 为普通对象）。
 
 ### 3.3 SSE：帧手写，data 用 `to_dict()`

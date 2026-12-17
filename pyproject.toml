@@ -47,7 +47,7 @@ warn_unreachable = true
 
 [[tool.mypy.overrides]]
 # betterproto2 生成物无类型包信息时,避免噪音(生成目录已 exclude,此处兜底第三方)
-module = ["pymilvus.*", "pulsar.*"]
+module = ["pymilvus.*", "pulsar.*", "yaml", "yaml.*", "boto3", "boto3.*", "botocore", "botocore.*"]
 ignore_missing_imports = true
 
 # ============ pytest(仓库根统一入口) ============

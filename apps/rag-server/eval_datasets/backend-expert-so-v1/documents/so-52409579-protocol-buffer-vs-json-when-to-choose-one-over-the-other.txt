@@ -1,0 +1,39 @@
+Title: Protocol Buffer vs Json - when to choose one over the other?
+Tags: advice, json, rest, microservices, protocol-buffers
+Source: https://stackoverflow.com/questions/52409579/protocol-buffer-vs-json-when-to-choose-one-over-the-other
+License: CC BY-SA 4.0
+Question author: Kaidul
+
+Question:
+Can anyone explain when to use protocol buffer instead of JSON (and vice versa) for a microservices architecture? Both for synchronous and asynchronous communication.
+
+Accepted answer (score 85, author so-random-dude, license CC BY-SA 4.0):
+When to use JSON, copied from here:
+
+- You need or want data to be human readable
+
+- Data from the service is directly consumed by a web browser
+
+- Your server side application is written in JavaScript
+
+- You aren’t prepared to tie the data model to a schema
+
+- You don’t have the bandwidth to add another tool to your arsenal
+
+- The operational burden of running a different kind of network service is too great
+
+Advantages of ProtoBuf, copied from here:
+
+- Guarantees type-safety
+
+- Prevents schema-violations
+
+- Gives you simple accessors
+
+- Fast serialization/deserialization
+
+- Backward compatibility
+
+While we are at it, have you looked at flatbuffers, which that article also mentions?
+
+Some of the aspects are covered here google protocol buffers vs json vs XML

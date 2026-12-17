@@ -1,0 +1,38 @@
+Title: What is the quickest way to HTTP GET in Python?
+Tags: python, http, network-programming
+Source: https://stackoverflow.com/questions/645312/what-is-the-quickest-way-to-http-get-in-python
+License: CC BY-SA 4.0
+Question author: Frank Krueger
+
+Question:
+What is the quickest way to HTTP GET in Python if I know the content will be a string? I am searching the documentation for a quick one-liner like:
+
+```
+contents = url.get("http://example.com/foo/bar")
+
+```
+
+But all I can find using Google are `httplib` and `urllib` - and I am unable to find a shortcut in those libraries.
+
+Does standard Python 2.5 have a shortcut in some form as above, or should I write a function `url_get`?
+
+- I would prefer not to capture the output of shelling out to `wget` or `curl`.
+
+Accepted answer (score 1036, author Nick Presta, license CC BY-SA 4.0):
+Python 3:
+
+```
+import urllib.request
+contents = urllib.request.urlopen("http://example.com/foo/bar").read()
+
+```
+
+Python 2:
+
+```
+import urllib2
+contents = urllib2.urlopen("http://example.com/foo/bar").read()
+
+```
+
+Documentation for `urllib.request` and `read`.

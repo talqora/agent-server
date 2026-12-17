@@ -1,0 +1,80 @@
+Title: Understanding Kafka Topics and Partitions
+Tags: apache-kafka, kafka-consumer-api, kafka-producer-api
+Source: https://stackoverflow.com/questions/38024514/understanding-kafka-topics-and-partitions
+License: CC BY-SA 4.0
+Question author: Pinidbest
+
+Question:
+I am starting to learn Kafka. During my readings, some questions came to my mind:
+
+-
+When a producer is producing a message, it will specify the topic it wants to send the message to. Is that right? Does it care about partitions?
+
+-
+When a subscriber is running, does it specify its group id so that it can be part of a cluster of consumers of the same topic or several topics that this group of consumers is interested in?
+
+-
+Does each consumer group have a corresponding partition on the broker or does each consumer have one?
+
+-
+Are the partitions created by the broker, and therefore not a concern for the consumers?
+
+-
+Since this is a queue with an offset for each partition, is it the responsibility of the consumer to specify which messages it wants to read? Does it need to save its state?
+
+-
+What happens when a message is deleted from the queue? - For example, the retention was for 3 hours, then the time passes, how is the offset being handled on both sides?
+
+Accepted answer (score 449, author mrsrinivas, license CC BY-SA 4.0):
+This post already has answers, but I am adding my view with a few pictures from Kafka Definitive Guide
+
+Before answering the questions, let's look at an overview of producer components:
+
+- When a producer is producing a message, it will specify the topic it wants to send the message to. Is that right? Does it care about partitions?
+
+The producer will decide target partition to place any message, depending on:
+
+- Partition id, if it's specified within the message
+
+- key % num partitions, if no partition id is mentioned
+
+- Round robin if neither partition id nor message key is available in the message means only the value is available
+
+- When a subscriber is running - Does it specify its group id so that it can be part of a cluster of consumers of the same topic or several topics that this group of consumers is interested in?
+
+You should always configure group.id unless you are using the simple assignment API and you don’t need to store offsets in Kafka. It will not be a part of any group. Source.
+
+- Does each consumer group have a corresponding partition on the broker or does each consumer have one?
+
+In one consumer group, each partition will be processed by one consumer only. These are the possible scenarios
+
+-
+If the number of consumers is less than the number of topic partitions, then multiple partitions can be assigned to one of the consumers in the group
+
+-
+If the number of consumers is the same as the number of topic partitions, then partition and consumer mapping can be like below,
+
+-
+If the number of consumers is higher than the number of topic partitions, then partition and consumer mapping can be as seen below, Not effective, check Consumer 5
+
+- As the partitions created by the broker, therefore not a concern for the consumers?
+
+Consumer should be aware of the number of partitions, as was discussed in question 3.
+
+- Since this is a queue with an offset for each partition, is it the consumer's responsibility to specify which messages it wants to read? Does it need to save its state?
+
+Kafka (to be specific Group Coordinator) takes care of the offset state by producing a message to an internal __consumer_offsets topic, this behavior can be configurable to manual as well by setting `enable.auto.commit` to `false`. In that case `consumer.commitSync()` and `consumer.commitAsync()` can help manage offset.
+
+More about Group Coordinator:
+
+- It's one of the elected brokers in the cluster from Kafka server side.
+
+- Consumers interact with the Group Coordinator for offset commits and fetch requests.
+
+- Consumer sends periodic heartbeats to Group Coordinator.
+
+- What happens when a message is deleted from the queue? - For example, The retention was for 3 hours, then the time passes, how is the offset being handled on both sides?
+
+If any consumer starts after the retention period, messages will be consumed as per `auto.offset.reset` configuration which could be `latest/earliest`. Technically, it's `latest` (start processing new messages), because all the messages got expired by that time and retention is a topic-level configuration.
+
+more details here: https://mrsrinivas.github.io/posts/kafka-topics-and-partitions-explained/
