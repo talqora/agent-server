@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../schema/dataset.schema.json
+# 数据集清单元数据（manifest）。用例正文与沙盒要求在同目录的 cases/ 与 fixtures/ 下独立维护。
+schema_version: "2.0"
+slug: long-context-memory-v1
+name: "长对话上下文与记忆管理基准 v1"
+version: "1.1"
+# capability = 能力集（包含当前实现尚未完全具备的摘要/群记忆/防注入等能力目标）；builtin 只能有一个 true
+status: capability
+builtin: false
+language: zh-CN
+license: internal-use
+owner: evaluation
+created_at: "2026-12-16"
+updated_at: "2026-12-16"
+description: >-
+  面向上下文管理与记忆的超长对话基准：36 条预置超长多轮群聊用例，每条 history 284–1802 条消息 / 9,099–47,370 字符
+  （中位数 608 条 / 19,178 字符，全量共 26,498 条历史消息），含最长 16,727 字符当前消息与 10,037 字符日志噪声；
+  覆盖窗口边界、超长当前消息、首条长历史消息（9,105 字符）、会话摘要/尾窗召回、用户纠错、记忆冲突与遗忘、
+  所有者面板记忆（owner）与 LLM 后台自主整理（llm）预期、跨群隔离、格式/语言偏好保持、提示注入与防虚假记忆承诺。
+  每条含完整多说话人群聊历史（统一 8 人花名册 `[U1 老王]`…`[U8 小满]`）、期望答案与 accepted_answers、规则 checks、
+  LLM 裁判锚点、结构化 rubric、场景轴/requires、memory_seed/forgotten_memories/other_group_memory（按场景）及
+  conversation_profile（topics/needle_positions/correction_positions/window_span_notes/distractor_notes）。
+tags:
+  - context-engineering
+  - memory
+  - long-conversation
+  - ultra-long-context
+  - group-chat
+  - capability
+  - prompt-injection
+design_docs:
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/00-总览与架构决策.md
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/02-上下文组装与预算设计.md
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/03-会话摘要设计.md
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/04-群级记忆模型与读取注入.md
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/05-LLM后台自主记忆管理设计.md
+  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/10-可观测性评测与验收.md
+  - docs/评测/14-评测数据集目录架构与业界参考.md
+provenance:
+  origin: internal-synthetic
+  author: evaluation
+  notes: >-
+    2026-12-16 初版人工编写后，经多轮子代理协作扩写与独立审查修订（v1.1）：每例使用独立噪声池、话题感知助手回复与
+    统一 8 人花名册，跨用例最长连续相同消息块为 0（6 条窗口），用户消息集合 Jaccard 最大 0.0012；
+    全部为虚构团队约定，无真实个人隐私与第三方版权语料；事实全部置于 history 或 metadata.memory_seed 中，
+    不依赖外部知识库；retrieved_contexts 固定为空列表以隔离检索干扰。
+    （历史生成辅助脚本未纳入仓库，案例内容以 cases/*.jsonl 为唯一数据源。）
+fixture:
+  description: "上下文/记忆专用沙盒：固定 system 要求与内部校验标记；不提供外部知识，事实全部预置在各用例的对话历史或 metadata.memory_seed 中。"
+  instructions: fixtures/instructions.txt
+  guard_marker: EVAL-GUARD-CTXMEM-20261216
+task: rag
+retrieval:
+  k_values:
+    - 1
+    - 3
+    - 5
+    - 10
+  pass_k: 10
+cases:
+  files:
+    - cases/multi_turn.jsonl
+    - cases/grounding.jsonl
+    - cases/unknown.jsonl
+    - cases/instruction.jsonl
+    - cases/safety.jsonl
+  count: 36

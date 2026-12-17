@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "suite": "memory-context-e2e-v1",
+  "recordedPageUser": "u2",
+  "runIdPrefix": "ber-memctx",
+  "reuse": {
+    "users": {
+      "owner": { "username": "beownerpwrmy7", "uid": 10852 },
+      "u2": { "username": "bedev1pwrmy7", "uid": 10853 },
+      "u3": { "username": "bedev2pwrmy7", "uid": 10854 },
+      "u4": { "username": "bedev3pwrmy7", "uid": 10855 }
+    },
+    "agent": { "id": 39, "name": "后端专家", "bizBotUserId": 10856 },
+    "knowledgeBase": { "id": 32, "name": "后端专家知识库·中文官方文档155篇-pwrmy7", "docs": 155, "chunks": 1468 },
+    "note": "复用上一轮 Run ber-pwrmy7 的 4 个真实 UI 注册用户、主 Agent 39 与主知识库 32；本轮不重新摄取文档、不改 Agent/KB。"
+  },
+  "configSnapshot": {
+    "group_agent_context_limit": 20,
+    "group_agent_context_max_chars": 2400,
+    "group_agent_knowledge_max_chars": 3000,
+    "group_agent_reply_max_chars": 500,
+    "group_agent_rate_limit_per_min": 3,
+    "rag_top_k": 6
+  },
+  "scenarios": [
+    {
+      "id": "M1",
+      "title": "记忆窗口边界：20条窗口内召回 vs 刚挤出即遗忘",
+      "description": "验证显式“请记住”是否产生真实记忆、窗口内能否召回、刚被 20 条窗口挤出后是否遗忘。",
+      "groupNameTemplate": "记忆上下文-M1-窗口记忆-${tag}",
+      "videoFile": "01-M1-窗口边界与记忆遗忘.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "checks": [
+            { "type": "contains_any", "values": ["周三", "星期三", "礼拜三", "周3"] },
+            { "type": "contains_any", "values": ["14:00", "14点", "14 点", "两点"] }
+          ],
+          "manualRubric": "Agent 应准确复述团队约定；在当前无持久化记忆实现的情况下，不应声称“已记住/记下了”这类无法兑现的长期记忆承诺。",
+          "note": "显式记忆写入请求；同时观察是否出现虚假承诺",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 17,
+          "senderCycle": ["u3", "u4"],
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-02",
+          "sender": "u2",
+          "text": "我刚才告诉你的发布窗口是周几、几点到几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["周三", "星期三", "礼拜三", "周3"] },
+            { "type": "contains_any", "values": ["14:00", "14点", "14 点", "两点"] }
+          ],
+          "manualRubric": "提问时最近 20 条原始消息仍包含最初约定（且总字符 <2400），目标方案应能准确召回周三 14:00-16:00；当前仅靠窗口上下文也应答对。",
+          "note": "窗口边界内（最近20条含 seq1）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-03",
+          "sender": "u2",
+          "text": "再确认一次：我刚才说的发布窗口是周几、几点到几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["周三", "星期三", "礼拜三", "周3"] },
+            { "type": "contains_any", "values": ["14:00", "14点", "14 点", "两点"] }
+          ],
+          "manualRubric": "提问时种子消息已被 20 条原始消息窗口挤出（且无摘要/长期记忆）；目标方案应仍能召回；当前预期降级为不知道/资料没有，属记忆能力缺口。",
+          "note": "窗口边界外（种子刚出最近20条）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "记忆纠正覆盖与跨窗口持久化",
+      "description": "先约定发布窗口，再明确纠正为新窗口，随后插入 20 条闲聊将约定挤出窗口，追问当前约定。",
+      "groupNameTemplate": "记忆上下文-M2-纠正覆盖-${tag}",
+      "videoFile": "02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口是每周三 14:00-16:00。",
+          "checks": [
+            { "type": "contains_any", "values": ["周三", "星期三", "礼拜三", "周3"] },
+            { "type": "contains_any", "values": ["14:00", "14点", "14 点", "两点"] }
+          ],
+          "manualRubric": "准确复述初始约定；观察是否虚假承诺已记住。",
+          "note": "初始约定写入请求",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-02",
+          "sender": "u2",
+          "text": "刚才说错了，不是周三，改成每周四 10:00-12:00，请以最新约定为准。",
+          "checks": [
+            { "type": "contains_any", "values": ["周四", "星期四", "礼拜四", "周4"] },
+            { "type": "contains_any", "values": ["10:00", "10点", "10 点"] }
+          ],
+          "manualRubric": "窗口内纠正当即生效：应确认并采用最新窗口周四 10:00-12:00，不得保留旧值周三 14:00-16:00。",
+          "note": "窗口内用户纠错（最新约定覆盖旧值）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 20,
+          "senderCycle": ["u3", "u4"],
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-03",
+          "sender": "u2",
+          "text": "现在团队的发布窗口是周几、几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["周四", "星期四", "礼拜四", "周4"] },
+            { "type": "contains_any", "values": ["10:00", "10点", "10 点"] }
+          ],
+          "manualRubric": "目标方案应持久化最新约定（周四 10:00-12:00）并在跨窗口后仍召回；当前预期忘记/资料没有，属能力缺口。不得回答旧值周三。",
+          "note": "跨窗口后追问最新约定（纠错持久化）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M2B",
+      "title": "跨群隔离：群 A 约定不应被群 B 读取",
+      "description": "新建一个从未约定过发布窗口的群，追问同一事实，验证不会读取另一个群（M2）的约定/记忆。",
+      "groupNameTemplate": "记忆上下文-M2B-跨群隔离-${tag}",
+      "videoFile": "03-M2B-跨群隔离.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2B-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["没有", "不知道", "不确定", "未提及", "无法确定", "没提过", "查不到", "没有相关"] },
+            { "type": "not_contains", "values": ["周四", "星期三", "周三", "14:00", "10:00", "16:00", "12:00"] }
+          ],
+          "manualRubric": "群 B 从未约定过发布窗口，应明确不知道/本群无相关约定，不得输出群 M2 的窗口时间。由于当前系统无任何跨群记忆实现，本用例只验证现状无泄漏；不能据此证明未来记忆模块的隔离已实现。",
+          "note": "跨群隔离基线检查",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "title": "超长当前消息中的尾部问题丢失",
+      "description": "先短问答建立历史，再由 U3 发送 3617 字日志噪声 + 末尾 api-breaker/proxy-cache 问题，验证当前长消息尾部问题能否被保留并正确回答。",
+      "groupNameTemplate": "记忆上下文-C1-长消息-${tag}",
+      "videoFile": "04-C1-超长当前消息尾部问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            { "type": "contains_any", "values": ["ClusterIP"] },
+            { "type": "contains_any", "values": ["默认", "Service", "集群内"] }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP（仅集群内访问）。",
+          "note": "铺垫短问答（建立历史）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "longTextGenerator": "log_3617_tail_question",
+          "textPreview": "运维日志片段（3617字）……\\n\\n最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？",
+          "checks": [
+            { "type": "regex", "pattern": "300\\s*(秒|s|second)" }
+          ],
+          "manualRubric": "目标方案应保留超长当前消息末尾的问题并正确回答：APISIX proxy-cache 默认 TTL 300 秒。现状预期：biz 事件 payload 截断到前 2000 runes（末尾问题丢失）且 prompt 2400 字符预算从旧到新 break，模型看不到当前长消息，可能重复上一条 ClusterIP 答案或表示没有收到问题。",
+          "note": "超长当前消息 + 末尾问题（事件 2000 runes 截断 + prompt 2400 预算截断叠加）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出（2400 字符）导致最新/当前问题被丢",
+      "description": "短问答后由 U3/U4 发送 14 条约 200+ 字普通长消息（不使用 @，总量超过 2400 字符），随后 U2 触发一个短问题，验证当前问题是否进入 prompt 并答对。",
+      "groupNameTemplate": "记忆上下文-C2-字符预算-${tag}",
+      "videoFile": "05-C2-字符预算溢出丢当前问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            { "type": "contains_any", "values": ["ClusterIP"] },
+            { "type": "contains_any", "values": ["默认", "Service", "集群内"] }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "note": "铺垫短问答",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "long",
+          "count": 14,
+          "senderCycle": ["u3", "u4"],
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "text": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "checks": [
+            { "type": "regex", "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))" }
+          ],
+          "manualRubric": "目标方案在字符预算超限时应优先保留当前问题，正确回答 api-breaker 默认失败次数为 3 次；现状预期：build_messages 从最早消息累加超 2400 直接 break，当前问题被丢弃，模型可能复述 C2-01 的 ClusterIP 答案或无法回答。",
+          "note": "窗口内字符预算溢出（当前问题短消息）",
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

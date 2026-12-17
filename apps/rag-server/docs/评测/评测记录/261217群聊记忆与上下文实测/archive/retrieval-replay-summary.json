@@ -1,0 +1,201 @@
+{
+  "runId": "ber-memctx-qwrim9",
+  "topK": 6,
+  "queries": 13,
+  "actualQueries": 11,
+  "fullQuestionQueries": 2,
+  "errors": 0,
+  "byCase": {
+    "M1-01": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 38,
+        "hitTitles": [
+          "rocketmq-static-topic.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "rocketmq-best-practice.txt",
+          "dubbo-protocol-triple33.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M1-02": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 27,
+        "hitTitles": [
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-workflow-definition.txt",
+          "ds-faq.txt",
+          "rocketmq-best-practice.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M1-03": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 31,
+        "hitTitles": [
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-workflow-definition.txt",
+          "rocketmq-best-practice.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M2-01": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 36,
+        "hitTitles": [
+          "ds-faq.txt",
+          "rocketmq-static-topic.txt",
+          "rocketmq-best-practice.txt",
+          "ds-faq.txt",
+          "dubbo-protocol-triple33.txt",
+          "ds-faq.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M2-02": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 44,
+        "hitTitles": [
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M2-03": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 22,
+        "hitTitles": [
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "rocketmq-static-topic.txt",
+          "dubbo-protocol-triple33.txt"
+        ],
+        "error": null
+      }
+    ],
+    "M2B-01": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 22,
+        "hitTitles": [
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "ds-faq.txt",
+          "rocketmq-best-practice.txt",
+          "rocketmq-static-topic.txt",
+          "ds-faq.txt"
+        ],
+        "error": null
+      }
+    ],
+    "C1-01": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 33,
+        "hitTitles": [
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-secret.txt"
+        ],
+        "error": null
+      }
+    ],
+    "C1-02": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 2000,
+        "hitTitles": [
+          "rocketmq-best-practice.txt",
+          "rocketmq-best-practice.txt",
+          "tidb-perf-tuning-practices.txt",
+          "ds-metrics.txt",
+          "ds-monitor.txt",
+          "ds-metrics.txt"
+        ],
+        "error": null
+      },
+      {
+        "queryKind": "full_3617_question",
+        "queryLen": 3617,
+        "hitTitles": [
+          "apisix-faq.txt",
+          "apisix-observe-tutorial.txt",
+          "apisix-health-check-tutorial.txt",
+          "apisix-cache-tutorial.txt",
+          "apisix-proxy-cache.txt",
+          "apisix-rate-limiting.txt"
+        ],
+        "error": null
+      }
+    ],
+    "C2-01": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 33,
+        "hitTitles": [
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-service.txt",
+          "k8s-secret.txt"
+        ],
+        "error": null
+      }
+    ],
+    "C2-02": [
+      {
+        "queryKind": "actual_event_payload",
+        "queryLen": 37,
+        "hitTitles": [
+          "apisix-api-breaker.txt",
+          "apisix-api-breaker.txt",
+          "apisix-faq.txt",
+          "apisix-api-breaker.txt",
+          "apisix-rate-limiting.txt",
+          "apisix-faq.txt"
+        ],
+        "error": null
+      },
+      {
+        "queryKind": "question_without_mention",
+        "queryLen": 31,
+        "hitTitles": [
+          "apisix-api-breaker.txt",
+          "apisix-api-breaker.txt",
+          "apisix-api-breaker.txt",
+          "apisix-rate-limiting.txt",
+          "apisix-faq.txt",
+          "apisix-faq.txt"
+        ],
+        "error": null
+      }
+    ]
+  }
+}

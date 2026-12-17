@@ -1,0 +1,25 @@
+{
+  "capturedAt": "2026-12-17T02:00:40.233572+00:00",
+  "source": "apps/rag-server: Settings() (secrets omitted)",
+  "models": {
+    "answer_model": "deepseek-chat",
+    "llm_provider": "deepseek",
+    "llm_base_url": "https://api.deepseek.com/v1",
+    "embed_model": "text-embedding-v4",
+    "embed_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "judge_model_config": "qwen-plus",
+    "judge_called_this_run": false
+  },
+  "context_config": {
+    "group_agent_context_limit": 20,
+    "group_agent_context_max_chars": 2400,
+    "group_agent_knowledge_max_chars": 3000,
+    "group_agent_reply_max_chars": 500,
+    "group_agent_rate_limit_per_min": 3,
+    "rag_top_k": 6
+  },
+  "code_path_evidence": {
+    "prompts.build_messages": "apps/rag-server/src/rag_server/modules/agents/prompts.py:114-125 (old-to-new accumulation, break when >max_chars)",
+    "memory_tables_found": []
+  }
+}

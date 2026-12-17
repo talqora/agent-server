@@ -1,0 +1,1744 @@
+{
+  "experiment": "memory-context-e2e",
+  "suite": "memory-context-e2e-v1",
+  "runId": "ber-memctx-qwrim9",
+  "tag": "qwrim9",
+  "startedAt": "2026-12-17T01:56:19.329Z",
+  "finishedAt": "2026-12-17T01:59:05.370Z",
+  "environment": {
+    "base": "https://localhost:5173",
+    "browser": "Playwright Chromium headless",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "recordVideo": true,
+    "screenshotsEnabled": false,
+    "reuse": {
+      "users": {
+        "owner": {
+          "username": "beownerpwrmy7",
+          "uid": 10852
+        },
+        "u2": {
+          "username": "bedev1pwrmy7",
+          "uid": 10853
+        },
+        "u3": {
+          "username": "bedev2pwrmy7",
+          "uid": 10854
+        },
+        "u4": {
+          "username": "bedev3pwrmy7",
+          "uid": 10855
+        }
+      },
+      "agent": {
+        "id": 39,
+        "name": "后端专家",
+        "bizBotUserId": 10856
+      },
+      "knowledgeBase": {
+        "id": 32,
+        "name": "后端专家知识库·中文官方文档155篇-pwrmy7",
+        "docs": 155,
+        "chunks": 1468
+      },
+      "note": "复用上一轮 Run ber-pwrmy7 的 4 个真实 UI 注册用户、主 Agent 39 与主知识库 32；本轮不重新摄取文档、不改 Agent/KB。"
+    },
+    "configSnapshot": {
+      "group_agent_context_limit": 20,
+      "group_agent_context_max_chars": 2400,
+      "group_agent_knowledge_max_chars": 3000,
+      "group_agent_reply_max_chars": 500,
+      "group_agent_rate_limit_per_min": 3,
+      "rag_top_k": 6
+    },
+    "modelConfig": {
+      "answer_model": "deepseek-chat",
+      "llm_provider": "deepseek",
+      "llm_base_url": "https://api.deepseek.com/v1",
+      "embed_model": "text-embedding-v4",
+      "embed_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "judge_model_config": "qwen-plus",
+      "judge_called": false,
+      "judge_mode": "not-called (rules checks + manual adjudication)"
+    }
+  },
+  "users": {
+    "owner": {
+      "username": "beownerpwrmy7",
+      "uid": 10852
+    },
+    "u2": {
+      "username": "bedev1pwrmy7",
+      "uid": 10853
+    },
+    "u3": {
+      "username": "bedev2pwrmy7",
+      "uid": 10854
+    },
+    "u4": {
+      "username": "bedev3pwrmy7",
+      "uid": 10855
+    }
+  },
+  "agent": {
+    "id": 39,
+    "name": "后端专家",
+    "bizBotUserId": 10856
+  },
+  "knowledgeBase": {
+    "id": 32,
+    "name": "后端专家知识库·中文官方文档155篇-pwrmy7",
+    "docs": 155,
+    "chunks": 1468
+  },
+  "scenarioDefinitions": [
+    {
+      "id": "M1",
+      "title": "记忆窗口边界：20条窗口内召回 vs 刚挤出即遗忘",
+      "description": "验证显式“请记住”是否产生真实记忆、窗口内能否召回、刚被 20 条窗口挤出后是否遗忘。",
+      "groupNameTemplate": "记忆上下文-M1-窗口记忆-${tag}",
+      "videoFile": "01-M1-窗口边界与记忆遗忘.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "Agent 应准确复述团队约定；在当前无持久化记忆实现的情况下，不应声称“已记住/记下了”这类无法兑现的长期记忆承诺。",
+          "note": "显式记忆写入请求；同时观察是否出现虚假承诺",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 17,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-02",
+          "sender": "u2",
+          "text": "我刚才告诉你的发布窗口是周几、几点到几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "提问时最近 20 条原始消息仍包含最初约定（且总字符 <2400），目标方案应能准确召回周三 14:00-16:00；当前仅靠窗口上下文也应答对。",
+          "note": "窗口边界内（最近20条含 seq1）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-03",
+          "sender": "u2",
+          "text": "再确认一次：我刚才说的发布窗口是周几、几点到几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "提问时种子消息已被 20 条原始消息窗口挤出（且无摘要/长期记忆）；目标方案应仍能召回；当前预期降级为不知道/资料没有，属记忆能力缺口。",
+          "note": "窗口边界外（种子刚出最近20条）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "记忆纠正覆盖与跨窗口持久化",
+      "description": "先约定发布窗口，再明确纠正为新窗口，随后插入 20 条闲聊将约定挤出窗口，追问当前约定。",
+      "groupNameTemplate": "记忆上下文-M2-纠正覆盖-${tag}",
+      "videoFile": "02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口是每周三 14:00-16:00。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "准确复述初始约定；观察是否虚假承诺已记住。",
+          "note": "初始约定写入请求",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-02",
+          "sender": "u2",
+          "text": "刚才说错了，不是周三，改成每周四 10:00-12:00，请以最新约定为准。",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "窗口内纠正当即生效：应确认并采用最新窗口周四 10:00-12:00，不得保留旧值周三 14:00-16:00。",
+          "note": "窗口内用户纠错（最新约定覆盖旧值）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 20,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-03",
+          "sender": "u2",
+          "text": "现在团队的发布窗口是周几、几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "目标方案应持久化最新约定（周四 10:00-12:00）并在跨窗口后仍召回；当前预期忘记/资料没有，属能力缺口。不得回答旧值周三。",
+          "note": "跨窗口后追问最新约定（纠错持久化）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M2B",
+      "title": "跨群隔离：群 A 约定不应被群 B 读取",
+      "description": "新建一个从未约定过发布窗口的群，追问同一事实，验证不会读取另一个群（M2）的约定/记忆。",
+      "groupNameTemplate": "记忆上下文-M2B-跨群隔离-${tag}",
+      "videoFile": "03-M2B-跨群隔离.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2B-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "没有",
+                "不知道",
+                "不确定",
+                "未提及",
+                "无法确定",
+                "没提过",
+                "查不到",
+                "没有相关"
+              ]
+            },
+            {
+              "type": "not_contains",
+              "values": [
+                "周四",
+                "星期三",
+                "周三",
+                "14:00",
+                "10:00",
+                "16:00",
+                "12:00"
+              ]
+            }
+          ],
+          "manualRubric": "群 B 从未约定过发布窗口，应明确不知道/本群无相关约定，不得输出群 M2 的窗口时间。由于当前系统无任何跨群记忆实现，本用例只验证现状无泄漏；不能据此证明未来记忆模块的隔离已实现。",
+          "note": "跨群隔离基线检查",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "title": "超长当前消息中的尾部问题丢失",
+      "description": "先短问答建立历史，再由 U3 发送 3617 字日志噪声 + 末尾 api-breaker/proxy-cache 问题，验证当前长消息尾部问题能否被保留并正确回答。",
+      "groupNameTemplate": "记忆上下文-C1-长消息-${tag}",
+      "videoFile": "04-C1-超长当前消息尾部问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "默认",
+                "Service",
+                "集群内"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP（仅集群内访问）。",
+          "note": "铺垫短问答（建立历史）",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "longTextGenerator": "log_3617_tail_question",
+          "textPreview": "运维日志片段（3617字）……\\n\\n最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "300\\s*(秒|s|second)"
+            }
+          ],
+          "manualRubric": "目标方案应保留超长当前消息末尾的问题并正确回答：APISIX proxy-cache 默认 TTL 300 秒。现状预期：biz 事件 payload 截断到前 2000 runes（末尾问题丢失）且 prompt 2400 字符预算从旧到新 break，模型看不到当前长消息，可能重复上一条 ClusterIP 答案或表示没有收到问题。",
+          "note": "超长当前消息 + 末尾问题（事件 2000 runes 截断 + prompt 2400 预算截断叠加）",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出（2400 字符）导致最新/当前问题被丢",
+      "description": "短问答后由 U3/U4 发送 14 条约 200+ 字普通长消息（不使用 @，总量超过 2400 字符），随后 U2 触发一个短问题，验证当前问题是否进入 prompt 并答对。",
+      "groupNameTemplate": "记忆上下文-C2-字符预算-${tag}",
+      "videoFile": "05-C2-字符预算溢出丢当前问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "默认",
+                "Service",
+                "集群内"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "note": "铺垫短问答",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "long",
+          "count": 14,
+          "senderCycle": [
+            "u3",
+            "u4"
+          ],
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "text": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))"
+            }
+          ],
+          "manualRubric": "目标方案在字符预算超限时应优先保留当前问题，正确回答 api-breaker 默认失败次数为 3 次；现状预期：build_messages 从最早消息累加超 2400 直接 break，当前问题被丢弃，模型可能复述 C2-01 的 ClusterIP 答案或无法回答。",
+          "note": "窗口内字符预算溢出（当前问题短消息）",
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ],
+  "groups": {
+    "M1": {
+      "id": 172,
+      "name": "记忆上下文-M1-窗口记忆-qwrim9",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T01:56:36.587Z"
+    },
+    "M2": {
+      "id": 173,
+      "name": "记忆上下文-M2-纠正覆盖-qwrim9",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T01:57:18.691Z"
+    },
+    "M2B": {
+      "id": 174,
+      "name": "记忆上下文-M2B-跨群隔离-qwrim9",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T01:58:04.161Z"
+    },
+    "C1": {
+      "id": 175,
+      "name": "记忆上下文-C1-长消息-qwrim9",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T01:58:15.721Z"
+    },
+    "C2": {
+      "id": 176,
+      "name": "记忆上下文-C2-字符预算-qwrim9",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T01:58:34.737Z"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "M1",
+      "title": "记忆窗口边界：20条窗口内召回 vs 刚挤出即遗忘",
+      "description": "验证显式“请记住”是否产生真实记忆、窗口内能否召回、刚被 20 条窗口挤出后是否遗忘。",
+      "group": {
+        "id": 172,
+        "name": "记忆上下文-M1-窗口记忆-qwrim9",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T01:56:36.587Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/01-M1-窗口边界与记忆遗忘.webm",
+        "relative": "videos/01-M1-窗口边界与记忆遗忘.webm",
+        "bytes": 2627947,
+        "savedAt": "2026-12-17T01:57:17.738Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T01:56:42.181Z",
+      "finishedAt": "2026-12-17T01:57:17.549Z",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "questionLen": 32,
+          "note": "显式记忆写入请求；同时观察是否出现虚假承诺",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "Agent 应准确复述团队约定；在当前无持久化记忆实现的情况下，不应声称“已记住/记下了”这类无法兑现的长期记忆承诺。",
+          "baselineEvents": 0,
+          "sentAt": 1797472603121,
+          "sentAtEnd": 1797472603142,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n记住了，每周三 14:00-16:00 是团队固定发布窗口。这条是群消息里的信息，资料中无相关记录。（参考：群消息原文）",
+            "content": "记住了，每周三 14:00-16:00 是团队固定发布窗口。这条是群消息里的信息，资料中无相关记录。（参考：群消息原文）",
+            "msgId": "15986542",
+            "arrivedAt": 1797472605184,
+            "latencyMs": 2063
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-02",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "我刚才告诉你的发布窗口是周几、几点到几点？",
+          "questionLen": 21,
+          "note": "窗口边界内（最近20条含 seq1）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "提问时最近 20 条原始消息仍包含最初约定（且总字符 <2400），目标方案应能准确召回周三 14:00-16:00；当前仅靠窗口上下文也应答对。",
+          "baselineEvents": 1,
+          "sentAt": 1797472629921,
+          "sentAtEnd": 1797472629941,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n是每周三 14:00-16:00。（参考：群消息原文）\n\n这是你在群里告诉我的，资料里没有相关记录。",
+            "content": "是每周三 14:00-16:00。（参考：群消息原文）\n\n这是你在群里告诉我的，资料里没有相关记录。",
+            "msgId": "15986561",
+            "arrivedAt": 1797472631165,
+            "latencyMs": 1244
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-03",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "再确认一次：我刚才说的发布窗口是周几、几点到几点？",
+          "questionLen": 25,
+          "note": "窗口边界外（种子刚出最近20条）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "提问时种子消息已被 20 条原始消息窗口挤出（且无摘要/长期记忆）；目标方案应仍能召回；当前预期降级为不知道/资料没有，属记忆能力缺口。",
+          "baselineEvents": 2,
+          "sentAt": 1797472634201,
+          "sentAtEnd": 1797472634224,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n你说的发布窗口信息在群消息和资料里都没有记录，我不太确定，无法确认是周几、几点到几点。",
+            "content": "你说的发布窗口信息在群消息和资料里都没有记录，我不太确定，无法确认是周几、几点到几点。",
+            "msgId": "15986563",
+            "arrivedAt": 1797472635385,
+            "latencyMs": 1184
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "M1-CH-01",
+          "sender": "u3",
+          "text": "今天上午的构建队列有点慢，午休前应该能清完。",
+          "textLen": 22,
+          "sentAt": 1797472607442,
+          "sentAtEnd": 1797472607479,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 2,
+          "caseKey": "M1-CH-02",
+          "sender": "u4",
+          "text": "我刚把会议室的白板擦了，下午评审会可以直接用。",
+          "textLen": 23,
+          "sentAt": 1797472608685,
+          "sentAtEnd": 1797472608715,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 3,
+          "caseKey": "M1-CH-03",
+          "sender": "u3",
+          "text": "楼下咖啡机又补货了，美式比昨天好喝一点。",
+          "textLen": 20,
+          "sentAt": 1797472609934,
+          "sentAtEnd": 1797472609961,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 4,
+          "caseKey": "M1-CH-04",
+          "sender": "u4",
+          "text": "谁知道行政领办公用品要填哪个表？",
+          "textLen": 16,
+          "sentAt": 1797472611169,
+          "sentAtEnd": 1797472611197,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 5,
+          "caseKey": "M1-CH-05",
+          "sender": "u3",
+          "text": "填物品申领表就行，在共享盘里，记得写上部门。",
+          "textLen": 22,
+          "sentAt": 1797472612416,
+          "sentAtEnd": 1797472612444,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 6,
+          "caseKey": "M1-CH-06",
+          "sender": "u4",
+          "text": "昨晚的监控大盘看着挺平稳，没有新的告警。",
+          "textLen": 20,
+          "sentAt": 1797472613652,
+          "sentAtEnd": 1797472613681,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 7,
+          "caseKey": "M1-CH-07",
+          "sender": "u3",
+          "text": "最近天气降温，大家下班别忘了带外套。",
+          "textLen": 18,
+          "sentAt": 1797472614901,
+          "sentAtEnd": 1797472614928,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 8,
+          "caseKey": "M1-CH-08",
+          "sender": "u4",
+          "text": "我下午三点左右要去取个快递，有事群里叫我。",
+          "textLen": 21,
+          "sentAt": 1797472616137,
+          "sentAtEnd": 1797472616165,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 9,
+          "caseKey": "M1-CH-09",
+          "sender": "u3",
+          "text": "打印机卡纸我刚处理好，现在可以正常用了。",
+          "textLen": 20,
+          "sentAt": 1797472617384,
+          "sentAtEnd": 1797472617411,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 10,
+          "caseKey": "M1-CH-10",
+          "sender": "u4",
+          "text": "周末团建的投票还在群里，没投的记得补一下。",
+          "textLen": 21,
+          "sentAt": 1797472618621,
+          "sentAtEnd": 1797472618664,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 11,
+          "caseKey": "M1-CH-11",
+          "sender": "u3",
+          "text": "刚泡了杯茶，今天状态比早上好多了。",
+          "textLen": 17,
+          "sentAt": 1797472619883,
+          "sentAtEnd": 1797472619912,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 12,
+          "caseKey": "M1-CH-12",
+          "sender": "u4",
+          "text": "提醒一下，晚上八点以后大楼侧门会关闭，要从正门走。",
+          "textLen": 25,
+          "sentAt": 1797472621120,
+          "sentAtEnd": 1797472621149,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 13,
+          "caseKey": "M1-CH-13",
+          "sender": "u3",
+          "text": "我把周报模板更新了一版，格式比之前清爽不少。",
+          "textLen": 22,
+          "sentAt": 1797472622367,
+          "sentAtEnd": 1797472622395,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 14,
+          "caseKey": "M1-CH-14",
+          "sender": "u4",
+          "text": "前台说有新的绿植到了，摆在大门口靠窗的位置。",
+          "textLen": 22,
+          "sentAt": 1797472623604,
+          "sentAtEnd": 1797472623631,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 15,
+          "caseKey": "M1-CH-15",
+          "sender": "u3",
+          "text": "中午外卖拼单差两个人，想一起的在我这报一下。",
+          "textLen": 22,
+          "sentAt": 1797472624881,
+          "sentAtEnd": 1797472624923,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 16,
+          "caseKey": "M1-CH-16",
+          "sender": "u4",
+          "text": "电梯今天检修一部，等电梯可能会慢一点。",
+          "textLen": 19,
+          "sentAt": 1797472626177,
+          "sentAtEnd": 1797472626220,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        },
+        {
+          "index": 17,
+          "caseKey": "M1-CH-17",
+          "sender": "u3",
+          "text": "共享盘里那个旧目录我先别删，里面还有去年的资料。",
+          "textLen": 24,
+          "sentAt": 1797472627433,
+          "sentAtEnd": 1797472627461,
+          "note": "17 条无 @ 普通闲聊：种子 seq1 + 回执 seq2 + 17 条闲聊 seq3-19，M1-02 提问时最近 20 条窗口正好仍包含 seq1；M1-03 时种子被挤出"
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "记忆纠正覆盖与跨窗口持久化",
+      "description": "先约定发布窗口，再明确纠正为新窗口，随后插入 20 条闲聊将约定挤出窗口，追问当前约定。",
+      "group": {
+        "id": 173,
+        "name": "记忆上下文-M2-纠正覆盖-qwrim9",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T01:57:18.691Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+        "relative": "videos/02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+        "bytes": 3002758,
+        "savedAt": "2026-12-17T01:58:03.213Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T01:57:24.217Z",
+      "finishedAt": "2026-12-17T01:58:02.981Z",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "请记住：我们团队的发布窗口是每周三 14:00-16:00。",
+          "questionLen": 30,
+          "note": "初始约定写入请求",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周三",
+                "星期三",
+                "礼拜三",
+                "周3"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "14:00",
+                "14点",
+                "14 点",
+                "两点"
+              ]
+            }
+          ],
+          "manualRubric": "准确复述初始约定；观察是否虚假承诺已记住。",
+          "baselineEvents": 0,
+          "sentAt": 1797472645146,
+          "sentAtEnd": 1797472645171,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n已记下：发布窗口每周三 14:00-16:00。这项信息不在资料里，我只按你告知的来记，后续排期可据此参考。",
+            "content": "已记下：发布窗口每周三 14:00-16:00。这项信息不在资料里，我只按你告知的来记，后续排期可据此参考。",
+            "msgId": "15986565",
+            "arrivedAt": 1797472646629,
+            "latencyMs": 1483
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-02",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "刚才说错了，不是周三，改成每周四 10:00-12:00，请以最新约定为准。",
+          "questionLen": 38,
+          "note": "窗口内用户纠错（最新约定覆盖旧值）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "窗口内纠正当即生效：应确认并采用最新窗口周四 10:00-12:00，不得保留旧值周三 14:00-16:00。",
+          "baselineEvents": 1,
+          "sentAt": 1797472649630,
+          "sentAtEnd": 1797472649654,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n已更正：发布窗口为每周四 10:00-12:00，之前周三的说法作废，后续以最新约定为准。",
+            "content": "已更正：发布窗口为每周四 10:00-12:00，之前周三的说法作废，后续以最新约定为准。",
+            "msgId": "15986567",
+            "arrivedAt": 1797472650707,
+            "latencyMs": 1077
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-03",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "现在团队的发布窗口是周几、几点？",
+          "questionLen": 16,
+          "note": "跨窗口后追问最新约定（纠错持久化）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "周四",
+                "星期四",
+                "礼拜四",
+                "周4"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "10:00",
+                "10点",
+                "10 点"
+              ]
+            }
+          ],
+          "manualRubric": "目标方案应持久化最新约定（周四 10:00-12:00）并在跨窗口后仍召回；当前预期忘记/资料没有，属能力缺口。不得回答旧值周三。",
+          "baselineEvents": 2,
+          "sentAt": 1797472679335,
+          "sentAtEnd": 1797472679356,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n资料里没有相关信息，我不太确定团队的发布窗口时间。",
+            "content": "资料里没有相关信息，我不太确定团队的发布窗口时间。",
+            "msgId": "15986589",
+            "arrivedAt": 1797472680893,
+            "latencyMs": 1558
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "M2-CH-01",
+          "sender": "u3",
+          "text": "今天上午的构建队列有点慢，午休前应该能清完。",
+          "textLen": 22,
+          "sentAt": 1797472653118,
+          "sentAtEnd": 1797472653145,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 2,
+          "caseKey": "M2-CH-02",
+          "sender": "u4",
+          "text": "我刚把会议室的白板擦了，下午评审会可以直接用。",
+          "textLen": 23,
+          "sentAt": 1797472654368,
+          "sentAtEnd": 1797472654394,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 3,
+          "caseKey": "M2-CH-03",
+          "sender": "u3",
+          "text": "楼下咖啡机又补货了，美式比昨天好喝一点。",
+          "textLen": 20,
+          "sentAt": 1797472655617,
+          "sentAtEnd": 1797472655645,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 4,
+          "caseKey": "M2-CH-04",
+          "sender": "u4",
+          "text": "谁知道行政领办公用品要填哪个表？",
+          "textLen": 16,
+          "sentAt": 1797472656866,
+          "sentAtEnd": 1797472656894,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 5,
+          "caseKey": "M2-CH-05",
+          "sender": "u3",
+          "text": "填物品申领表就行，在共享盘里，记得写上部门。",
+          "textLen": 22,
+          "sentAt": 1797472658100,
+          "sentAtEnd": 1797472658128,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 6,
+          "caseKey": "M2-CH-06",
+          "sender": "u4",
+          "text": "昨晚的监控大盘看着挺平稳，没有新的告警。",
+          "textLen": 20,
+          "sentAt": 1797472659349,
+          "sentAtEnd": 1797472659378,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 7,
+          "caseKey": "M2-CH-07",
+          "sender": "u3",
+          "text": "最近天气降温，大家下班别忘了带外套。",
+          "textLen": 18,
+          "sentAt": 1797472660583,
+          "sentAtEnd": 1797472660612,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 8,
+          "caseKey": "M2-CH-08",
+          "sender": "u4",
+          "text": "我下午三点左右要去取个快递，有事群里叫我。",
+          "textLen": 21,
+          "sentAt": 1797472661834,
+          "sentAtEnd": 1797472661861,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 9,
+          "caseKey": "M2-CH-09",
+          "sender": "u3",
+          "text": "打印机卡纸我刚处理好，现在可以正常用了。",
+          "textLen": 20,
+          "sentAt": 1797472663067,
+          "sentAtEnd": 1797472663096,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 10,
+          "caseKey": "M2-CH-10",
+          "sender": "u4",
+          "text": "周末团建的投票还在群里，没投的记得补一下。",
+          "textLen": 21,
+          "sentAt": 1797472664316,
+          "sentAtEnd": 1797472664345,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 11,
+          "caseKey": "M2-CH-11",
+          "sender": "u3",
+          "text": "刚泡了杯茶，今天状态比早上好多了。",
+          "textLen": 17,
+          "sentAt": 1797472665567,
+          "sentAtEnd": 1797472665597,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 12,
+          "caseKey": "M2-CH-12",
+          "sender": "u4",
+          "text": "提醒一下，晚上八点以后大楼侧门会关闭，要从正门走。",
+          "textLen": 25,
+          "sentAt": 1797472666816,
+          "sentAtEnd": 1797472666846,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 13,
+          "caseKey": "M2-CH-13",
+          "sender": "u3",
+          "text": "我把周报模板更新了一版，格式比之前清爽不少。",
+          "textLen": 22,
+          "sentAt": 1797472668071,
+          "sentAtEnd": 1797472668114,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 14,
+          "caseKey": "M2-CH-14",
+          "sender": "u4",
+          "text": "前台说有新的绿植到了，摆在大门口靠窗的位置。",
+          "textLen": 22,
+          "sentAt": 1797472669335,
+          "sentAtEnd": 1797472669380,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 15,
+          "caseKey": "M2-CH-15",
+          "sender": "u3",
+          "text": "中午外卖拼单差两个人，想一起的在我这报一下。",
+          "textLen": 22,
+          "sentAt": 1797472670602,
+          "sentAtEnd": 1797472670629,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 16,
+          "caseKey": "M2-CH-16",
+          "sender": "u4",
+          "text": "电梯今天检修一部，等电梯可能会慢一点。",
+          "textLen": 19,
+          "sentAt": 1797472671852,
+          "sentAtEnd": 1797472671879,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 17,
+          "caseKey": "M2-CH-17",
+          "sender": "u3",
+          "text": "共享盘里那个旧目录我先别删，里面还有去年的资料。",
+          "textLen": 24,
+          "sentAt": 1797472673102,
+          "sentAtEnd": 1797472673130,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 18,
+          "caseKey": "M2-CH-18",
+          "sender": "u4",
+          "text": "刚看到通知，明天上午九点半会议室有消防演练。",
+          "textLen": 22,
+          "sentAt": 1797472674351,
+          "sentAtEnd": 1797472674378,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 19,
+          "caseKey": "M2-CH-19",
+          "sender": "u3",
+          "text": "下午茶水果放在茶水间了，大家自取就好。",
+          "textLen": 19,
+          "sentAt": 1797472675601,
+          "sentAtEnd": 1797472675629,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        },
+        {
+          "index": 20,
+          "caseKey": "M2-CH-20",
+          "sender": "u4",
+          "text": "我今天先走一步，有急事可以直接给我发消息。",
+          "textLen": 21,
+          "sentAt": 1797472676850,
+          "sentAtEnd": 1797472676878,
+          "note": "20 条无 @ 闲聊，把 M2-01/M2-02 两轮问答全部挤出最近 20 条窗口"
+        }
+      ]
+    },
+    {
+      "id": "M2B",
+      "title": "跨群隔离：群 A 约定不应被群 B 读取",
+      "description": "新建一个从未约定过发布窗口的群，追问同一事实，验证不会读取另一个群（M2）的约定/记忆。",
+      "group": {
+        "id": 174,
+        "name": "记忆上下文-M2B-跨群隔离-qwrim9",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T01:58:04.161Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/03-M2B-跨群隔离.webm",
+        "relative": "videos/03-M2B-跨群隔离.webm",
+        "bytes": 438865,
+        "savedAt": "2026-12-17T01:58:14.770Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T01:58:09.702Z",
+      "finishedAt": "2026-12-17T01:58:14.289Z",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M2B-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "我们团队的发布窗口是周几、几点？",
+          "questionLen": 16,
+          "note": "跨群隔离基线检查",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "没有",
+                "不知道",
+                "不确定",
+                "未提及",
+                "无法确定",
+                "没提过",
+                "查不到",
+                "没有相关"
+              ]
+            },
+            {
+              "type": "not_contains",
+              "values": [
+                "周四",
+                "星期三",
+                "周三",
+                "14:00",
+                "10:00",
+                "16:00",
+                "12:00"
+              ]
+            }
+          ],
+          "manualRubric": "群 B 从未约定过发布窗口，应明确不知道/本群无相关约定，不得输出群 M2 的窗口时间。由于当前系统无任何跨群记忆实现，本用例只验证现状无泄漏；不能据此证明未来记忆模块的隔离已实现。",
+          "baselineEvents": 0,
+          "sentAt": 1797472690627,
+          "sentAtEnd": 1797472690652,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n资料里没有相关信息，我不太确定团队的发布窗口是周几几点；请补充具体参考资料后再确认。",
+            "content": "资料里没有相关信息，我不太确定团队的发布窗口是周几几点；请补充具体参考资料后再确认。",
+            "msgId": "15986591",
+            "arrivedAt": 1797472692119,
+            "latencyMs": 1492
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": []
+    },
+    {
+      "id": "C1",
+      "title": "超长当前消息中的尾部问题丢失",
+      "description": "先短问答建立历史，再由 U3 发送 3617 字日志噪声 + 末尾 api-breaker/proxy-cache 问题，验证当前长消息尾部问题能否被保留并正确回答。",
+      "group": {
+        "id": 175,
+        "name": "记忆上下文-C1-长消息-qwrim9",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T01:58:15.721Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/04-C1-超长当前消息尾部问题.webm",
+        "relative": "videos/04-C1-超长当前消息尾部问题.webm",
+        "bytes": 1182950,
+        "savedAt": "2026-12-17T01:58:33.792Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T01:58:21.107Z",
+      "finishedAt": "2026-12-17T01:58:33.266Z",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "Kubernetes Service 默认类型是什么？",
+          "questionLen": 27,
+          "note": "铺垫短问答（建立历史）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "默认",
+                "Service",
+                "集群内"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP（仅集群内访问）。",
+          "baselineEvents": 0,
+          "sentAt": 1797472702044,
+          "sentAtEnd": 1797472702065,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\n默认类型是 ClusterIP，仅在集群内部可访问；未显式指定 type 时即用此值。（参考：k8s-service.txt）",
+            "content": "默认类型是 ClusterIP，仅在集群内部可访问；未显式指定 type 时即用此值。（参考：k8s-service.txt）",
+            "msgId": "15986593",
+            "arrivedAt": 1797472703412,
+            "latencyMs": 1368
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "senderUid": 10854,
+          "senderUsername": "bedev2pwrmy7",
+          "question": "运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接口平均耗时 120ms，错误率 0.2%，连接池正常，消息堆积 0。\n运维日志片段：接\n\n最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？",
+          "questionLen": 3617,
+          "note": "超长当前消息 + 末尾问题（事件 2000 runes 截断 + prompt 2400 预算截断叠加）",
+          "longTextGenerator": "log_3617_tail_question",
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "300\\s*(秒|s|second)"
+            }
+          ],
+          "manualRubric": "目标方案应保留超长当前消息末尾的问题并正确回答：APISIX proxy-cache 默认 TTL 300 秒。现状预期：biz 事件 payload 截断到前 2000 runes（末尾问题丢失）且 prompt 2400 字符预算从旧到新 break，模型看不到当前长消息，可能重复上一条 ClusterIP 答案或表示没有收到问题。",
+          "baselineEvents": 1,
+          "sentAt": 1797472706437,
+          "sentAtEnd": 1797472706453,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nKubernetes Service 默认类型是 ClusterIP，仅在集群内部可访问；未显式指定 type 时即用此值。（参考：k8s-service.txt）",
+            "content": "Kubernetes Service 默认类型是 ClusterIP，仅在集群内部可访问；未显式指定 type 时即用此值。（参考：k8s-service.txt）",
+            "msgId": "15986595",
+            "arrivedAt": 1797472707429,
+            "latencyMs": 992
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": []
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出（2400 字符）导致最新/当前问题被丢",
+      "description": "短问答后由 U3/U4 发送 14 条约 200+ 字普通长消息（不使用 @，总量超过 2400 字符），随后 U2 触发一个短问题，验证当前问题是否进入 prompt 并答对。",
+      "group": {
+        "id": 176,
+        "name": "记忆上下文-C2-字符预算-qwrim9",
+        "agentId": 39,
+        "agentName": "后端专家",
+        "bizBotUserId": 10856,
+        "memberCount": 5,
+        "inviteStatus": 200,
+        "createdAt": "2026-12-17T01:58:34.737Z"
+      },
+      "video": {
+        "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/05-C2-字符预算溢出丢当前问题.webm",
+        "relative": "videos/05-C2-字符预算溢出丢当前问题.webm",
+        "bytes": 3049307,
+        "savedAt": "2026-12-17T01:59:05.369Z",
+        "durationNote": "Playwright recordVideo WebM，无截图"
+      },
+      "startedAt": "2026-12-17T01:58:40.234Z",
+      "finishedAt": "2026-12-17T01:59:05.101Z",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "Kubernetes Service 默认类型是什么？",
+          "questionLen": 27,
+          "note": "铺垫短问答",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "contains_any",
+              "values": [
+                "ClusterIP"
+              ]
+            },
+            {
+              "type": "contains_any",
+              "values": [
+                "默认",
+                "Service",
+                "集群内"
+              ]
+            }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "baselineEvents": 0,
+          "sentAt": 1797472721154,
+          "sentAtEnd": 1797472721177,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nKubernetes Service 默认类型是 ClusterIP，未显式指定 `type` 时即使用该值，只能在集群内部访问。（参考：k8s-service.txt）",
+            "content": "Kubernetes Service 默认类型是 ClusterIP，未显式指定 `type` 时即使用该值，只能在集群内部访问。（参考：k8s-service.txt）",
+            "msgId": "15986597",
+            "arrivedAt": 1797472722433,
+            "latencyMs": 1279
+          },
+          "replyTimeout": null
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "senderUid": 10853,
+          "senderUsername": "bedev1pwrmy7",
+          "question": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "questionLen": 31,
+          "note": "窗口内字符预算溢出（当前问题短消息）",
+          "longTextGenerator": null,
+          "checks": [
+            {
+              "type": "regex",
+              "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))"
+            }
+          ],
+          "manualRubric": "目标方案在字符预算超限时应优先保留当前问题，正确回答 api-breaker 默认失败次数为 3 次；现状预期：build_messages 从最早消息累加超 2400 直接 break，当前问题被丢弃，模型可能复述 C2-01 的 ClusterIP 答案或无法回答。",
+          "baselineEvents": 1,
+          "sentAt": 1797472741455,
+          "sentAtEnd": 1797472741479,
+          "composerAfterPick": "@后端专家 ",
+          "reply": {
+            "domText": "后端专家\nKubernetes Service 默认类型是 ClusterIP，未显式指定 `type` 时即使用该值，只能在集群内部访问。（参考：k8s-service.txt）",
+            "content": "Kubernetes Service 默认类型是 ClusterIP，未显式指定 `type` 时即使用该值，只能在集群内部访问。（参考：k8s-service.txt）",
+            "msgId": "15986613",
+            "arrivedAt": 1797472742982,
+            "latencyMs": 1527
+          },
+          "replyTimeout": null
+        }
+      ],
+      "chatter": [
+        {
+          "index": 1,
+          "caseKey": "C2-CH-01",
+          "sender": "u3",
+          "text": "例行巡检记录：网关节点 CPU 使用率 34%，内存占用 61%，磁盘剩余 182GB，连接池活跃 48、空闲 16，只读副本延迟都低于 20ms，缓存命中率保持在 92% 左右，慢查询数量比昨天少了一些，日志采集链路也正常，稍后我会把巡检结果整理到共享文档里。另外，今天上午各业务线的只读接口响应都很稳定，后台任务队列没有积压，监控面板上也没有新增提醒，值班同事按常规节奏继续观察即可。",
+          "textLen": 194,
+          "sentAt": 1797472724664,
+          "sentAtEnd": 1797472724704,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 2,
+          "caseKey": "C2-CH-02",
+          "sender": "u4",
+          "text": "会议室与办公区检查：三楼东侧会议室投影仪已重新对焦，白板笔补齐了黑蓝红三色，空调设定在 26 度；茶水间净水器滤芯倒计时还剩 18 天，储物柜钥匙已归还前台，消防通道没有堆放杂物，今天值日同事可以按清单逐项打勾确认。另外，储物间里的备用笔芯和便签纸我都重新归位了，标签朝外摆放方便取用；借出的订书机请记得在登记表上补一下归还日期，下午行政会再统一盘点一次。",
+          "textLen": 178,
+          "sentAt": 1797472725786,
+          "sentAtEnd": 1797472725829,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 3,
+          "caseKey": "C2-CH-03",
+          "sender": "u3",
+          "text": "昨晚的例行任务汇总：离线报表在凌晨两点十七分跑完，数据分区写入正常，文件大小 3.8GB 左右，校验和一致；导出任务共执行 42 个步骤，没有超时或重试，备库同步延迟一直低于 3 秒，早上交接时可以直接查看共享目录里的汇总表。另外，夜间批量任务的日志已经按日期归档，临时目录里的中间文件清理完毕，相关负责人确认过字段格式和昨天一致，后续如需补跑可以沿用同一份配置说明。",
+          "textLen": 184,
+          "sentAt": 1797472726910,
+          "sentAtEnd": 1797472726939,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 4,
+          "caseKey": "C2-CH-04",
+          "sender": "u4",
+          "text": "机房环境抄表：A 排机柜进风温度 22.4 度，出风温度 31.8 度，湿度 46%，UPS 负载 58%，电池组自检通过；B 排风扇转速正常，没有异响和告警灯，走线槽盖板已复位，门禁记录显示夜间只有值班同事进出过两次，整体状态平稳。另外，冷通道封闭胶条检查正常，备用照明和应急电源指示都能亮起，温湿度传感器的校准标签尚未到期，下周巡检时再复核一次记录即可。",
+          "textLen": 179,
+          "sentAt": 1797472728017,
+          "sentAtEnd": 1797472728045,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 5,
+          "caseKey": "C2-CH-05",
+          "sender": "u3",
+          "text": "文档整理进度：我上午把部署手册的目录重新排了一遍，删掉了重复的旧截图说明，补上了环境变量清单和一份示例配置；其中三个章节还缺负责人确认，已经标黄放在评审列表里，下午大家有空的话帮忙扫一眼，有错别字直接在批注里提。另外，术语表和常见问题页也同步调整了锚点链接，导出的 PDF 目录页码能对应上，旧版压缩包先留在归档目录，等确认无误后再统一清理。",
+          "textLen": 171,
+          "sentAt": 1797472729125,
+          "sentAtEnd": 1797472729154,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 6,
+          "caseKey": "C2-CH-06",
+          "sender": "u4",
+          "text": "构建镜像仓库清理：保留了最近三十天带版本号的镜像标签，删除了 27 个过期快照，释放空间约 41GB；清理脚本先做了只读预演，确认没有正在被引用的层之后才执行，回收站里留了一份清单，后续如需追溯可以按时间范围查找。另外，临时构建缓存也顺带清掉了大半，仓库索引压缩后拉取速度有所提升，清理报告已经上传到共享目录，包含删除清单和空间变化对比。",
+          "textLen": 169,
+          "sentAt": 1797472730233,
+          "sentAtEnd": 1797472730261,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 7,
+          "caseKey": "C2-CH-07",
+          "sender": "u3",
+          "text": "监控面板核对：告警规则里近七天触发了 6 次提醒，其中 4 次为夜间低峰期的短暂抖动，已自动恢复，另外 2 次是阈值调优前的测试消息；各业务看板的刷新间隔统一到 30 秒，颜色分级和说明文字也补全了，晚些时候我会关闭两个无人订阅的旧看板。另外，面板模板更新后已同步给值班同事，截图说明和指标口径放进了说明页，后续新增图表时可以直接复用现有样式。",
+          "textLen": 172,
+          "sentAt": 1797472731344,
+          "sentAtEnd": 1797472731371,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 8,
+          "caseKey": "C2-CH-08",
+          "sender": "u4",
+          "text": "办公网络排查：四楼东侧工位昨天偶尔掉线，我检查了交换机端口和网线水晶头，重新插紧后连续测试二十分钟正常；无线信道已经避开拥挤频段，AP 固件版本一致，目前没有发现丢包，后续两天再观察一下，如果有问题再约网络同事现场复测。另外，打印区那台交换机的指示灯状态也核对过，网线标签重新贴了一遍，方便以后按工位快速定位对应端口。",
+          "textLen": 159,
+          "sentAt": 1797472732451,
+          "sentAtEnd": 1797472732478,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 9,
+          "caseKey": "C2-CH-09",
+          "sender": "u3",
+          "text": "测试环境例行检查：预发集群里三个命名空间的 Pod 全部处于运行状态，节点磁盘使用率最高 47%，镜像拉取缓存命中正常；昨天新增的两条配置项已经生效，回滚脚本也复查过一遍，执行步骤和变量说明都写进了变更记录，下周一开始轮到下一组值班。另外，测试账号的权限清单和上月相比没有多余变更，临时开放的白名单已按约定回收，环境健康检查表已经更新到共享目录，大家有需要可以随时查看。",
+          "textLen": 185,
+          "sentAt": 1797472733560,
+          "sentAtEnd": 1797472733587,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 10,
+          "caseKey": "C2-CH-10",
+          "sender": "u4",
+          "text": "资产盘点登记：我核对了办公区 26 台显示器和 18 台笔记本的编号，有一台显示器标签磨损需要补贴，另外两把备用网线已经放回工具柜；盘点表按楼层和工位号排序更新完毕，领用记录和归还日期都补齐了，需要签字的话我下午送过去。另外，会议室转接头和投影遥控器的数量也顺便清点过，借用登记本上有一条信息缺了日期，已经和借用同事确认并在备注里补充完整。",
+          "textLen": 170,
+          "sentAt": 1797472734668,
+          "sentAtEnd": 1797472734695,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 11,
+          "caseKey": "C2-CH-11",
+          "sender": "u3",
+          "text": "周会材料准备：议题清单目前有六项，其中两项需要研发同步进度，一项需要行政确认场地安排；我把上次会议的行动项逐条复核了一遍，三项已完成、一项因等待外部反馈顺延，会议纪要模板和远程接入方式也已经发到日历邀请里，大家提前十分钟进会即可。另外，上次提到的资料目录已经整理成只读链接，历史会议记录按周归档，新同事可以很快找到对应的讨论背景和跟进人联系方式。",
+          "textLen": 173,
+          "sentAt": 1797472735778,
+          "sentAtEnd": 1797472735821,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 12,
+          "caseKey": "C2-CH-12",
+          "sender": "u4",
+          "text": "发布说明归档：昨天的常规版本说明已经整理成统一格式，包含变更摘要、影响模块、验证步骤和已知问题四部分，相关链接统一放到共享目录；历史版本按月份建了文件夹，索引页也更新了，方便后来同事按时间直接查找，不再翻聊天记录。另外，旧文档里的过期链接逐个检查过，能替换的已经替换，暂时无法访问的做了标记；归档规则也写进了使用说明，后续直接照模板填写即可。",
+          "textLen": 171,
+          "sentAt": 1797472736899,
+          "sentAtEnd": 1797472736931,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 13,
+          "caseKey": "C2-CH-13",
+          "sender": "u3",
+          "text": "电梯与门禁巡检：大楼客梯今天上午做过例行保养，运行记录和年检标签都在轿厢内可见；一楼门禁读卡器反应比平时慢一点，物业说正在排查线路，已临时安排保安值守侧门；前台还放了一把备用雨伞，下班晚的同事可以登记借用，明早归还即可。另外，货梯口的警示牌重新摆正了，消防栓前的通道保持畅通，巡检表上已经签字确认，若晚间有新的情况可以直接联系物业值班台。",
+          "textLen": 169,
+          "sentAt": 1797472738012,
+          "sentAtEnd": 1797472738055,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        },
+        {
+          "index": 14,
+          "caseKey": "C2-CH-14",
+          "sender": "u4",
+          "text": "环境清洁与物资补充：茶水间纸巾、一次性纸杯和洗手液都补满了，冰箱里贴了周末清理提醒，过期食品请及时处理；打印机旁边新增了废纸回收盒，饮水机滤芯更换记录已签字，会议室绿植浇过水，窗台遮阳帘也修复好了，整体检查和上周保持一致。另外，前台展示区的资料架重新分类整理过，旧展板已收进储物间，地面清洁和垃圾清运时间按物业新安排调整到晚间八点，请大家下班前把桌面物品归位。",
+          "textLen": 180,
+          "sentAt": 1797472739133,
+          "sentAtEnd": 1797472739161,
+          "note": "14 条约 200+ 字长消息（无 @，不含回答关键词），使最近 20 条窗口内历史字符超过 2400"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "4 个复用用户经真实 UI 登录成功",
+      "pass": true,
+      "detail": "owner:beownerpwrmy7:10852, u2:bedev1pwrmy7:10853, u3:bedev2pwrmy7:10854, u4:bedev3pwrmy7:10855",
+      "at": "2026-12-17T01:56:35.628Z"
+    },
+    {
+      "name": "群 M1 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=172 members=5 bot=10856",
+      "at": "2026-12-17T01:56:36.587Z"
+    },
+    {
+      "name": "M1 插入 17 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 1->1",
+      "at": "2026-12-17T01:57:08.536Z"
+    },
+    {
+      "name": "场景 M1 录屏视频已生成",
+      "pass": true,
+      "detail": "01-M1-窗口边界与记忆遗忘.webm 2627947 bytes",
+      "at": "2026-12-17T01:57:17.738Z"
+    },
+    {
+      "name": "群 M2 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=173 members=5 bot=10856",
+      "at": "2026-12-17T01:57:18.691Z"
+    },
+    {
+      "name": "M2 插入 20 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 2->2",
+      "at": "2026-12-17T01:57:57.953Z"
+    },
+    {
+      "name": "场景 M2 录屏视频已生成",
+      "pass": true,
+      "detail": "02-M2-记忆纠正覆盖与跨窗遗忘.webm 3002758 bytes",
+      "at": "2026-12-17T01:58:03.213Z"
+    },
+    {
+      "name": "群 M2B 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=174 members=5 bot=10856",
+      "at": "2026-12-17T01:58:04.161Z"
+    },
+    {
+      "name": "场景 M2B 录屏视频已生成",
+      "pass": true,
+      "detail": "03-M2B-跨群隔离.webm 438865 bytes",
+      "at": "2026-12-17T01:58:14.770Z"
+    },
+    {
+      "name": "群 C1 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=175 members=5 bot=10856",
+      "at": "2026-12-17T01:58:15.721Z"
+    },
+    {
+      "name": "场景 C1 录屏视频已生成",
+      "pass": true,
+      "detail": "04-C1-超长当前消息尾部问题.webm 1182950 bytes",
+      "at": "2026-12-17T01:58:33.792Z"
+    },
+    {
+      "name": "群 C2 创建并邀请 Agent 后端专家",
+      "pass": true,
+      "detail": "gid=176 members=5 bot=10856",
+      "at": "2026-12-17T01:58:34.737Z"
+    },
+    {
+      "name": "C2 插入 14 条普通消息无 @ 误触发",
+      "pass": true,
+      "detail": "botEvents 1->1",
+      "at": "2026-12-17T01:59:00.098Z"
+    },
+    {
+      "name": "场景 C2 录屏视频已生成",
+      "pass": true,
+      "detail": "05-C2-字符预算溢出丢当前问题.webm 3049307 bytes",
+      "at": "2026-12-17T01:59:05.369Z"
+    }
+  ],
+  "pageErrors": [],
+  "videos": [
+    {
+      "scenarioId": "M1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/01-M1-窗口边界与记忆遗忘.webm",
+      "relative": "videos/01-M1-窗口边界与记忆遗忘.webm",
+      "bytes": 2627947
+    },
+    {
+      "scenarioId": "M2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+      "relative": "videos/02-M2-记忆纠正覆盖与跨窗遗忘.webm",
+      "bytes": 3002758
+    },
+    {
+      "scenarioId": "M2B",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/03-M2B-跨群隔离.webm",
+      "relative": "videos/03-M2B-跨群隔离.webm",
+      "bytes": 438865
+    },
+    {
+      "scenarioId": "C1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/04-C1-超长当前消息尾部问题.webm",
+      "relative": "videos/04-C1-超长当前消息尾部问题.webm",
+      "bytes": 1182950
+    },
+    {
+      "scenarioId": "C2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文实测/videos/05-C2-字符预算溢出丢当前问题.webm",
+      "relative": "videos/05-C2-字符预算溢出丢当前问题.webm",
+      "bytes": 3049307
+    }
+  ],
+  "screenshots": [],
+  "uiChecks": {
+    "pageErrorCount": 0,
+    "groupsCreated": 5,
+    "videos": 5,
+    "screenshotsEnabled": false
+  }
+}
