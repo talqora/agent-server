@@ -1,0 +1,23 @@
+{
+  "checkedAt": "2026-12-17T02:49:27.209Z",
+  "ragTables": [
+    "agent_conversation_summaries",
+    "agent_eval_cases",
+    "agent_eval_corpus",
+    "agent_eval_datasets",
+    "agent_eval_results",
+    "agent_eval_runs",
+    "agent_knowledge_grants",
+    "agent_memories",
+    "agent_memory_watermarks",
+    "agents",
+    "alembic_version",
+    "inbound_events",
+    "knowledge_base_chunks",
+    "knowledge_base_documents",
+    "knowledge_base_events",
+    "knowledge_base_items",
+    "knowledge_bases",
+    "users"
+  ]
+}

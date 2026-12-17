@@ -1,0 +1,448 @@
+{
+  "users": [
+    {
+      "id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "email": "beownerpwrmy7@e2e.test",
+      "type": "user",
+      "ai_enabled": true
+    },
+    {
+      "id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "email": "bedev1pwrmy7@e2e.test",
+      "type": "user",
+      "ai_enabled": true
+    },
+    {
+      "id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "email": "bedev2pwrmy7@e2e.test",
+      "type": "user",
+      "ai_enabled": true
+    },
+    {
+      "id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "email": "bedev3pwrmy7@e2e.test",
+      "type": "user",
+      "ai_enabled": true
+    }
+  ],
+  "groups": [
+    {
+      "id": 184,
+      "name": "优化复测-C1-长消息-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "id": 185,
+      "name": "优化复测-C2-字符预算-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "id": 186,
+      "name": "优化复测-M1-所有者记忆-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "id": 187,
+      "name": "优化复测-M2-所有者更正-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "id": 188,
+      "name": "优化复测-M3-群消息命令-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "id": 189,
+      "name": "优化复测-M4-跨群隔离-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "id": 190,
+      "name": "优化复测-M5-LLM整理-qyjwe6",
+      "description": null,
+      "owner_id": 10852,
+      "created_at": "2026-12-17T02:49:08+00:00"
+    }
+  ],
+  "members": [
+    {
+      "group_id": 184,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "group_id": 184,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "group_id": 184,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "group_id": 184,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "group_id": 184,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:46:39+00:00"
+    },
+    {
+      "group_id": 185,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "group_id": 185,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "group_id": 185,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "group_id": 185,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "group_id": 185,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:46:58+00:00"
+    },
+    {
+      "group_id": 186,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "group_id": 186,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "group_id": 186,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "group_id": 186,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "group_id": 186,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:47:32+00:00"
+    },
+    {
+      "group_id": 187,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "group_id": 187,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "group_id": 187,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "group_id": 187,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "group_id": 187,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:48:06+00:00"
+    },
+    {
+      "group_id": 188,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "group_id": 188,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "group_id": 188,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "group_id": 188,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "group_id": 188,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:48:43+00:00"
+    },
+    {
+      "group_id": 189,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "group_id": 189,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "group_id": 189,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "group_id": 189,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "group_id": 189,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:48:56+00:00"
+    },
+    {
+      "group_id": 190,
+      "user_id": 10852,
+      "username": "beownerpwrmy7",
+      "nickname": "beownerpwrmy7",
+      "role": "owner",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:49:08+00:00"
+    },
+    {
+      "group_id": 190,
+      "user_id": 10853,
+      "username": "bedev1pwrmy7",
+      "nickname": "bedev1pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:49:08+00:00"
+    },
+    {
+      "group_id": 190,
+      "user_id": 10854,
+      "username": "bedev2pwrmy7",
+      "nickname": "bedev2pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:49:08+00:00"
+    },
+    {
+      "group_id": 190,
+      "user_id": 10855,
+      "username": "bedev3pwrmy7",
+      "nickname": "bedev3pwrmy7",
+      "role": "member",
+      "group_nickname": null,
+      "joined_at": "2026-12-17T02:49:08+00:00"
+    },
+    {
+      "group_id": 190,
+      "user_id": 10856,
+      "username": "agent_user_39",
+      "nickname": "后端专家",
+      "role": "member",
+      "group_nickname": "后端专家",
+      "joined_at": "2026-12-17T02:49:08+00:00"
+    }
+  ],
+  "conversations": [
+    {
+      "id": "group_184",
+      "conv_type": "group",
+      "title": "优化复测-C1-长消息-qyjwe6",
+      "next_seq": 4
+    },
+    {
+      "id": "group_185",
+      "conv_type": "group",
+      "title": "优化复测-C2-字符预算-qyjwe6",
+      "next_seq": 18
+    },
+    {
+      "id": "group_186",
+      "conv_type": "group",
+      "title": "优化复测-M1-所有者记忆-qyjwe6",
+      "next_seq": 19
+    },
+    {
+      "id": "group_187",
+      "conv_type": "group",
+      "title": "优化复测-M2-所有者更正-qyjwe6",
+      "next_seq": 22
+    },
+    {
+      "id": "group_188",
+      "conv_type": "group",
+      "title": "优化复测-M3-群消息命令-qyjwe6",
+      "next_seq": 2
+    },
+    {
+      "id": "group_189",
+      "conv_type": "group",
+      "title": "优化复测-M4-跨群隔离-qyjwe6",
+      "next_seq": 2
+    },
+    {
+      "id": "group_190",
+      "conv_type": "group",
+      "title": "优化复测-M5-LLM整理-qyjwe6",
+      "next_seq": 5
+    }
+  ]
+}

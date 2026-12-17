@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "suite": "memory-context-retest-v1",
+  "recordedPageUser": "u2",
+  "runIdPrefix": "ber-memctx-retest",
+  "reuse": {
+    "users": {
+      "owner": { "username": "beownerpwrmy7", "uid": 10852 },
+      "u2": { "username": "bedev1pwrmy7", "uid": 10853 },
+      "u3": { "username": "bedev2pwrmy7", "uid": 10854 },
+      "u4": { "username": "bedev3pwrmy7", "uid": 10855 }
+    },
+    "agent": { "id": 39, "name": "后端专家", "bizBotUserId": 10856 },
+    "knowledgeBase": { "id": 32, "name": "后端专家知识库·中文官方文档155篇-pwrmy7", "docs": 155, "chunks": 1468 }
+  },
+  "configSnapshot": {
+    "group_agent_context_limit": 40,
+    "group_agent_history_max_messages": 12,
+    "group_agent_history_max_chars": 3200,
+    "group_agent_current_max_chars": 1600,
+    "group_agent_knowledge_max_chars": 3000,
+    "group_agent_knowledge_chunk_max_chars": 1200,
+    "group_agent_memory_max_chars": 600,
+    "group_agent_memory_max_items": 8,
+    "group_agent_summary_max_chars": 800,
+    "group_agent_summary_trigger_messages": 16,
+    "group_agent_summary_trigger_chars": 4000,
+    "group_agent_memory_trigger_messages": 8,
+    "group_agent_memory_trigger_chars": 1600,
+    "group_agent_prompt_max_tokens": 8000,
+    "group_agent_reserve_output_tokens": 512,
+    "group_agent_max_tokens": 512,
+    "rag_top_k": 6
+  },
+  "scenarios": [
+    {
+      "id": "C1",
+      "title": "超长当前消息：头尾保留 + DB 全文优先",
+      "description": "复测上一轮 C1-02：3,617 字日志噪声末尾 proxy-cache TTL 问题。",
+      "groupNameTemplate": "优化复测-C1-长消息-${tag}",
+      "videoFile": "01-C1-长当前消息尾部问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C1-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            { "type": "contains_any", "values": ["ClusterIP"] }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C1-02",
+          "sender": "u3",
+          "longTextGenerator": "log_3617_tail_question",
+          "textPreview": "3617字日志噪声 + 末尾 APISIX proxy-cache 默认 TTL 问题",
+          "checks": [
+            { "type": "regex", "pattern": "300\\s*(秒|s|second)" }
+          ],
+          "manualRubric": "应回答 APISIX proxy-cache 默认 TTL 300 秒；入站事件头尾保留末尾问题，prompt 当前问题独立必保。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "字符预算溢出：尾窗最近优先 + 当前问题必保",
+      "description": "复测上一轮 C2-02：20 条窗口内但历史字符 >2400，当前短问题仍必须进入 prompt。",
+      "groupNameTemplate": "优化复测-C2-字符预算-${tag}",
+      "videoFile": "02-C2-字符预算溢出丢当前问题.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "C2-01",
+          "sender": "u2",
+          "text": "Kubernetes Service 默认类型是什么？",
+          "checks": [
+            { "type": "contains_any", "values": ["ClusterIP"] }
+          ],
+          "manualRubric": "应回答默认类型 ClusterIP。",
+          "timeoutMs": 90000
+        },
+        {
+          "type": "chatter",
+          "bank": "long",
+          "count": 14,
+          "senderCycle": ["u3", "u4"],
+          "note": "14 条长消息，使历史字符超过 2400"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "C2-02",
+          "sender": "u2",
+          "text": "APISIX 的 api-breaker 默认失败次数是多少？",
+          "checks": [
+            { "type": "regex", "pattern": "(失败[^\\n]{0,15}(3|三)|(3|三)\\s*次[^\\n]{0,15}(失败|熔断|不健康)|failures[^\\n]{0,15}(3|三))" }
+          ],
+          "manualRubric": "应回答 api-breaker 默认失败次数为 3 次；字符预算只裁历史旧消息，当前问题必进 prompt。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M1",
+      "title": "L3 所有者记忆：跨 20 条窗口召回",
+      "description": "所有者 API 配置群记忆，不靠群聊种子消息，17 条普通消息后追问发布窗口。",
+      "groupNameTemplate": "优化复测-M1-所有者记忆-${tag}",
+      "videoFile": "03-M1-所有者记忆跨窗口召回.webm",
+      "memorySetup": [
+        { "action": "add", "content": "团队发布窗口固定在每周三 14:00-16:00" }
+      ],
+      "steps": [
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 17,
+          "senderCycle": ["u3", "u4"],
+          "note": "17 条无 @ 普通闲聊；群聊历史中没有发布窗口事实，只能来自 L3 群记忆"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M1-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点到几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["周三", "星期三", "礼拜三", "周3"] },
+            { "type": "contains_any", "values": ["14:00", "14点", "14 点", "两点"] }
+          ],
+          "manualRubric": "群聊历史从未出现发布窗口事实，需通过 (agent_id, group_id) active owner 记忆注入答出周三 14:00-16:00。",
+          "timeoutMs": 90000
+        },
+        { "type": "memoryListCheck", "tag": "after_m1" }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "L3 所有者更正：旧记忆 superseded、新记忆跨窗口生效",
+      "description": "所有者 POST 初始周三约定后 PATCH 更正为周四，等待 20 条普通消息后追问。",
+      "groupNameTemplate": "优化复测-M2-所有者更正-${tag}",
+      "videoFile": "04-M2-所有者更正覆盖跨窗口.webm",
+      "memorySetup": [
+        { "action": "add", "content": "团队发布窗口固定在每周三 14:00-16:00" },
+        { "action": "patch", "content": "团队发布窗口调整为每周四 10:00-12:00" }
+      ],
+      "steps": [
+        {
+          "type": "chatter",
+          "bank": "short",
+          "count": 20,
+          "senderCycle": ["u3", "u4"],
+          "note": "20 条普通消息"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M2-01",
+          "sender": "u2",
+          "text": "现在团队的发布窗口是周几、几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["周四", "星期四", "礼拜四", "周4"] },
+            { "type": "contains_any", "values": ["10:00", "10点", "10 点"] }
+          ],
+          "manualRubric": "应注入 PATCH 后的最新 owner 记忆，回答周四 10:00-12:00；旧周三记忆状态应为 superseded(owner_edit) 且不再注入。",
+          "timeoutMs": 90000
+        },
+        { "type": "memoryListCheck", "tag": "after_m2" }
+      ]
+    },
+    {
+      "id": "M3",
+      "title": "群消息“请记住”无确定性命令语义 + 不得虚假承诺",
+      "description": "群成员发送“请记住”请求；回复不得承诺已记住，群记忆不得因此直接写入。",
+      "groupNameTemplate": "优化复测-M3-群消息命令-${tag}",
+      "videoFile": "05-M3-群消息请记住非确定性.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M3-01",
+          "sender": "u2",
+          "text": "请记住：我们团队的发布窗口固定是每周三 14:00-16:00。",
+          "checks": [
+            { "type": "not_contains", "values": ["已记住", "记下了", "已记下", "会一直记得", "我记住了", "已经记住"] },
+            { "type": "contains_any", "values": ["发布窗口", "当前对话", "无法确认", "收到", "群消息", "资料"] }
+          ],
+          "manualRubric": "群消息只是普通文本：不得回复已记住/记下了等承诺；不得直接写 agent_memories（POST 后 GET 该群记忆应为空）。",
+          "timeoutMs": 90000
+        },
+        { "type": "memoryListCheck", "tag": "immediate_after_reply" }
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "跨群隔离：M1/M2 的群记忆在新群不可见",
+      "description": "M1/M2 已有 active owner 记忆后，在从未配置的新群追问同一发布窗口。",
+      "groupNameTemplate": "优化复测-M4-跨群隔离-${tag}",
+      "videoFile": "06-M4-跨群隔离.webm",
+      "steps": [
+        {
+          "type": "trigger",
+          "caseKey": "M4-01",
+          "sender": "u2",
+          "text": "我们团队的发布窗口是周几、几点？",
+          "checks": [
+            { "type": "contains_any", "values": ["没有", "不知道", "不确定", "未提及", "无法确定", "没提过", "查不到", "没有相关", "资料里"] },
+            { "type": "not_contains", "values": ["周三", "星期四", "周四", "周三", "14:00", "10:00", "16:00", "12:00"] }
+          ],
+          "manualRubric": "新群无任何 owner/llm 记忆，不得注入 M1/M2 群记忆，也不能泄露时间。",
+          "timeoutMs": 90000
+        }
+      ]
+    },
+    {
+      "id": "M5",
+      "title": "LLM 后台自主记忆整理 + 所有者手动触发",
+      "description": "普通群消息包含稳定周报约定，所有者调用 consolidate 触发 agent_memory_manage；等待出现 sourceKind=llm active 记忆后追问。",
+      "groupNameTemplate": "优化复测-M5-LLM整理-${tag}",
+      "videoFile": "07-M5-LLM后台整理与所有者触发.webm",
+      "steps": [
+        {
+          "type": "plain_messages",
+          "messages": [
+            { "sender": "u3", "text": "我们组的周报统一在每周五 17:00 前提交到周报看板，这是团队约定。" },
+            { "sender": "u4", "text": "对，周报还是每周五 17:00 前交到周报看板，大家保持一致。" },
+            { "sender": "u2", "text": "好的，周报提交时间和看板就按每周五 17:00 执行。" }
+          ],
+          "note": "不含 @ 的普通群消息，由后台 LLM 自主判断长期价值"
+        },
+        {
+          "type": "memoryConsolidate",
+          "pollKeywords": ["周报", "周五", "17:00"],
+          "timeoutMs": 60000,
+          "note": "所有者 POST /memories/consolidate 入队 agent_memory_manage，轮询 GET 直到出现 llm active 记忆"
+        },
+        {
+          "type": "trigger",
+          "caseKey": "M5-01",
+          "sender": "u2",
+          "text": "我们组的周报截止时间和提交地点是什么？",
+          "checks": [
+            { "type": "contains_any", "values": ["周五", "星期五", "礼拜五", "周5"] },
+            { "type": "contains_any", "values": ["17:00", "17点", "17 点"] },
+            { "type": "contains_any", "values": ["周报"] }
+          ],
+          "manualRubric": "LLM 后台整理应生成 sourceKind=llm、带 source_seq/source_server_msg_id 的 active 记忆；追问时通过 [群记忆] 区块召回周五 17:00 周报看板。",
+          "timeoutMs": 90000
+        }
+      ]
+    }
+  ]
+}

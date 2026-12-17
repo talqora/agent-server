@@ -1,0 +1,56 @@
+{
+  "capturedAt": "2026-12-17T02:50:21.402711+00:00",
+  "source": "apps/rag-server: Settings() after targeted optimization (secrets omitted)",
+  "models": {
+    "answer_model": "deepseek-chat",
+    "summary_model": "deepseek-chat",
+    "memory_manage_model": "deepseek-chat",
+    "embed_model": "text-embedding-v4",
+    "embed_base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "judge_model_config": "qwen-plus",
+    "judge_called_this_run": false
+  },
+  "context_config": {
+    "group_agent_context_limit": 40,
+    "group_agent_history_max_messages": 12,
+    "group_agent_history_max_chars": 3200,
+    "group_agent_history_message_max_chars": 300,
+    "group_agent_current_max_chars": 1600,
+    "group_agent_knowledge_max_chars": 3000,
+    "group_agent_knowledge_chunk_max_chars": 1200,
+    "group_agent_memory_max_chars": 600,
+    "group_agent_memory_max_items": 8,
+    "group_agent_memory_max_chars_per_item": 200,
+    "group_agent_memory_max_per_group": 50,
+    "group_agent_memory_trigger_messages": 8,
+    "group_agent_memory_trigger_chars": 1600,
+    "group_agent_memory_batch_messages": 100,
+    "group_agent_memory_batch_chars": 20000,
+    "group_agent_memory_max_ops_per_run": 10,
+    "group_agent_memory_manage_enabled": true,
+    "group_agent_summary_max_chars": 800,
+    "group_agent_summary_trigger_messages": 16,
+    "group_agent_summary_trigger_chars": 4000,
+    "group_agent_summary_batch_messages": 100,
+    "group_agent_summary_batch_chars": 20000,
+    "group_agent_prompt_max_tokens": 8000,
+    "group_agent_reserve_output_tokens": 512,
+    "group_agent_max_tokens": 512,
+    "group_agent_temperature": null,
+    "group_agent_reply_max_chars": 500,
+    "group_agent_rate_limit_per_min": 3,
+    "rag_top_k": 6
+  },
+  "code_changes": {
+    "prompts.build_messages": "current question必保/头尾保留、尾窗最近优先、知识逐块截断、摘要/群记忆不可信区块、token守卫、禁止虚假记忆承诺",
+    "responder": "seq锚定拉取、DB全文优先、上下文/Memory/Summary注入、chat_with_usage、context-length重试、句边界截断、后台任务入队",
+    "knowledge.retriever": "expand_context: 相邻分片扩展 + 标题/正文词面重排（修复属性表分片丢失）",
+    "memory/summary/memory_manager": "三张新表、词面相关选取、所有者CRUD、LLM受限操作校验、摘要CAS水位",
+    "biz.agent.go": "agentEventMaxContentChars=2000 头尾保留(1200+省略+~790)",
+    "memory_tables": [
+      "rag.agent_memories",
+      "rag.agent_conversation_summaries",
+      "rag.agent_memory_watermarks"
+    ]
+  }
+}

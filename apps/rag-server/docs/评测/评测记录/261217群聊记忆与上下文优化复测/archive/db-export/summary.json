@@ -1,0 +1,180 @@
+{
+  "runId": "ber-memctx-retest-qyjwe6",
+  "tag": "qyjwe6",
+  "startedAt": "2026-12-17T02:46:23.166Z",
+  "finishedAt": "2026-12-17T02:49:27.209Z",
+  "users": {
+    "owner": {
+      "username": "beownerpwrmy7",
+      "uid": 10852
+    },
+    "u2": {
+      "username": "bedev1pwrmy7",
+      "uid": 10853
+    },
+    "u3": {
+      "username": "bedev2pwrmy7",
+      "uid": 10854
+    },
+    "u4": {
+      "username": "bedev3pwrmy7",
+      "uid": 10855
+    }
+  },
+  "groups": {
+    "C1": {
+      "id": 184,
+      "name": "优化复测-C1-长消息-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:46:40.057Z"
+    },
+    "C2": {
+      "id": 185,
+      "name": "优化复测-C2-字符预算-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:46:59.247Z"
+    },
+    "M1": {
+      "id": 186,
+      "name": "优化复测-M1-所有者记忆-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:47:32.586Z"
+    },
+    "M2": {
+      "id": 187,
+      "name": "优化复测-M2-所有者更正-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:06.465Z"
+    },
+    "M3": {
+      "id": 188,
+      "name": "优化复测-M3-群消息命令-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:44.288Z"
+    },
+    "M4": {
+      "id": 189,
+      "name": "优化复测-M4-跨群隔离-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:48:56.857Z"
+    },
+    "M5": {
+      "id": 190,
+      "name": "优化复测-M5-LLM整理-qyjwe6",
+      "agentId": 39,
+      "agentName": "后端专家",
+      "bizBotUserId": 10856,
+      "memberCount": 5,
+      "inviteStatus": 200,
+      "createdAt": "2026-12-17T02:49:09.169Z"
+    }
+  },
+  "agent": {
+    "id": 39,
+    "name": "后端专家",
+    "bizBotUserId": 10856
+  },
+  "knowledgeBase": {
+    "id": 32,
+    "name": "后端专家知识库·中文官方文档155篇-pwrmy7",
+    "docs": 155,
+    "chunks": 1468
+  },
+  "biz": {
+    "userCount": 4,
+    "groupCount": 7,
+    "memberRows": 35,
+    "messageCount": 72,
+    "messagesByConversation": {
+      "group_184": 4,
+      "group_185": 18,
+      "group_186": 19,
+      "group_187": 22,
+      "group_188": 2,
+      "group_189": 2,
+      "group_190": 5
+    }
+  },
+  "rag": {
+    "chunkCounts": [
+      {
+        "kb_id": 32,
+        "chunks": 1468
+      }
+    ],
+    "inboundEventCount": 9,
+    "memoryCount": 4,
+    "summaryCount": 3,
+    "watermarkCount": 5,
+    "relevantWorkerLogLines": 48
+  },
+  "videos": [
+    {
+      "scenarioId": "C1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/01-C1-长当前消息尾部问题.webm",
+      "relative": "videos/01-C1-长当前消息尾部问题.webm",
+      "bytes": 1320664
+    },
+    {
+      "scenarioId": "C2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/02-C2-字符预算溢出丢当前问题.webm",
+      "relative": "videos/02-C2-字符预算溢出丢当前问题.webm",
+      "bytes": 3155780
+    },
+    {
+      "scenarioId": "M1",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/03-M1-所有者记忆跨窗口召回.webm",
+      "relative": "videos/03-M1-所有者记忆跨窗口召回.webm",
+      "bytes": 1924938
+    },
+    {
+      "scenarioId": "M2",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/04-M2-所有者更正覆盖跨窗口.webm",
+      "relative": "videos/04-M2-所有者更正覆盖跨窗口.webm",
+      "bytes": 2300439
+    },
+    {
+      "scenarioId": "M3",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/05-M3-群消息请记住非确定性.webm",
+      "relative": "videos/05-M3-群消息请记住非确定性.webm",
+      "bytes": 480192
+    },
+    {
+      "scenarioId": "M4",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/06-M4-跨群隔离.webm",
+      "relative": "videos/06-M4-跨群隔离.webm",
+      "bytes": 474281
+    },
+    {
+      "scenarioId": "M5",
+      "file": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261217群聊记忆与上下文优化复测/videos/07-M5-LLM后台整理与所有者触发.webm",
+      "relative": "videos/07-M5-LLM后台整理与所有者触发.webm",
+      "bytes": 821284
+    }
+  ],
+  "screenshots": []
+}

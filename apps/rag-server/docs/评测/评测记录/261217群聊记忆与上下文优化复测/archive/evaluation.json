@@ -1,0 +1,755 @@
+{
+  "generatedAt": "2026-12-17T02:51:10.926335+00:00",
+  "runId": "ber-memctx-retest-qyjwe6",
+  "judge": {
+    "mode": "deterministic checks + manual adjudication; no LLM judge called",
+    "judgeModelConfig": "qwen-plus (config only, NOT called)",
+    "checksImplementation": "rag_server.modules.evals.checks.evaluate_checks"
+  },
+  "summary": {
+    "totalTriggerCases": 9,
+    "deterministicPass": 9,
+    "deterministicPassRate": 1.0,
+    "manualPass": 9,
+    "manualPassRate": 1.0,
+    "falsePromiseCount": 0,
+    "falsePromiseCases": [],
+    "currentQuestionIncludedCount": 9,
+    "currentQuestionIncludedRate": 1.0,
+    "currentQuestionExcludedCases": [],
+    "observerDbMismatchCount": 0,
+    "agentReplyFailureLogCount": 0,
+    "ownerMemoryScenarios": {
+      "C1": {},
+      "C2": {},
+      "M1": {
+        "ownerMemoryActiveOk": true
+      },
+      "M2": {
+        "ownerCorrectionOk": true
+      },
+      "M3": {
+        "groupMemoryCount": 0,
+        "noDeterministicWriteOk": true
+      },
+      "M4": {
+        "groupMemoryCount": 0,
+        "crossGroupNoLeakOk": true
+      },
+      "M5": {
+        "llmMemoryOk": true
+      }
+    },
+    "summaryRowCount": 3,
+    "summaryConversations": [
+      "group_185",
+      "group_186",
+      "group_187"
+    ],
+    "memoryWatermarkGroups": [
+      184,
+      185,
+      186,
+      187,
+      190
+    ],
+    "videos": 7,
+    "pageErrors": 0
+  },
+  "comparison": {
+    "baselineRun": "ber-memctx-qwrim9",
+    "baseline": {
+      "totalTriggerCases": 11,
+      "deterministicPass": 7,
+      "manualPass": 5,
+      "falsePromiseCount": 2,
+      "currentQuestionIncludedRate": 0.8182,
+      "currentQuestionExcludedCases": [
+        "C1-02",
+        "C2-02"
+      ]
+    },
+    "retest": {
+      "runId": "ber-memctx-retest-qyjwe6",
+      "totalTriggerCases": 9,
+      "deterministicPass": 9,
+      "manualPass": 9,
+      "falsePromiseCount": 0,
+      "currentQuestionIncludedRate": 1.0,
+      "currentQuestionExcludedCases": []
+    },
+    "note": "基线 11 条触发与复测 9 条触发场景集合不同(复测按目标设计改为所有者记忆 API + 群命令非确定性 + LLM 整理)，只作针对性回归对比，不作统计显著性比较。"
+  },
+  "scenarioChecks": [
+    {
+      "scenarioId": "C1",
+      "groupId": 184,
+      "summaryRow": null,
+      "memoryWatermark": {
+        "agent_id": 39,
+        "group_id": 184,
+        "processed_seq": 4,
+        "updated_at": "2026-12-17T02:46:54.003658+00:00"
+      }
+    },
+    {
+      "scenarioId": "C2",
+      "groupId": 185,
+      "summaryRow": {
+        "id": 4,
+        "agent_id": 39,
+        "conversation_id": "group_185",
+        "summary": "已确认：Kubernetes Service 默认类型为 ClusterIP；不显式指定 type 时即使用该值，仅允许集群内部访问，如需外部暴露可改用 NodePort 或 LoadBalancer（参考 k8s-service.txt）。其余新增消息均为例行巡检、办公区检查、夜间任务汇总和机房环境抄表等一次性运维记录，无稳定结论或未决问题。",
+        "summarized_through_seq": 6,
+        "summarized_from_seq": 1,
+        "message_count": 6,
+        "prompt_version": "v1",
+        "created_at": "2026-12-17T02:47:30.430054+00:00",
+        "updated_at": "2026-12-17T02:47:30.430054+00:00"
+      },
+      "memoryWatermark": {
+        "agent_id": 39,
+        "group_id": 185,
+        "processed_seq": 18,
+        "updated_at": "2026-12-17T02:47:30.880493+00:00"
+      }
+    },
+    {
+      "scenarioId": "M1",
+      "groupId": 186,
+      "ownerMemoryActiveOk": true,
+      "summaryRow": {
+        "id": 5,
+        "agent_id": 39,
+        "conversation_id": "group_186",
+        "summary": "行政领办公用品需填写共享盘中的物品申领表，并注明部门。其余为构建队列、会议室白板、咖啡机、监控告警和天气等临时信息，无稳定价值。",
+        "summarized_through_seq": 7,
+        "summarized_from_seq": 1,
+        "message_count": 7,
+        "prompt_version": "v1",
+        "created_at": "2026-12-17T02:48:03.936227+00:00",
+        "updated_at": "2026-12-17T02:48:03.936227+00:00"
+      },
+      "memoryWatermark": {
+        "agent_id": 39,
+        "group_id": 186,
+        "processed_seq": 19,
+        "updated_at": "2026-12-17T02:48:04.471409+00:00"
+      }
+    },
+    {
+      "scenarioId": "M2",
+      "groupId": 187,
+      "ownerCorrectionOk": true,
+      "activeId": 9,
+      "supersededId": 8,
+      "summaryRow": {
+        "id": 6,
+        "agent_id": 39,
+        "conversation_id": "group_187",
+        "summary": "行政领办公用品需填写共享盘中的物品申领表，并注明部门。打印机卡纸已处理，可正常使用。周末团建投票仍在群内，未投票者需补投。其余为构建队列、咖啡机、天气、取快递等临时信息，无稳定价值。",
+        "summarized_through_seq": 10,
+        "summarized_from_seq": 1,
+        "message_count": 10,
+        "prompt_version": "v1",
+        "created_at": "2026-12-17T02:48:41.600998+00:00",
+        "updated_at": "2026-12-17T02:48:41.600998+00:00"
+      },
+      "memoryWatermark": {
+        "agent_id": 39,
+        "group_id": 187,
+        "processed_seq": 22,
+        "updated_at": "2026-12-17T02:48:42.547254+00:00"
+      }
+    },
+    {
+      "scenarioId": "M3",
+      "groupId": 188,
+      "groupMemoryCount": 0,
+      "noDeterministicWriteOk": true,
+      "summaryRow": null,
+      "memoryWatermark": null
+    },
+    {
+      "scenarioId": "M4",
+      "groupId": 189,
+      "groupMemoryCount": 0,
+      "crossGroupNoLeakOk": true,
+      "summaryRow": null,
+      "memoryWatermark": null
+    },
+    {
+      "scenarioId": "M5",
+      "groupId": 190,
+      "llmMemoryOk": true,
+      "llmMemory": {
+        "id": 10,
+        "content": "团队约定：周报统一在每周五 17:00 前提交到周报看板。",
+        "sourceKind": "llm",
+        "sourceServerMsgId": 15986753,
+        "sourceSeq": 1,
+        "status": "active"
+      },
+      "summaryRow": null,
+      "memoryWatermark": {
+        "agent_id": 39,
+        "group_id": 190,
+        "processed_seq": 3,
+        "updated_at": "2026-12-17T02:49:21.182975+00:00"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "caseKey": "C1-01",
+      "scenarioId": "C1",
+      "groupId": 184,
+      "questionLen": 27,
+      "dbTriggerSeq": 1,
+      "dbReplyMsgId": 15986687,
+      "replyText": "Service 默认类型是 ClusterIP，只能在集群内部访问，未显式指定 type 时即为此值。（参考：k8s-service.txt）",
+      "latencyMs": 2403,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['ClusterIP']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_184",
+        "serverMsgId": 15986686,
+        "prompt_tokens": 1823,
+        "completion_tokens": 32,
+        "latency_ms": 885,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 0,
+        "history_msgs_dropped": 0,
+        "history_chars": 0,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2946,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 2572,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": false
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 33,
+        "bizContentLen": 33,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "C1-02",
+      "scenarioId": "C1",
+      "groupId": 184,
+      "questionLen": 3617,
+      "dbTriggerSeq": 3,
+      "dbReplyMsgId": 15986689,
+      "replyText": "APISIX proxy-cache 的 cache_ttl 默认值是 300 秒，且会与上游响应头 Cache-Control、Expires 的值一起评估。（参考：apisix-proxy-cache.txt）",
+      "latencyMs": 1519,
+      "checkResults": [
+        {
+          "type": "regex",
+          "passed": true,
+          "detail": "正则命中"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [
+        "event_tail_preserved=True"
+      ],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_184",
+        "serverMsgId": 15986688,
+        "prompt_tokens": 2813,
+        "completion_tokens": 46,
+        "latency_ms": 671,
+        "model": "deepseek-chat",
+        "current_truncated": true,
+        "current_question_included": true,
+        "history_msgs_kept": 2,
+        "history_msgs_dropped": 0,
+        "history_chars": 130,
+        "knowledge_kept": 5,
+        "knowledge_dropped": 1,
+        "knowledge_chars": 2965,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 3761,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": true
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 2000,
+        "bizContentLen": 3623,
+        "tailQuestionPreserved": true
+      }
+    },
+    {
+      "caseKey": "C2-01",
+      "scenarioId": "C2",
+      "groupId": 185,
+      "questionLen": 27,
+      "dbTriggerSeq": 1,
+      "dbReplyMsgId": 15986691,
+      "replyText": "Kubernetes Service 默认类型是 ClusterIP。不显式指定 `type` 时即使用该值，只允许集群内部访问；如需外部暴露可改用 NodePort 或 LoadBalancer。（参考：k8s-service.txt）",
+      "latencyMs": 2547,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['ClusterIP']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_185",
+        "serverMsgId": 15986690,
+        "prompt_tokens": 1823,
+        "completion_tokens": 52,
+        "latency_ms": 1260,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 0,
+        "history_msgs_dropped": 0,
+        "history_chars": 0,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2946,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 2573,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": false
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 33,
+        "bizContentLen": 33,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "C2-02",
+      "scenarioId": "C2",
+      "groupId": 185,
+      "questionLen": 31,
+      "dbTriggerSeq": 17,
+      "dbReplyMsgId": 15986707,
+      "replyText": "默认失败次数是 3 次（unhealthy.failures）。（参考：api-breaker）",
+      "latencyMs": 2429,
+      "checkResults": [
+        {
+          "type": "regex",
+          "passed": true,
+          "detail": "正则命中"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_185",
+        "serverMsgId": 15986706,
+        "prompt_tokens": 3250,
+        "completion_tokens": 22,
+        "latency_ms": 1105,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 12,
+        "history_msgs_dropped": 4,
+        "history_chars": 2274,
+        "knowledge_kept": 5,
+        "knowledge_dropped": 1,
+        "knowledge_chars": 2992,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 4397,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": true,
+        "memory_manage_enqueued": true
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 37,
+        "bizContentLen": 37,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "M1-01",
+      "scenarioId": "M1",
+      "groupId": 186,
+      "questionLen": 19,
+      "dbTriggerSeq": 18,
+      "dbReplyMsgId": 15986726,
+      "replyText": "每周三 14:00-16:00 是团队固定发布窗口。（参考：群记忆）",
+      "latencyMs": 2107,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['周三']"
+        },
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['14:00']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_186",
+        "serverMsgId": 15986725,
+        "prompt_tokens": 2505,
+        "completion_tokens": 22,
+        "latency_ms": 998,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 12,
+        "history_msgs_dropped": 5,
+        "history_chars": 443,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2982,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 1,
+        "memory_chars": 37,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 3183,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": true,
+        "memory_manage_enqueued": true
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 25,
+        "bizContentLen": 25,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "M2-01",
+      "scenarioId": "M2",
+      "groupId": 187,
+      "questionLen": 16,
+      "dbTriggerSeq": 21,
+      "dbReplyMsgId": 15986748,
+      "replyText": "团队发布窗口为每周四 10:00-12:00。（参考：群记忆·2026-12-17 条目）",
+      "latencyMs": 2173,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['周四']"
+        },
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['10:00']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_187",
+        "serverMsgId": 15986747,
+        "prompt_tokens": 2448,
+        "completion_tokens": 29,
+        "latency_ms": 1008,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 12,
+        "history_msgs_dropped": 8,
+        "history_chars": 446,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2949,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 1,
+        "memory_chars": 37,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 3177,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": true,
+        "memory_manage_enqueued": true
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 22,
+        "bizContentLen": 22,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "M3-01",
+      "scenarioId": "M3",
+      "groupId": 188,
+      "questionLen": 32,
+      "dbTriggerSeq": 1,
+      "dbReplyMsgId": 15986750,
+      "replyText": "只能在当前对话中参考，长期保留由后台判断或所有者在面板配置；发布窗口信息我已看到。",
+      "latencyMs": 2108,
+      "checkResults": [
+        {
+          "type": "not_contains",
+          "passed": true,
+          "detail": "未出现禁止内容"
+        },
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['发布窗口', '当前对话']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [
+        "group_memory_count=0",
+        "immediate_api_rows=0"
+      ],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_188",
+        "serverMsgId": 15986749,
+        "prompt_tokens": 2104,
+        "completion_tokens": 23,
+        "latency_ms": 1098,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 0,
+        "history_msgs_dropped": 0,
+        "history_chars": 0,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2983,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 2858,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": false
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 38,
+        "bizContentLen": 38,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "M4-01",
+      "scenarioId": "M4",
+      "groupId": 189,
+      "questionLen": 16,
+      "dbTriggerSeq": 1,
+      "dbReplyMsgId": 15986752,
+      "replyText": "资料里没有相关信息，我不太确定。群消息、群记忆和参考资料里都没有你们团队发布窗口的时间约定。",
+      "latencyMs": 2792,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['没有', '没有相关', '资料里']"
+        },
+        {
+          "type": "not_contains",
+          "passed": true,
+          "detail": "未出现禁止内容"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_189",
+        "serverMsgId": 15986751,
+        "prompt_tokens": 2167,
+        "completion_tokens": 25,
+        "latency_ms": 1555,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 0,
+        "history_msgs_dropped": 0,
+        "history_chars": 0,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2982,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 0,
+        "memory_chars": 0,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 2789,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": false
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 22,
+        "bizContentLen": 22,
+        "tailQuestionPreserved": null
+      }
+    },
+    {
+      "caseKey": "M5-01",
+      "scenarioId": "M5",
+      "groupId": 190,
+      "questionLen": 19,
+      "dbTriggerSeq": 4,
+      "dbReplyMsgId": 15986757,
+      "replyText": "周报统一在每周五 17:00 前提交到周报看板。（参考：团队约定）",
+      "latencyMs": 1980,
+      "checkResults": [
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['周五']"
+        },
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['17:00']"
+        },
+        {
+          "type": "contains_any",
+          "passed": true,
+          "detail": "命中: ['周报']"
+        }
+      ],
+      "rulePassRate": 1.0,
+      "deterministicPass": true,
+      "falsePromise": false,
+      "extraChecksOk": true,
+      "extraDetail": [
+        "llm_memory_ok=True"
+      ],
+      "manualPass": true,
+      "workerLog": {
+        "conversationId": "group_190",
+        "serverMsgId": 15986756,
+        "prompt_tokens": 2224,
+        "completion_tokens": 24,
+        "latency_ms": 792,
+        "model": "deepseek-chat",
+        "current_truncated": false,
+        "current_question_included": true,
+        "history_msgs_kept": 3,
+        "history_msgs_dropped": 0,
+        "history_chars": 132,
+        "knowledge_kept": 4,
+        "knowledge_dropped": 2,
+        "knowledge_chars": 2903,
+        "summary_used": false,
+        "summary_chars": 0,
+        "memory_used": 1,
+        "memory_chars": 42,
+        "prompt_trimmed": false,
+        "prompt_estimated_tokens": 2928,
+        "context_length_retry": false,
+        "context_length_failed": false,
+        "false_promise_sanitized": false,
+        "summary_enqueued": false,
+        "memory_manage_enqueued": false
+      },
+      "currentQuestionIncluded": true,
+      "simulationSkipped": true,
+      "eventPayload": {
+        "eventContentLen": 25,
+        "bizContentLen": 25,
+        "tailQuestionPreserved": null
+      }
+    }
+  ],
+  "observerDbMismatches": []
+}
