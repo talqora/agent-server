@@ -12,8 +12,10 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from agent_core.llm import LlmClient
 
@@ -21,6 +23,28 @@ from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
 from rag_server.modules.knowledge.store import KnowledgeChunkStore
 
 logger = logging.getLogger("rag_server.knowledge.retriever")
+
+
+def _lexical_terms(text: str) -> set[str]:
+    """检索扩展用的轻量词项: 英文/数字词(按非字母数字切分,含下划线拆分) + CJK 2-gram。"""
+    low = str(text or "").lower()
+    terms: set[str] = set()
+    for match in re.findall(r"[a-z0-9]+", low):
+        if len(match) >= 2:
+            terms.add(match)
+    for run in re.findall(r"[\u4e00-\u9fff]+", low):
+        for i in range(len(run) - 1):
+            terms.add(run[i : i + 2])
+    return terms
+
+
+def _lexical_overlap(query_terms: set[str], content: str, title: str) -> int:
+    """标题词命中权重 4、正文命中权重 1;命中标题的插件官方文档优先于教程/示例分片。"""
+    if not query_terms:
+        return 0
+    title_terms = _lexical_terms(title)
+    content_terms = _lexical_terms(content)
+    return 4 * len(query_terms & title_terms) + len(query_terms & content_terms)
 
 
 @dataclass(frozen=True)
@@ -61,8 +85,14 @@ class KnowledgeRetriever:
         kb_ids: Sequence[int],
         query: str,
         top_k: int,
+        *,
+        expand_context: bool = False,
     ) -> list[RetrievedChunk]:
-        """在当前用户自己的知识库范围内检索;非本人/未授权 KB 自动被过滤."""
+        """在当前用户自己的知识库范围内检索;非本人/未授权 KB 自动被过滤.
+
+        expand_context=True 时对命中文档做相邻分片扩展(例如属性表被切碎成多行 chunk 时,
+        命中描述片段也能带出后面的默认值表格分片),并在扩展候选上做轻量词面重排。
+        """
         text = query.strip()
         if not text or top_k <= 0 or not kb_ids:
             return []
@@ -90,6 +120,19 @@ class KnowledgeRetriever:
                     titles[(source_type, source_id)] = title
         kb_names = await self._repo.get_kb_names(allowed)
 
+        def _to_chunk(row: Any, score: float) -> RetrievedChunk:
+            return RetrievedChunk(
+                chunk_id=int(row.id),
+                chunk_index=int(row.chunk_index),
+                content=row.content,
+                score=float(score),
+                source_type=row.source_type,
+                source_id=int(row.source_id),
+                title=titles.get((row.source_type, int(row.source_id)), ""),
+                kb_id=int(row.kb_id),
+                kb_name=kb_names.get(int(row.kb_id), ""),
+            )
+
         results: list[RetrievedChunk] = []
         for hit in hits:
             if hit.owner_user_id != int(owner_user_id) or hit.kb_id not in allowed_set:
@@ -97,27 +140,63 @@ class KnowledgeRetriever:
             row = by_id.get(hit.chunk_id)
             if row is None or int(row.kb_id) != hit.kb_id:
                 continue
-            results.append(
-                RetrievedChunk(
-                    chunk_id=int(row.id),
-                    chunk_index=int(row.chunk_index),
-                    content=row.content,
-                    score=hit.score,
-                    source_type=row.source_type,
-                    source_id=int(row.source_id),
-                    title=titles.get((row.source_type, int(row.source_id)), ""),
-                    kb_id=int(row.kb_id),
-                    kb_name=kb_names.get(int(row.kb_id), ""),
-                )
-            )
+            results.append(_to_chunk(row, hit.score))
         results.sort(key=lambda item: item.score, reverse=True)
+
+        if expand_context and results:
+            query_terms = _lexical_terms(text)
+            # 对命中排名靠前的不同文档做相邻分片扩展(最多 4 个来源,每个命中 ±3 片)
+            source_groups: dict[tuple[int, str, int], list[RetrievedChunk]] = {}
+            for item in results:
+                key = (item.kb_id, item.source_type, item.source_id)
+                source_groups.setdefault(key, []).append(item)
+            expanded: dict[int, RetrievedChunk] = {item.chunk_id: item for item in results}
+            for source_key in list(source_groups)[:4]:
+                kb_id, source_type, source_id = source_key
+                try:
+                    source_chunks = await self._repo.list_chunks_by_source(
+                        kb_id=kb_id, source_type=source_type, source_id=source_id
+                    )
+                except Exception:
+                    logger.warning("相邻分片扩展失败 source=%s", source_key, exc_info=True)
+                    continue
+                hit_indexes = {item.chunk_index for item in source_groups[source_key]}
+                for row in source_chunks:
+                    idx = int(row.chunk_index)
+                    if (
+                        int(row.id) not in expanded
+                        and any(abs(idx - hit_idx) <= 3 for hit_idx in hit_indexes)
+                    ):
+                        anchor_score = max(
+                            (item.score for item in source_groups[source_key]),
+                            default=0.0,
+                        )
+                        expanded[int(row.id)] = _to_chunk(row, anchor_score * 0.95)
+            if expanded:
+                # 轻量词面重排: 标题命中权重 2、正文命中权重 1;再按原始向量分数决胜,
+                # 让含默认值属性表的相邻分片排到前面;返回仍不超过 top_k 条。
+                reranked = list(expanded.values())
+                reranked.sort(
+                    key=lambda item: (
+                        _lexical_overlap(query_terms, item.content, item.title),
+                        item.score,
+                    ),
+                    reverse=True,
+                )
+                results = reranked[: max(top_k, 1)]
         return results
 
     # 【RAG-89】按 Agent 的显式授权知识库检索。
     #
     # 【执行流程】查 agent_knowledge_grants(同 owner+query)得 kb_ids;无授权直接返回空不访问 LLM/Milvus,否则走 retrieve。
     async def retrieve_for_agent(
-        self, agent_id: int, owner_user_id: int, query: str, top_k: int
+        self,
+        agent_id: int,
+        owner_user_id: int,
+        query: str,
+        top_k: int,
+        *,
+        expand_context: bool = False,
     ) -> list[RetrievedChunk]:
         """按 Agent 的显式授权知识库检索;无授权返回空,不访问 Milvus/LLM."""
         kb_ids = await self._repo.get_agent_authorized_kb_ids(
@@ -125,4 +204,6 @@ class KnowledgeRetriever:
         )
         if not kb_ids:
             return []
-        return await self.retrieve(owner_user_id, kb_ids, query, top_k)
+        return await self.retrieve(
+            owner_user_id, kb_ids, query, top_k, expand_context=expand_context
+        )

@@ -432,3 +432,88 @@ class AgentEvalResult(Base):
     case_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ============ 会话滚动摘要 (L2) ============
+class AgentConversationSummary(Base):
+    """同一 (agent_id, conversation_id) 的滚动摘要与水位; 只覆盖最近原文尾窗之外的历史。"""
+
+    __tablename__ = "agent_conversation_summaries"
+    __table_args__ = (
+        UniqueConstraint("agent_id", "conversation_id", name="uq_agent_conversation_summary"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE")
+    )
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    summary: Mapped[str] = mapped_column(Text)
+    summarized_through_seq: Mapped[int] = mapped_column(BigInteger)
+    summarized_from_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    message_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    prompt_version: Mapped[str] = mapped_column(
+        String(16), default="v1", server_default=text("'v1'")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ 群级记忆 (L3) ============
+class AgentMemory(Base):
+    """按 (agent_id, group_id) 隔离的群级长期记忆; 变更只做软状态并保留历史与来源。"""
+
+    __tablename__ = "agent_memories"
+    __table_args__ = (
+        Index("ix_agent_memories_scope", "agent_id", "group_id", "status", "updated_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE")
+    )
+    group_id: Mapped[int] = mapped_column(BigInteger)
+    content: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default=text("'active'")
+    )
+    status_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source_kind: Mapped[str] = mapped_column(
+        String(16), default="llm", server_default=text("'llm'")
+    )
+    source_server_msg_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    source_seq: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_by_biz_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    superseded_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agent_memories.id"), nullable=True
+    )
+    deactivated_by_biz_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+# ============ LLM 记忆整理水位 ============
+class AgentMemoryWatermark(Base):
+    """每个 (agent_id, group_id) 已交给 LLM 记忆整理处理的最大消息 seq。"""
+
+    __tablename__ = "agent_memory_watermarks"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    agent_id: Mapped[int] = mapped_column(
+        ForeignKey(f"{SCHEMA}.agents.id", ondelete="CASCADE"), primary_key=True
+    )
+    group_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    processed_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

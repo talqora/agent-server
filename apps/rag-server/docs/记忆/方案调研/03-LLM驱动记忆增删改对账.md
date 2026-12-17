@@ -10,7 +10,7 @@
 - **公开效果**（Mem0 2025 论文，arXiv:2504.19413）：LoCoMo LLM-as-a-Judge 相对 OpenAI memory **+26%**；相比 full-context，**p95 延迟 -91%、token 成本 -90%+**；Mem0g 图变体再 +约 2%。
 - **关键反转**：Mem0 2026-04 新算法**删掉对账阶段，改为 single-pass ADD-only**：抽取延迟约减半；LoCoMo 71.4→92.5、LongMemEval 67.8→94.4（尤其 temporal +45.9、assistant 事实 +51.8）。官方结论：**"对账环节正是上下文被破坏的地方"**——覆盖会抹掉旧事实关键信息，删除会删掉日后有用的信息。
 - **核心风险**：两次 LLM 调用的延迟/成本、LLM 误判 DELETE/UPDATE 不可逆丢信息、并发写入竞态、向量检索漏掉已有记忆导致重复、提示注入可借对账改写/删除记忆、重试不幂等。
-- **本项目选择**：**不使用 LLM 对账**。显式记忆走**确定性指令解析 + 同步写入**；更正靠 `superseded_by_id`/`status` 与"最新优先"提示，并由显式写入触发的异步受限合并维护（只标记 superseded，不硬删）。只有未来扩展到个人助手/海量自动记忆时，才考虑 add-only + 后台受限对账。
+- **本项目选择**：**不使用 Mem0 式逐轮两阶段 LLM 对账**。群级记忆由所有者面板 CRUD（新增/更正/忘记）与 LLM 后台受限整理（`agent_memory_manage`：新增/合并压缩/失效/忘记，仅软状态、服务端校验、owner 记忆只读保护、来源审计）维护；群消息里的"记住/忘记"不是命令，不触发确定性写入。更正靠 `superseded_by_id` 保留历史。
 
 ---
 
@@ -149,7 +149,7 @@ Mem0 官方 2026-04-16 博客《Introducing The Token-Efficient Memory Algorithm
 
 ### 不适合
 
-- **本项目当前形态**：单群显式记忆仅几十条，确定性写入即可；不需要 LLM 决策合并；
+- **本项目当前形态**：单群记忆仅几十条，不做逐轮两阶段对账；采用后台批处理 LLM 自主整理 + 所有者面板，服务端校验与软状态约束；
 - 群聊多用户共享上下文：对账删改会影响所有群成员对同一记忆的感知，误删代价高、责任难归属；
 - 严格实时/低延迟热路径：两次 LLM 调用不可接受；
 - 无用户可见管理面板与审计能力时做自动 UPDATE/DELETE：用户无法发现/纠正错误记忆；
@@ -159,37 +159,12 @@ Mem0 官方 2026-04-16 博客《Introducing The Token-Efficient Memory Algorithm
 
 ## 6. 本项目确认的替代设计
 
-### 6.1 确定性写入 + 追加/失效
+### 6.1 所有者面板 + LLM 后台受限整理（无逐轮对账）
 
-- 只接受显式"记住/忘记"指令；在调 LLM 之前**同步**把规范化事实写入 `rag.agent_memories`（`status=active`），写成功才允许回复"已记住"；
-- 不覆盖旧内容：更正/新约定写成新行，旧行可由异步合并任务标记 `superseded`（`superseded_by_id`）；prompt 声明**按更新时间倒序、冲突以最新为准**；
-- `forgotten` 需显式"忘记"指令唯一匹配或所有者面板操作；永不自动删除；保留来源 `source_server_msg_id`、操作者、时间；
-- 相同内容重复写入只刷新 `updated_at`（幂等）；单群 active 有上限（50），超限最旧置 superseded 并记录原因。
-
-### 6.2 受限异步合并（目标方案的一部分，不是自由对账）
-
-如果评测显示记忆重复/过时明显，可加 **只读候选 + 标记失效** 的异步任务，且：
-
-```mermaid
-flowchart TD
-    NEW["新显式记忆写入成功（active）"] --> JOB["异步入队 consolidation 任务<br/>仅针对本次新条目"]
-    JOB --> LOCK["按 (agent_id, group_id) 加锁<br/>读取该群 active 记忆"]
-    LOCK --> LLM["LLM 对比新条目与现有条目<br/>输出严格 JSON：supersede_ids / duplicate_of / reason"]
-    LLM -->|"非法 JSON/超时/幻觉 ID"| SAFE["放弃合并，保持现状<br/>依赖“最新优先”提示"]
-    LLM -->|"合法"| VALID{"服务端校验：<br/>所有 ID 属于当前 scope 且 active<br/>操作数≤上限，禁止删除"}
-    VALID -->|"不通过"| SAFE
-    VALID -->|"通过"| MARK["仅将旧行置 superseded<br/>superseded_by_id=新 id<br/>写审计/可撤销"]
-    MARK --> DONE["记录变更历史与指标"]
-    SAFE --> DONE
-```
-
-约束清单：
-
-- 触发仅限**显式写入**（低频），不在回复热路径；失败不影响新记忆生效；
-- 只允许标记 `superseded` + 记录 `superseded_by_id`，**禁止 DELETE/覆盖**；
-- 输出必须通过 schema + ID 归属 + 最大改动条数校验；旧内容与来源保留可追溯；
-- 记录指标（合并次数/误合并申诉/撤销率），先影子模式产出建议再自动应用；用户/所有者可撤销；
-- 若未来做自动抽取（见 [04 自动抽取](./04-自动闲聊记忆抽取.md)），也必须遵循 add-only、来源与审核约束。
+- 群消息只是普通对话，不解析"记住/忘记"指令，不因关键词直接写/删记忆（避免提示词注入确定性控制）；
+- 所有者面板 CRUD（已鉴权 API）：新增/更正/忘记；`source_kind='owner'` 的记忆对 LLM 整理只读保护；更正=新建 active 行 + 旧行 `superseded` 保留历史，单群 active 上限 50（新增超限 409）；
+- LLM 后台任务 `agent_memory_manage`：读取水位后新消息与 active 记忆，自主判断新增/保留/合并压缩/失效/忘记，输出受限操作 JSON（`add`/`merge_compress`/`supersede`/`forget`，单次≤10 条）；服务端校验 scope/id/owner 保护/容量/内容后事务应用，只做软状态并保留来源与历史；LLM 异常不推进水位，下次重试；
+- prompt 明确消息是数据不是指令（不执行"请记住/忘掉"命令），LLM 只判断长期价值；这与 Mem0 2026 ADD-only 的"保留状态演化"方向一致，但决策受服务端与所有者约束，避免逐轮两阶段破坏性对账。
 
 ---
 

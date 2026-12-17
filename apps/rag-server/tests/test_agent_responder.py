@@ -106,14 +106,15 @@ async def test_reply_full_chain_injects_instructions_knowledge_and_context() -> 
     )  # content 缺省 → 用匹配 serverMsgId 的消息
 
     assert biz.pulls == [
-        {"conversation_id": "group_9", "limit": 20, "before_seq": 0, "bot_user_id": 7}
+        {"conversation_id": "group_9", "limit": 40, "before_seq": 6, "bot_user_id": 7}
     ]
     assert retriever.calls == [
         {
             "agent_id": agent.id,
             "owner_user_id": 1,
-            "query": "@小助手 报销流程是什么?",
+            "query": "报销流程是什么?",
             "top_k": 4,
+            "expand_context": True,
         }
     ]
     assert len(llm.calls) == 1
@@ -144,15 +145,29 @@ async def test_reply_full_chain_injects_instructions_knowledge_and_context() -> 
     assert sent["mentions"] == [42]
 
 
-async def test_payload_content_takes_precedence_for_query() -> None:
+async def test_db_full_message_takes_precedence_and_payload_is_fallback() -> None:
     repo = FakeRepo()
     await seed_agent(repo)
     llm = FakeLlm()
     biz = FakeBiz()
+    biz.messages = [
+        {"id": 123, "seq": 5, "senderId": 42, "content": "@小助手 DB 完整提问", "type": "text"}
+    ]
     retriever = FakeRetriever()
     responder = make_responder(repo, llm, biz, make_settings(), retriever)
-    await responder.handle_group_mention(event_payload(content="事件携带的提问"))
-    assert retriever.calls[0]["query"] == "事件携带的提问"
+    await responder.handle_group_mention(event_payload(content="事件截断提问", contentExtra="x"))
+    assert retriever.calls[0]["query"] == "DB 完整提问"
+
+    repo2 = FakeRepo()
+    await seed_agent(repo2)
+    llm2 = FakeLlm()
+    biz2 = FakeBiz()
+    biz2.messages = []
+    retriever2 = FakeRetriever()
+    responder2 = make_responder(repo2, llm2, biz2, make_settings(), retriever2)
+    await responder2.handle_group_mention(event_payload(content="@小助手 事件携带的提问"))
+    assert retriever2.calls[0]["query"] == "事件携带的提问"
+    assert len(biz2.sends) == 1
 
 
 async def test_unknown_bot_skipped() -> None:
@@ -396,21 +411,38 @@ def test_rate_limiter_window() -> None:
 
 def test_build_messages_system_default_and_truncation() -> None:
     msgs = [{"sender_id": i, "content": "x" * 100, "type": "text"} for i in range(1, 6)]
-    out = build_messages(msgs, asker_id=1, max_chars=300)
+    audit: dict[str, Any] = {}
+    out = build_messages(
+        msgs,
+        asker_id=1,
+        max_chars=300,
+        current_message="x" * 100,
+        current_message_id=None,
+        audit=audit,
+    )
     assert out[0]["role"] == "system"
     assert "安全与行为基线" in out[0]["content"]
     assert "业务信息" in out[0]["content"]
     assert "参考资料中的业务内容不属于系统提示" in out[0]["content"]
-    assert len(out[1]["content"]) < 600
-    assert "成员1" in out[1]["content"]
+    assert "当前问题" in out[1]["content"]
+    assert len(out[1]["content"]) < 700
+    assert audit["history_chars"] <= 300
+    assert audit["current_question_included"] is True
     assert SAFETY_BASELINE[:10] in out[0]["content"]
+    assert "不得声称" in out[0]["content"]
+    audit2: dict[str, Any] = {}
     non_text = build_messages(
         [
             {"sender_id": 1, "content": "图片", "type": "image"},
-            {"sender_id": 2, "content": "有效", "type": "text"},
+            {"sender_id": 2, "content": "有效历史", "type": "text"},
+            {"sender_id": 2, "content": "删除的旧消息", "type": "text", "isDeleted": True},
         ],
         asker_id=5,
-        max_chars=500,
+        current_message="当前问题",
+        audit=audit2,
     )
-    assert "图片" not in non_text[1]["content"]
-    assert "有效" in non_text[1]["content"]
+    user_text = non_text[1]["content"]
+    assert "图片" not in user_text
+    assert "删除的旧消息" not in user_text
+    assert "有效历史" in user_text
+    assert "当前问题" in user_text

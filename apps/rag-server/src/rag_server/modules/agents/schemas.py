@@ -58,3 +58,16 @@ class AgentOut(CamelModel):
     knowledge_base_count: int
     created_at: datetime
     updated_at: datetime
+
+
+class MemoryCreateReq(CamelModel):
+    group_id: int
+    content: str
+
+
+class MemoryUpdateReq(CamelModel):
+    content: str
+
+
+class MemoryConsolidateReq(CamelModel):
+    group_id: int

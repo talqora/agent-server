@@ -87,12 +87,18 @@ class LlmClient:
         )
 
     async def chat_with_usage(
-        self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
+        self,
+        messages: Iterable[ChatCompletionMessageParam],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> ChatResult:
         """非流式 chat,额外返回 prompt/completion tokens 与端到端耗时。"""
         kwargs: dict[str, Any] = {}
         if temperature is not None:
             kwargs["temperature"] = temperature
+        if max_tokens is not None:
+            kwargs["max_tokens"] = int(max_tokens)
         await self._ensure_quota()
         start = time.perf_counter()
         resp = await self._client.chat.completions.create(
@@ -109,10 +115,16 @@ class LlmClient:
         )
 
     async def chat(
-        self, messages: Iterable[ChatCompletionMessageParam], *, temperature: float | None = None
+        self,
+        messages: Iterable[ChatCompletionMessageParam],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
     ) -> str:
         """非流式 chat,返回 assistant 文本。temperature 不传则由模型侧默认(0-2)。"""
-        result = await self.chat_with_usage(messages, temperature=temperature)
+        result = await self.chat_with_usage(
+            messages, temperature=temperature, max_tokens=max_tokens
+        )
         return result.content
 
     async def chat_stream(

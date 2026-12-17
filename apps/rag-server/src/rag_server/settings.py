@@ -126,15 +126,45 @@ class Settings(BaseServiceSettings):
     agent_internal_token: str = ""
 
     # ── 群内 @ 应答(AgentResponder)──
-    # 拉本群最近 N 条消息作为应答上下文
-    group_agent_context_limit: int = 20
+    # 锚定拉取页大小(含非文本/删除过滤余量,最多翻 2 页)
+    group_agent_context_limit: int = 40
     # 每 (agent, 群) 每分钟最多应答次数(防刷屏)
     group_agent_rate_limit_per_min: int = 3
-    # 拼 prompt 的群消息原文字符上限(超长截断,控制 token 成本)
+    # 兼容旧配置保留(新代码使用下方分块预算;默认 0 表示不用于新组装)
     group_agent_context_max_chars: int = 2400
-    # 注入 prompt 的参考资料字符上限(超长截断)
+    # 最近文本消息尾窗(不含当前问题)
+    group_agent_history_max_messages: int = 12
+    group_agent_history_max_chars: int = 3200
+    group_agent_history_message_max_chars: int = 300
+    # 当前问题预算(超长保留头 800 + 尾 800)
+    group_agent_current_max_chars: int = 1600
+    # 注入 prompt 的参考资料字符上限(逐块截断,不整块丢弃后续 rank)
     group_agent_knowledge_max_chars: int = 3000
-    # 回复长度上限(轻量校验:超出截断,防刷屏)
+    group_agent_knowledge_chunk_max_chars: int = 1200
+    # 群级记忆注入预算与选取
+    group_agent_memory_max_chars: int = 600
+    group_agent_memory_max_items: int = 8
+    group_agent_memory_max_chars_per_item: int = 200
+    group_agent_memory_max_per_group: int = 50
+    group_agent_memory_trigger_messages: int = 8
+    group_agent_memory_trigger_chars: int = 1600
+    group_agent_memory_batch_messages: int = 100
+    group_agent_memory_batch_chars: int = 20000
+    group_agent_memory_max_ops_per_run: int = 10
+    group_agent_memory_manage_enabled: bool = True
+    # 会话摘要(L2)预算/触发/批处理
+    group_agent_summary_max_chars: int = 800
+    group_agent_summary_trigger_messages: int = 16
+    group_agent_summary_trigger_chars: int = 4000
+    group_agent_summary_batch_messages: int = 100
+    group_agent_summary_batch_chars: int = 20000
+    # 总体 token 守卫(保守估算 CJK*1.0 + 其他/3;0=关闭)与输出预留
+    group_agent_prompt_max_tokens: int = 8000
+    group_agent_reserve_output_tokens: int = 512
+    # 群应答生成参数(温度空则厂商默认)
+    group_agent_max_tokens: int = 512
+    group_agent_temperature: float | None = None
+    # 回复长度上限(按句边界截断,防刷屏)
     group_agent_reply_max_chars: int = 500
 
     # ── Agent 效果评测平台(异步 worker 执行)──

@@ -14,7 +14,7 @@ import signal
 from contextlib import suppress
 
 from agent_core.logging import setup_logging
-from agent_core.queue import RunJobConsumer
+from agent_core.queue import RunJobConsumer, RunJobProducer
 
 from rag_server.context import CoreContext, build_core, close_core
 from rag_server.modules.agents.processor import RunProcessor
@@ -97,7 +97,9 @@ async def _run() -> None:
             logger.warning("已将 %d 个中断的评测运行标记为 failed", stale)
     except Exception:
         logger.exception("清理中断评测运行失败(忽略,继续启动)")
-    processor = RunProcessor(ctx)
+    job_producer = RunJobProducer(settings.pulsar_url, settings.pulsar_topic)
+    await job_producer.start()
+    processor = RunProcessor(ctx, producer=job_producer)
     consumer = RunJobConsumer(
         settings.pulsar_url,
         settings.pulsar_topic,
@@ -127,6 +129,7 @@ async def _run() -> None:
     await consumer.stop()
     await consume_task
     await consumer.close()
+    await job_producer.close()
     reconcile_task.cancel()
     with suppress(asyncio.CancelledError):
         await reconcile_task

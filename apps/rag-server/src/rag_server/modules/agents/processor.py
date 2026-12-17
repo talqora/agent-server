@@ -15,12 +15,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any, cast
 
 from agent_core.billing import billing_local_user_id, billing_subject
 from agent_core.queue import (
     RUN_JOB_KIND_AGENT_EVAL,
     RUN_JOB_KIND_AGENT_EVENT,
+    RUN_JOB_KIND_AGENT_MEMORY_MANAGE,
+    RUN_JOB_KIND_AGENT_SUMMARY,
     RUN_JOB_KIND_KB_KNOWLEDGE_INGEST,
     RunJob,
 )
@@ -28,8 +31,11 @@ from sqlalchemy import func, select, update
 
 from rag_server.context import CoreContext
 from rag_server.db.models import InboundEvent
+from rag_server.modules.agents.memory import MemoryStore
+from rag_server.modules.agents.memory_manager import MemoryManagerService
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.responder import AgentResponder
+from rag_server.modules.agents.summary import SummaryService, SummaryStore
 from rag_server.modules.evals.judge import build_judge_llm
 from rag_server.modules.evals.repository import EvalRepository
 from rag_server.modules.evals.runner import AgentEvalRunner
@@ -37,10 +43,14 @@ from rag_server.modules.knowledge.ingestion import KnowledgeIngestion
 from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
 from rag_server.modules.knowledge.retriever import KnowledgeRetriever
 
+_SUMMARY_RUN_RE = re.compile(r"^agent-summary-(\d+)-(\d+)$")
+_MEMORY_MANAGE_RUN_RE = re.compile(r"^agent-memory-manage-(\d+)-(\d+)$")
+
 
 class RunProcessor:
-    def __init__(self, ctx: CoreContext) -> None:
+    def __init__(self, ctx: CoreContext, producer: Any | None = None) -> None:
         self._ctx = ctx
+        self._producer = producer
         self._logger = logging.getLogger("rag_server.processor")
         self._repo = AgentRepository(ctx.session_factory)
         self._knowledge_repo = KnowledgeBaseRepository(ctx.session_factory)
@@ -50,6 +60,22 @@ class RunProcessor:
             store=ctx.knowledge_store,
             settings=ctx.settings,
             storage=ctx.document_storage,
+        )
+        self._memory_store = MemoryStore(ctx.session_factory)
+        self._summary_store = SummaryStore(ctx.session_factory)
+        self._summary_service = SummaryService(
+            store=self._summary_store,
+            repo=self._repo,
+            llm=ctx.llm,
+            biz=ctx.biz_client,
+            settings=ctx.settings,
+        )
+        self._memory_manager = MemoryManagerService(
+            store=self._memory_store,
+            repo=self._repo,
+            llm=ctx.llm,
+            biz=ctx.biz_client,
+            settings=ctx.settings,
         )
         self._responder: AgentResponder | None = None
         if ctx.biz_client is not None:
@@ -62,6 +88,9 @@ class RunProcessor:
                 biz=ctx.biz_client,
                 settings=ctx.settings,
                 retriever=retriever,
+                memory_store=self._memory_store,  # type: ignore[arg-type]
+                summary_store=self._summary_store,  # type: ignore[arg-type]
+                job_sender=producer,
             )
         self._eval_repo = EvalRepository(ctx.session_factory)
         self._eval_tasks: set[asyncio.Task[None]] = set()
@@ -81,7 +110,41 @@ class RunProcessor:
         if job.kind == RUN_JOB_KIND_AGENT_EVAL:
             self._spawn_eval(job)
             return
+        if job.kind == RUN_JOB_KIND_AGENT_SUMMARY:
+            await self._process_summary_job(job)
+            return
+        if job.kind == RUN_JOB_KIND_AGENT_MEMORY_MANAGE:
+            await self._process_memory_manage_job(job)
+            return
         self._logger.warning("未知 job.kind,忽略: run=%s kind=%s", job.run_id, job.kind)
+
+    async def _process_summary_job(self, job: RunJob) -> None:
+        match = _SUMMARY_RUN_RE.match(job.run_id)
+        if not match:
+            self._logger.warning("agent_summary run_id 无法解析,跳过: %s", job.run_id)
+            return
+        agent_id, group_id = int(match.group(1)), int(match.group(2))
+        try:
+            stats = await self._summary_service.run_job(agent_id, group_id)
+            self._logger.info(
+                "agent_summary 作业完成 run=%s status=%s", job.run_id, stats.get("status")
+            )
+        except Exception:
+            self._logger.exception("agent_summary 作业异常 run=%s", job.run_id)
+
+    async def _process_memory_manage_job(self, job: RunJob) -> None:
+        match = _MEMORY_MANAGE_RUN_RE.match(job.run_id)
+        if not match:
+            self._logger.warning("agent_memory_manage run_id 无法解析,跳过: %s", job.run_id)
+            return
+        agent_id, group_id = int(match.group(1)), int(match.group(2))
+        try:
+            stats = await self._memory_manager.run_job(agent_id, group_id)
+            self._logger.info(
+                "agent_memory_manage 作业完成 run=%s status=%s", job.run_id, stats.get("status")
+            )
+        except Exception:
+            self._logger.exception("agent_memory_manage 作业异常 run=%s", job.run_id)
 
     # 【RAG-63】把 agent_eval 作业启动为后台任务(评测可能跑数十秒~数分钟,不阻塞群 @ 消费)。
     #

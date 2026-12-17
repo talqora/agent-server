@@ -491,15 +491,22 @@ class FakeLlm:
         self,
         *,
         reply: str = "你好,我是 Agent",
+        replies: list[str] | None = None,
         raise_on_chat: bool = False,
         raise_on_embed: bool = False,
+        chat_errors: list[Exception | None] | None = None,
     ) -> None:
         self.reply = reply
+        self.replies = list(replies) if replies is not None else None
         self.raise_on_chat = raise_on_chat
         self.raise_on_embed = raise_on_embed
+        self.chat_errors = list(chat_errors or [])
         self.embed_calls: list[list[str]] = []
         self.calls: list[list[Any]] = []
         self.billing_local_ids: list[int | None] = []
+        self.temperatures: list[float | None] = []
+        self.max_tokens: list[int | None] = []
+        self.chat_model = "fake-chat"
 
     async def embed(self, input: str | list[str]) -> list[list[float]]:
         batch = [input] if isinstance(input, str) else input
@@ -508,12 +515,42 @@ class FakeLlm:
             raise RuntimeError("embedding 服务不可用")
         return [[0.1, 0.2, 0.3] for _ in batch]
 
-    async def chat(self, messages: Any, *, temperature: float | None = None) -> str:
+    async def chat_with_usage(
+        self,
+        messages: Any,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> Any:
+        self.calls.append(list(messages))
+        self.temperatures.append(temperature)
+        self.max_tokens.append(max_tokens)
+        self.billing_local_ids.append(billing_local_user_id.get())
+        if self.chat_errors:
+            err = self.chat_errors.pop(0)
+            if err is not None:
+                raise err
         if self.raise_on_chat:
             raise RuntimeError("LLM 服务不可用")
-        self.calls.append(list(messages))
-        self.billing_local_ids.append(billing_local_user_id.get())
-        return self.reply
+        content = self.replies.pop(0) if self.replies else self.reply
+        return SimpleNamespace(
+            content=content,
+            prompt_tokens=12,
+            completion_tokens=3,
+            latency_ms=5,
+        )
+
+    async def chat(
+        self,
+        messages: Any,
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> str:
+        result = await self.chat_with_usage(
+            messages, temperature=temperature, max_tokens=max_tokens
+        )
+        return str(result.content)
 
 
 class FakeStore:
@@ -597,6 +634,8 @@ class FakeBiz:
         self.raise_on_pull = False
         self.raise_on_send_bot: int | None = None
         self.raise_on_group_info = False
+        self.has_more = False
+        self.next_before_seq = 0
 
     async def provision_agent(
         self, agent_id: int, owner_user_id: int, name: str, avatar: str | None = None
@@ -646,7 +685,19 @@ class FakeBiz:
         )
         if self.raise_on_pull:
             raise BizAPIError(500, "pull 失败")
-        return {"success": True, "data": self.messages, "hasMore": False, "beforeSeq": 0}
+        data = list(self.messages)
+        if before_seq > 0:
+            data = [
+                m
+                for m in data
+                if int(m.get("seq", 0)) < before_seq
+            ]
+        return {
+            "success": True,
+            "data": data,
+            "hasMore": self.has_more,
+            "beforeSeq": self.next_before_seq,
+        }
 
     async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]:
         if self.group_info is None or self.raise_on_group_info:
@@ -735,16 +786,23 @@ class FakeRetriever:
         self.calls: list[dict[str, Any]] = []
 
     async def retrieve_for_agent(
-        self, agent_id: int, owner_user_id: int, query: str, top_k: int
+        self,
+        agent_id: int,
+        owner_user_id: int,
+        query: str,
+        top_k: int,
+        *,
+        expand_context: bool = False,
     ) -> list[Any]:
-        self.calls.append(
-            {
-                "agent_id": agent_id,
-                "owner_user_id": owner_user_id,
-                "query": query,
-                "top_k": top_k,
-            }
-        )
+        call: dict[str, Any] = {
+            "agent_id": agent_id,
+            "owner_user_id": owner_user_id,
+            "query": query,
+            "top_k": top_k,
+        }
+        if expand_context:
+            call["expand_context"] = True
+        self.calls.append(call)
         if self.raise_on_retrieve:
             raise RuntimeError("检索失败")
         return list(self.chunks)
@@ -772,10 +830,34 @@ def make_settings(tmp_path: Path | None = None, **overrides: Any) -> Any:
         "milvus_collection": "knowledge_base_chunks",
         "milvus_vector_size": 3,
         "rag_top_k": 4,
-        "group_agent_context_limit": 20,
+        "group_agent_context_limit": 40,
         "group_agent_rate_limit_per_min": 3,
         "group_agent_context_max_chars": 2400,
+        "group_agent_history_max_messages": 12,
+        "group_agent_history_max_chars": 3200,
+        "group_agent_history_message_max_chars": 300,
+        "group_agent_current_max_chars": 1600,
         "group_agent_knowledge_max_chars": 3000,
+        "group_agent_knowledge_chunk_max_chars": 1200,
+        "group_agent_memory_max_chars": 600,
+        "group_agent_memory_max_items": 8,
+        "group_agent_memory_max_chars_per_item": 200,
+        "group_agent_memory_max_per_group": 50,
+        "group_agent_memory_trigger_messages": 8,
+        "group_agent_memory_trigger_chars": 1600,
+        "group_agent_memory_batch_messages": 100,
+        "group_agent_memory_batch_chars": 20000,
+        "group_agent_memory_max_ops_per_run": 10,
+        "group_agent_memory_manage_enabled": True,
+        "group_agent_summary_max_chars": 800,
+        "group_agent_summary_trigger_messages": 16,
+        "group_agent_summary_trigger_chars": 4000,
+        "group_agent_summary_batch_messages": 100,
+        "group_agent_summary_batch_chars": 20000,
+        "group_agent_prompt_max_tokens": 8000,
+        "group_agent_reserve_output_tokens": 512,
+        "group_agent_max_tokens": 512,
+        "group_agent_temperature": None,
         "group_agent_reply_max_chars": 500,
         "eval_case_concurrency": 3,
         "eval_datasets_dir": "",

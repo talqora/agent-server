@@ -8,12 +8,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Response
+from agent_core.billing import billing_subject
+from fastapi import APIRouter, Query, Response
 from fastapi.responses import JSONResponse
 
-from rag_server.deps import CtxDep, CurrentUserId
+from rag_server.deps import CtxDep, CurrentUserId, ProducerDep
+from rag_server.modules.agents.memory import MemoryService, MemoryStore
 from rag_server.modules.agents.repository import AgentRepository
-from rag_server.modules.agents.schemas import AgentCreateReq, AgentUpdateReq
+from rag_server.modules.agents.schemas import (
+    AgentCreateReq,
+    AgentUpdateReq,
+    MemoryConsolidateReq,
+    MemoryCreateReq,
+    MemoryUpdateReq,
+)
 from rag_server.modules.agents.service import AgentService
 
 router = APIRouter(tags=["agents"])
@@ -30,6 +38,35 @@ def _service(ctx: CtxDep) -> AgentService:
         biz=ctx.biz_client,
         user_store=ctx.user_store,
     )
+
+
+def _memory_service(ctx: CtxDep, producer: Any = None) -> MemoryService:
+    return MemoryService(
+        repo=AgentRepository(ctx.session_factory),
+        store=MemoryStore(ctx.session_factory),
+        settings=ctx.settings,
+        biz=ctx.biz_client,
+        producer=producer,
+    )
+
+
+async def _actor_biz_user_id(ctx: CtxDep, user_id: int) -> int | None:
+    subject = billing_subject.get()
+    if subject:
+        try:
+            return int(subject)
+        except (TypeError, ValueError):
+            return None
+    if ctx.user_store is not None:
+        try:
+            found = await ctx.user_store.find_subject_by_id(user_id)
+            if found:
+                return int(found)
+        except (TypeError, ValueError):
+            return None
+        except Exception:
+            return None
+    return None
 
 
 @router.get("/agents")
@@ -101,3 +138,82 @@ async def enable_agent(agent_id: int, user_id: CurrentUserId, ctx: CtxDep) -> JS
 @router.post("/agents/{agent_id}/disable")
 async def disable_agent(agent_id: int, user_id: CurrentUserId, ctx: CtxDep) -> JSONResponse:
     return _ok(await _service(ctx).set_agent_enabled(user_id, agent_id, False))
+
+
+@router.get("/agents/{agent_id}/memories")
+async def list_agent_memories(
+    agent_id: int,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+    groupId: int | None = Query(default=None),
+    status: str | None = Query(default=None),
+) -> JSONResponse:
+    data = await _memory_service(ctx).list_memories(
+        user_id, agent_id, group_id=groupId, status=status
+    )
+    return _ok(data)
+
+
+@router.post("/agents/{agent_id}/memories")
+async def create_agent_memory(
+    agent_id: int,
+    req: MemoryCreateReq,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+) -> JSONResponse:
+    biz_user_id = await _actor_biz_user_id(ctx, user_id)
+    data, created = await _memory_service(ctx).add_memory(
+        user_id,
+        agent_id,
+        group_id=req.group_id,
+        content=req.content,
+        biz_user_id=biz_user_id,
+    )
+    return _ok(data, status_code=201 if created else 200)
+
+
+@router.patch("/agents/{agent_id}/memories/{memory_id}")
+async def update_agent_memory(
+    agent_id: int,
+    memory_id: int,
+    req: MemoryUpdateReq,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+) -> JSONResponse:
+    biz_user_id = await _actor_biz_user_id(ctx, user_id)
+    data = await _memory_service(ctx).update_memory(
+        user_id,
+        agent_id,
+        memory_id,
+        content=req.content,
+        biz_user_id=biz_user_id,
+    )
+    return _ok(data)
+
+
+@router.delete("/agents/{agent_id}/memories/{memory_id}")
+async def forget_agent_memory(
+    agent_id: int,
+    memory_id: int,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+) -> JSONResponse:
+    biz_user_id = await _actor_biz_user_id(ctx, user_id)
+    data = await _memory_service(ctx).forget_memory(
+        user_id, agent_id, memory_id, biz_user_id=biz_user_id
+    )
+    return _ok(data)
+
+
+@router.post("/agents/{agent_id}/memories/consolidate", status_code=202)
+async def consolidate_agent_memories(
+    agent_id: int,
+    req: MemoryConsolidateReq,
+    user_id: CurrentUserId,
+    ctx: CtxDep,
+    producer: ProducerDep,
+) -> JSONResponse:
+    data = await _memory_service(ctx, producer).consolidate(
+        user_id, agent_id, group_id=req.group_id
+    )
+    return _ok(data, status_code=202)
