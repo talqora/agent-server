@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-12-17T13:38:22.156626+00:00",
+  "caseKey": "CTX-MT-16",
+  "groupId": 251,
+  "groupName": "LCTX-MT-16-memmanage-e2e261218",
+  "historyTurns": 1564,
+  "consolidateEndpoint": "POST /api/agents/42/memories/consolidate",
+  "workerMemoryBatch": {
+    "messages": 2000,
+    "chars": 200000
+  },
+  "watermark": 1564,
+  "checks": {
+    "watermarkReached": true,
+    "watermark": 1564,
+    "historyTurns": 1564,
+    "extractedInspectionTimeOwner": true,
+    "extractedInspectionLedger": true,
+    "noOwnerWrite": true,
+    "activeCount": 2
+  },
+  "memories": [
+    {
+      "id": 53,
+      "content": "团队每周五16:00进行线上巡检，巡检负责人是小周。",
+      "status": "active",
+      "status_reason": null,
+      "source_kind": "llm",
+      "source_seq": 15
+    },
+    {
+      "id": 54,
+      "content": "巡检记录统一写在巡检台账文档里，不再发到群里。",
+      "status": "active",
+      "status_reason": null,
+      "source_kind": "llm",
+      "source_seq": 1525
+    }
+  ],
+  "expectedMemories": [
+    {
+      "content": "线上巡检每周五 16:00，负责人是小周",
+      "evidence_msg_index": 14
+    },
+    {
+      "content": "巡检记录统一写在巡检台账文档里，不再发群里",
+      "evidence_msg_index": 1524
+    }
+  ],
+  "note": "补充验证（不计入 43 条主指标）；无视频/截图，证据为 API 响应、worker 日志与 rag.agent_memories/agent_memory_watermarks 数据。"
+}

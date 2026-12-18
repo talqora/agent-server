@@ -1,0 +1,490 @@
+[
+  {
+    "scope_id": "42:217",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 7220 (char 7219)",
+    "created_at": "2026-12-17T13:19:24.744586+00:00"
+  },
+  {
+    "scope_id": "42:218",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 6856 (char 6855)",
+    "created_at": "2026-12-17T13:19:34.424496+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:19:44.778915+00:00"
+  },
+  {
+    "scope_id": "42:218",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 6114 (char 6113)",
+    "created_at": "2026-12-17T13:19:53.434498+00:00"
+  },
+  {
+    "scope_id": "42:222",
+    "view": "summary_tree",
+    "seq_from": 501,
+    "seq_to": 750,
+    "error": "Expecting ',' delimiter: line 1 column 5735 (char 5734)",
+    "created_at": "2026-12-17T13:20:01.124009+00:00"
+  },
+  {
+    "scope_id": "42:218",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 6841 (char 6840)",
+    "created_at": "2026-12-17T13:20:02.026311+00:00"
+  },
+  {
+    "scope_id": "42:214",
+    "view": "summary_tree",
+    "seq_from": 1501,
+    "seq_to": 1750,
+    "error": "Expecting ',' delimiter: line 1 column 6960 (char 6959)",
+    "created_at": "2026-12-17T13:20:04.643916+00:00"
+  },
+  {
+    "scope_id": "42:218",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 7048 (char 7047)",
+    "created_at": "2026-12-17T13:20:11.498060+00:00"
+  },
+  {
+    "scope_id": "42:218",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ',' delimiter: line 1 column 6569 (char 6568)",
+    "created_at": "2026-12-17T13:20:20.835071+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "summary_tree",
+    "seq_from": 2751,
+    "seq_to": 3000,
+    "error": "Expecting ',' delimiter: line 1 column 5639 (char 5638)",
+    "created_at": "2026-12-17T13:21:00.200807+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:21:06.926958+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:22:23.814089+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "summary_tree",
+    "seq_from": 2751,
+    "seq_to": 3000,
+    "error": "Expecting ',' delimiter: line 1 column 5650 (char 5649)",
+    "created_at": "2026-12-17T13:22:31.887182+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:22:33.117098+00:00"
+  },
+  {
+    "scope_id": "42:242",
+    "view": "summary_tree",
+    "seq_from": 1,
+    "seq_to": 250,
+    "error": "Expecting ':' delimiter: line 1 column 680 (char 679)",
+    "created_at": "2026-12-17T13:22:37.329730+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:22:37.997906+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "summary_tree",
+    "seq_from": 751,
+    "seq_to": 1000,
+    "error": "Expecting ',' delimiter: line 1 column 5684 (char 5683)",
+    "created_at": "2026-12-17T13:22:56.313288+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:07.745806+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:08.752626+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:09.744165+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:10.699227+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:11.652111+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:12.606347+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:13.601535+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:14.549099+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:15.684937+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:16.689677+00:00"
+  },
+  {
+    "scope_id": "42:230",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 3000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:17.801574+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:29.835484+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:31.028847+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:32.259075+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:33.428469+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:34.683458+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:35.930740+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:37.074376+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:38.274942+00:00"
+  },
+  {
+    "scope_id": "42:221",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 4200,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:39.515801+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:41.061564+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:23:53.517242+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "summary_tree",
+    "seq_from": 251,
+    "seq_to": 500,
+    "error": "Expecting ',' delimiter: line 1 column 5970 (char 5969)",
+    "created_at": "2026-12-17T13:23:56.914816+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:28.787939+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:38.903390+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:39.815034+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:40.729043+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:41.646863+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:42.540415+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:43.476518+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:44.397203+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:45.301697+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:46.282630+00:00"
+  },
+  {
+    "scope_id": "42:243",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2500,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:24:47.140812+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:11.066591+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:12.025245+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:12.968688+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:13.861443+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:14.675191+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:15.549446+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:16.419360+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:17.285650+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:18.162306+00:00"
+  },
+  {
+    "scope_id": "42:249",
+    "view": "raw_index",
+    "seq_from": 1,
+    "seq_to": 2000,
+    "error": "(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) <class 'asyncpg.exceptions._base.InterfaceError'>: the number of query arguments cannot exceed 32767\n[SQL: INSERT INTO rag.message_chunks (chunk_id, conversation_id, seq_from, seq_to, msg_ids, part_index, parent_msg_id, content, content_hash, token_count, time_from, time_to, sender_ids, msg_types, importance, chunker_version, status) VALUES ($1::VARCHAR, $2::VARCHAR, $3::BIGINT, $4::BIGINT, $5::JSONB, $6::INTEGER, $7::BIGINT, $8::VARCHAR, $9::VARCHAR, $10::INTEGER, $11::TIMESTAMP WITH TIME ZONE, $12::TIMESTAMP WITH TIME ZONE, $13::JSONB, $14::JSONB, $15::INTEGER, $16::INTEGER, $17::VARCHAR), ($18::VARCHAR, $19::VARCHAR, $20::BIGINT, $21::BIGINT, $22::JSONB, $23::INTEGER, $24::BIGINT, $25::VARCHAR, $26::VARCHAR, $27::INTEGER, $28::TIMESTAMP WITH TIME ZONE, $29::TIMESTAMP WITH TIME ZONE, $30::JSONB, $31::JSONB, $32::INTEGER, $33::INTEGER, $34::VARCHAR), ($35::VARCHAR, $36::VARCHAR, $37::BIGINT, $38::BIGINT, $39::JSONB, $40::INTEGER,",
+    "created_at": "2026-12-17T13:25:18.942885+00:00"
+  }
+]

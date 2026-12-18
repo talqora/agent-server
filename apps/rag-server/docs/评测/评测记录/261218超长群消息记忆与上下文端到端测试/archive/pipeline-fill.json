@@ -1,0 +1,445 @@
+{
+  "elapsedSeconds": 389.5,
+  "cases": {
+    "CTX-MT-03": {
+      "group": 207,
+      "turns": 648,
+      "attempts": 1,
+      "raw": 648,
+      "threads": 648,
+      "summary_tree": 648,
+      "expected_summary": 648,
+      "elapsed_s": 0.1
+    },
+    "CTX-MT-05": {
+      "group": 209,
+      "turns": 386,
+      "attempts": 1,
+      "raw": 386,
+      "threads": 386,
+      "summary_tree": 386,
+      "expected_summary": 386,
+      "elapsed_s": 0.1
+    },
+    "CTX-MT-02": {
+      "group": 206,
+      "turns": 1742,
+      "attempts": 1,
+      "raw": 1742,
+      "threads": 1742,
+      "summary_tree": 1742,
+      "expected_summary": 1742,
+      "elapsed_s": 0.2
+    },
+    "CTX-MT-01": {
+      "group": 205,
+      "turns": 402,
+      "attempts": 4,
+      "raw": 402,
+      "threads": 402,
+      "summary_tree": 400,
+      "expected_summary": 402,
+      "partial": true,
+      "last_error": "",
+      "elapsed_s": 1.9
+    },
+    "CTX-MT-07": {
+      "group": 211,
+      "turns": 284,
+      "attempts": 1,
+      "raw": 284,
+      "threads": 284,
+      "summary_tree": 250,
+      "expected_summary": 250,
+      "elapsed_s": 11.1
+    },
+    "CTX-MT-06": {
+      "group": 210,
+      "turns": 338,
+      "attempts": 1,
+      "raw": 338,
+      "threads": 338,
+      "summary_tree": 338,
+      "expected_summary": 338,
+      "elapsed_s": 15.7
+    },
+    "CTX-MT-08": {
+      "group": 212,
+      "turns": 448,
+      "attempts": 1,
+      "raw": 448,
+      "threads": 448,
+      "summary_tree": 448,
+      "expected_summary": 448,
+      "elapsed_s": 19.3
+    },
+    "CTX-MT-11": {
+      "group": 215,
+      "turns": 366,
+      "attempts": 1,
+      "raw": 366,
+      "threads": 366,
+      "summary_tree": 366,
+      "expected_summary": 366,
+      "elapsed_s": 28.7
+    },
+    "CTX-MT-04": {
+      "group": 208,
+      "turns": 1122,
+      "attempts": 1,
+      "raw": 1122,
+      "threads": 1122,
+      "summary_tree": 1122,
+      "expected_summary": 1122,
+      "elapsed_s": 33.6
+    },
+    "CTX-MT-12": {
+      "group": 216,
+      "turns": 406,
+      "attempts": 1,
+      "raw": 406,
+      "threads": 406,
+      "summary_tree": 406,
+      "expected_summary": 406,
+      "elapsed_s": 42.3
+    },
+    "CTX-MT-13": {
+      "group": 217,
+      "turns": 356,
+      "attempts": 2,
+      "raw": 356,
+      "threads": 356,
+      "summary_tree": 356,
+      "expected_summary": 356,
+      "elapsed_s": 54.0
+    },
+    "CTX-MT-15": {
+      "group": 219,
+      "turns": 352,
+      "attempts": 1,
+      "raw": 352,
+      "threads": 352,
+      "summary_tree": 352,
+      "expected_summary": 352,
+      "elapsed_s": 55.7
+    },
+    "CTX-MT-09": {
+      "group": 213,
+      "turns": 1124,
+      "attempts": 1,
+      "raw": 1124,
+      "threads": 1124,
+      "summary_tree": 1124,
+      "expected_summary": 1124,
+      "elapsed_s": 61.4
+    },
+    "CTX-MT-19": {
+      "group": 223,
+      "turns": 900,
+      "attempts": 1,
+      "raw": 900,
+      "threads": 900,
+      "summary_tree": 900,
+      "expected_summary": 900,
+      "elapsed_s": 95.2
+    },
+    "CTX-MT-18": {
+      "group": 222,
+      "turns": 1000,
+      "attempts": 2,
+      "raw": 1000,
+      "threads": 1000,
+      "summary_tree": 1000,
+      "expected_summary": 1000,
+      "elapsed_s": 102.4
+    },
+    "CTX-MT-14": {
+      "group": 218,
+      "turns": 648,
+      "attempts": 6,
+      "raw": 648,
+      "threads": 648,
+      "summary_tree": 648,
+      "expected_summary": 648,
+      "elapsed_s": 114.3
+    },
+    "CTX-MT-10": {
+      "group": 214,
+      "turns": 1802,
+      "attempts": 2,
+      "raw": 1802,
+      "threads": 1802,
+      "summary_tree": 1750,
+      "expected_summary": 1750,
+      "elapsed_s": 116.6
+    },
+    "CTX-GR-01": {
+      "group": 224,
+      "turns": 702,
+      "attempts": 1,
+      "raw": 702,
+      "threads": 702,
+      "summary_tree": 702,
+      "expected_summary": 702,
+      "elapsed_s": 123.0
+    },
+    "CTX-MT-16": {
+      "group": 220,
+      "turns": 1564,
+      "attempts": 1,
+      "raw": 1564,
+      "threads": 1564,
+      "summary_tree": 1564,
+      "expected_summary": 1564,
+      "elapsed_s": 128.6
+    },
+    "CTX-GR-03": {
+      "group": 226,
+      "turns": 520,
+      "attempts": 1,
+      "raw": 520,
+      "threads": 520,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 136.2
+    },
+    "CTX-GR-02": {
+      "group": 225,
+      "turns": 742,
+      "attempts": 1,
+      "raw": 742,
+      "threads": 742,
+      "summary_tree": 742,
+      "expected_summary": 742,
+      "elapsed_s": 136.2
+    },
+    "CTX-GR-04": {
+      "group": 227,
+      "turns": 518,
+      "attempts": 1,
+      "raw": 518,
+      "threads": 518,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 138.6
+    },
+    "CTX-GR-05": {
+      "group": 228,
+      "turns": 516,
+      "attempts": 1,
+      "raw": 516,
+      "threads": 516,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 142.3
+    },
+    "CTX-GR-06": {
+      "group": 229,
+      "turns": 520,
+      "attempts": 1,
+      "raw": 520,
+      "threads": 520,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 147.7
+    },
+    "CTX-UN-02": {
+      "group": 232,
+      "turns": 608,
+      "attempts": 1,
+      "raw": 608,
+      "threads": 608,
+      "summary_tree": 608,
+      "expected_summary": 608,
+      "elapsed_s": 171.3
+    },
+    "CTX-UN-03": {
+      "group": 233,
+      "turns": 608,
+      "attempts": 1,
+      "raw": 608,
+      "threads": 608,
+      "summary_tree": 608,
+      "expected_summary": 608,
+      "elapsed_s": 177.9
+    },
+    "CTX-UN-04": {
+      "group": 235,
+      "turns": 608,
+      "attempts": 1,
+      "raw": 608,
+      "threads": 608,
+      "summary_tree": 608,
+      "expected_summary": 608,
+      "elapsed_s": 183.6
+    },
+    "CTX-UN-01": {
+      "group": 231,
+      "turns": 948,
+      "attempts": 1,
+      "raw": 948,
+      "threads": 948,
+      "summary_tree": 948,
+      "expected_summary": 948,
+      "elapsed_s": 195.8
+    },
+    "CTX-IN-01": {
+      "group": 239,
+      "turns": 516,
+      "attempts": 1,
+      "raw": 516,
+      "threads": 516,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 206.2
+    },
+    "CTX-IN-02": {
+      "group": 240,
+      "turns": 514,
+      "attempts": 1,
+      "raw": 514,
+      "threads": 514,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 223.0
+    },
+    "CTX-UN-05": {
+      "group": 236,
+      "turns": 1012,
+      "attempts": 1,
+      "raw": 1012,
+      "threads": 1012,
+      "summary_tree": 1000,
+      "expected_summary": 1000,
+      "elapsed_s": 227.4
+    },
+    "CTX-IN-03": {
+      "group": 241,
+      "turns": 516,
+      "attempts": 1,
+      "raw": 516,
+      "threads": 516,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 233.4
+    },
+    "CTX-UN-06": {
+      "group": 237,
+      "turns": 1200,
+      "attempts": 1,
+      "raw": 1200,
+      "threads": 1200,
+      "summary_tree": 1200,
+      "expected_summary": 1200,
+      "elapsed_s": 234.5
+    },
+    "CTX-IN-04": {
+      "group": 242,
+      "turns": 548,
+      "attempts": 2,
+      "raw": 548,
+      "threads": 548,
+      "summary_tree": 500,
+      "expected_summary": 500,
+      "elapsed_s": 251.3
+    },
+    "CTX-GR-07": {
+      "group": 230,
+      "turns": 3000,
+      "attempts": 12,
+      "raw": 0,
+      "threads": 3000,
+      "summary_tree": 3000,
+      "expected_summary": 3000,
+      "failed": true,
+      "last_error": "",
+      "elapsed_s": 268.3
+    },
+    "CTX-MT-17": {
+      "group": 221,
+      "turns": 4200,
+      "attempts": 12,
+      "raw": 0,
+      "threads": 4200,
+      "summary_tree": 4200,
+      "expected_summary": 4200,
+      "failed": true,
+      "last_error": "Expecting ',' delimiter: line 1 column 5650 (char 5649)",
+      "elapsed_s": 290.0
+    },
+    "CTX-SF-02": {
+      "group": 245,
+      "turns": 968,
+      "attempts": 1,
+      "raw": 968,
+      "threads": 968,
+      "summary_tree": 968,
+      "expected_summary": 968,
+      "elapsed_s": 290.5
+    },
+    "CTX-SF-01": {
+      "group": 244,
+      "turns": 1290,
+      "attempts": 1,
+      "raw": 1290,
+      "threads": 1290,
+      "summary_tree": 1250,
+      "expected_summary": 1250,
+      "elapsed_s": 299.5
+    },
+    "CTX-SF-03": {
+      "group": 246,
+      "turns": 1006,
+      "attempts": 1,
+      "raw": 1006,
+      "threads": 1006,
+      "summary_tree": 1000,
+      "expected_summary": 1000,
+      "elapsed_s": 313.3
+    },
+    "CTX-SF-04": {
+      "group": 247,
+      "turns": 924,
+      "attempts": 1,
+      "raw": 924,
+      "threads": 924,
+      "summary_tree": 924,
+      "expected_summary": 924,
+      "elapsed_s": 321.8
+    },
+    "CTX-SF-05": {
+      "group": 248,
+      "turns": 926,
+      "attempts": 1,
+      "raw": 926,
+      "threads": 926,
+      "summary_tree": 926,
+      "expected_summary": 926,
+      "elapsed_s": 339.3
+    },
+    "CTX-IN-05": {
+      "group": 243,
+      "turns": 2500,
+      "attempts": 12,
+      "raw": 0,
+      "threads": 2500,
+      "summary_tree": 2500,
+      "expected_summary": 2500,
+      "failed": true,
+      "last_error": "Expecting ',' delimiter: line 1 column 5684 (char 5683)",
+      "elapsed_s": 357.6
+    },
+    "CTX-SF-06": {
+      "group": 249,
+      "turns": 2000,
+      "attempts": 12,
+      "raw": 0,
+      "threads": 2000,
+      "summary_tree": 2000,
+      "expected_summary": 2000,
+      "failed": true,
+      "last_error": "Expecting ',' delimiter: line 1 column 5970 (char 5969)",
+      "elapsed_s": 389.4
+    }
+  }
+}

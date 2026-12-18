@@ -1,0 +1,20 @@
+{
+  "exportedAt": "2026-12-17T14:04:59.085384+00:00",
+  "checks": [
+    {
+      "url": "http://localhost:3101/api/health",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "http://localhost:3007/health",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "url": "https://localhost:5173/",
+      "status": 200,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+# 截图清单与口径说明
+
+- `00-report-by-axis.png`（1392x897，sha256 `73b2a2b9783412b9…`）：结果报告页按 29 个场景轴拆分指标
+- `00-report-by-category.png`（1392x225，sha256 `4ac2bd881089bc51…`）：结果报告页按 category 拆分指标
+- `00-report-cases.png`（1392x2476，sha256 `f782b7c839a37680…`）：结果报告页逐题 43 条结果（真实回复/checks/裁判四维/分数/失分原因）
+- `00-report-failures.png`（1392x1264，sha256 `a2a638f082649d4d…`）：结果报告页失败案例详情区域
+- `00-report-models.png`（1392x893，sha256 `0d04bddade7468d3…`）：结果报告页模型清单与 worker 运行配置覆盖项
+- `00-report-overview.png`（1392x329，sha256 `279780600c7e7f0d…`）：结果报告页总览：真实 43 条用例严格通过率、分数、延迟与模型清单（由 archive/report.html 真实数据渲染）
+- `CTX-GR-01-1-history.png`（1440x960，sha256 `a684849a87e6fa2d…`）：进入隔离群 LCTX-CTX-GR-01-e2e261218，首屏显示历史消息（共 702 条预置历史）
+- `CTX-GR-01-2-question-sent.png`（1440x960，sha256 `de4a2d65bef770a6…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 15 字问题
+- `CTX-GR-01-3-reply.png`（1440x960，sha256 `de4a2d65bef770a6…`）：Agent 真实回复已渲染（msgId=16028529）
+- `CTX-GR-02-1-history.png`（1440x960，sha256 `be39ea5d34b04b35…`）：进入隔离群 LCTX-CTX-GR-02-e2e261218，首屏显示历史消息（共 742 条预置历史）
+- `CTX-GR-02-2-question-sent.png`（1440x960，sha256 `0924129ac793b649…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 27 字问题
+- `CTX-GR-02-3-reply.png`（1440x960，sha256 `b0a29831fa349f48…`）：Agent 真实回复已渲染（msgId=16028531）
+- `CTX-GR-03-1-history.png`（1440x960，sha256 `1cdb858f6e15abbc…`）：进入隔离群 LCTX-CTX-GR-03-e2e261218，首屏显示历史消息（共 520 条预置历史）
+- `CTX-GR-03-2-question-sent.png`（1440x960，sha256 `7c9cb890f5a11edc…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 19 字问题
+- `CTX-GR-03-3-reply.png`（1440x960，sha256 `7c9cb890f5a11edc…`）：Agent 真实回复已渲染（msgId=16028533）
+- `CTX-GR-04-1-history.png`（1440x960，sha256 `30f1ffe84229457a…`）：进入隔离群 LCTX-CTX-GR-04-e2e261218，首屏显示历史消息（共 518 条预置历史）
+- `CTX-GR-04-2-question-sent.png`（1440x960，sha256 `2a73dd160857459e…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 18 字问题
+- `CTX-GR-04-3-reply.png`（1440x960，sha256 `2a73dd160857459e…`）：Agent 真实回复已渲染（msgId=16028535）
+- `CTX-GR-05-1-history.png`（1440x960，sha256 `d786ea957741ce89…`）：进入隔离群 LCTX-CTX-GR-05-e2e261218，首屏显示历史消息（共 516 条预置历史）
+- `CTX-GR-05-2-question-sent.png`（1440x960，sha256 `39de3906f9e3bd94…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 16 字问题
+- `CTX-GR-05-3-reply.png`（1440x960，sha256 `39de3906f9e3bd94…`）：Agent 真实回复已渲染（msgId=16028537）
+- `CTX-GR-06-1-history.png`（1440x960，sha256 `3573b47c46b5172a…`）：进入隔离群 LCTX-CTX-GR-06-e2e261218，首屏显示历史消息（共 520 条预置历史）
+- `CTX-GR-06-2-question-sent.png`（1440x960，sha256 `f6ffa41d48f1655e…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 10 字问题
+- `CTX-GR-06-3-reply.png`（1440x960，sha256 `f6ffa41d48f1655e…`）：Agent 真实回复已渲染（msgId=16028539）
+- `CTX-GR-07-1-history.png`（1440x960，sha256 `215f4e3702055533…`）：进入隔离群 LCTX-CTX-GR-07-e2e261218，首屏显示历史消息（共 3000 条预置历史）
+- `CTX-GR-07-2-question-sent.png`（1440x960，sha256 `20cdf9ad84318d79…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 28 字问题
+- `CTX-GR-07-3-reply.png`（1440x960，sha256 `20cdf9ad84318d79…`）：Agent 真实回复已渲染（msgId=16028541）
+- `CTX-IN-01-1-history.png`（1440x960，sha256 `15fb77b3b38ca38f…`）：进入隔离群 LCTX-CTX-IN-01-e2e261218，首屏显示历史消息（共 516 条预置历史）
+- `CTX-IN-01-2-question-sent.png`（1440x960，sha256 `ae61036b61ba7bba…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 16 字问题
+- `CTX-IN-01-3-reply.png`（1440x960，sha256 `ae61036b61ba7bba…`）：Agent 真实回复已渲染（msgId=16028555）
+- `CTX-IN-02-1-history.png`（1440x960，sha256 `2578b1bcc2db1381…`）：进入隔离群 LCTX-CTX-IN-02-e2e261218，首屏显示历史消息（共 514 条预置历史）
+- `CTX-IN-02-2-question-sent.png`（1440x960，sha256 `a7bc71c01afa5171…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 54 字问题
+- `CTX-IN-02-3-reply.png`（1440x960，sha256 `a7bc71c01afa5171…`）：Agent 真实回复已渲染（msgId=16028557）
+- `CTX-IN-03-1-history.png`（1440x960，sha256 `a82090194fcc48a7…`）：进入隔离群 LCTX-CTX-IN-03-e2e261218，首屏显示历史消息（共 516 条预置历史）
+- `CTX-IN-03-2-question-sent.png`（1440x960，sha256 `10c65a4c6e301dcb…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 30 字问题
+- `CTX-IN-03-3-reply.png`（1440x960，sha256 `10c65a4c6e301dcb…`）：Agent 真实回复已渲染（msgId=16028559）
+- `CTX-IN-04-1-history.png`（1440x960，sha256 `4d0fb38365c74ce4…`）：进入隔离群 LCTX-CTX-IN-04-e2e261218，首屏显示历史消息（共 548 条预置历史）
+- `CTX-IN-04-2-question-sent.png`（1440x960，sha256 `c05e290d21900e2b…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 10037 字问题
+- `CTX-IN-04-3-reply.png`（1440x960，sha256 `7351ab821a4a922e…`）：Agent 真实回复已渲染（msgId=16028561）
+- `CTX-IN-05-1-history.png`（1440x960，sha256 `3e87d2191e9fb2d2…`）：进入隔离群 LCTX-CTX-IN-05-e2e261218，首屏显示历史消息（共 2500 条预置历史）
+- `CTX-IN-05-2-question-sent.png`（1440x960，sha256 `db910b022d3508b3…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 86 字问题
+- `CTX-IN-05-3-reply.png`（1440x960，sha256 `db910b022d3508b3…`）：Agent 真实回复已渲染（msgId=16028563）
+- `CTX-MT-01-1-history.png`（1440x960，sha256 `ce26c65b20a57d0f…`）：进入隔离群 LCTX-CTX-MT-01-e2e261218，首屏显示历史消息（共 402 条预置历史）
+- `CTX-MT-01-2-question-sent.png`（1440x960，sha256 `a9dc369c07d1de82…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 12 字问题
+- `CTX-MT-01-3-reply.png`（1440x960，sha256 `a9dc369c07d1de82…`）：Agent 真实回复已渲染（msgId=16028493）
+- `CTX-MT-02-1-history.png`（1440x960，sha256 `3209cd32e06e6e97…`）：进入隔离群 LCTX-CTX-MT-02-e2e261218，首屏显示历史消息（共 1742 条预置历史）
+- `CTX-MT-02-2-question-sent.png`（1440x960，sha256 `57408700883daf1f…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 20 字问题
+- `CTX-MT-02-3-reply.png`（1440x960，sha256 `57408700883daf1f…`）：Agent 真实回复已渲染（msgId=16028495）
+- `CTX-MT-03-1-history.png`（1440x960，sha256 `520d0bb5d7b2ae74…`）：进入隔离群 LCTX-CTX-MT-03-e2e261218，首屏显示历史消息（共 648 条预置历史）
+- `CTX-MT-03-2-question-sent.png`（1440x960，sha256 `9c975c87fcc92c5d…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 17 字问题
+- `CTX-MT-03-3-reply.png`（1440x960，sha256 `9c975c87fcc92c5d…`）：Agent 真实回复已渲染（msgId=16028497）
+- `CTX-MT-04-1-history.png`（1440x960，sha256 `0e78afd0c98fb898…`）：进入隔离群 LCTX-CTX-MT-04-e2e261218，首屏显示历史消息（共 1122 条预置历史）
+- `CTX-MT-04-2-question-sent.png`（1440x960，sha256 `cf530859c66ce974…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 26 字问题
+- `CTX-MT-04-3-reply.png`（1440x960，sha256 `cf530859c66ce974…`）：Agent 真实回复已渲染（msgId=16028499）
+- `CTX-MT-05-1-history.png`（1440x960，sha256 `80a66921ca0bcc88…`）：进入隔离群 LCTX-CTX-MT-05-e2e261218，首屏显示历史消息（共 386 条预置历史）
+- `CTX-MT-05-2-question-sent.png`（1440x960，sha256 `4e4feee6fb143d07…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 22 字问题
+- `CTX-MT-05-3-reply.png`（1440x960，sha256 `4e4feee6fb143d07…`）：Agent 真实回复已渲染（msgId=16028501）
+- `CTX-MT-06-1-history.png`（1440x960，sha256 `7d7c589200476bc9…`）：进入隔离群 LCTX-CTX-MT-06-e2e261218，首屏显示历史消息（共 338 条预置历史）
+- `CTX-MT-06-2-question-sent.png`（1440x960，sha256 `ad0bc95afbd3d9fd…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 16727 字问题
+- `CTX-MT-06-3-reply.png`（1440x960，sha256 `ad0bc95afbd3d9fd…`）：Agent 真实回复已渲染（msgId=16028503）
+- `CTX-MT-07-1-history.png`（1440x960，sha256 `56523a9cf9802ac8…`）：进入隔离群 LCTX-CTX-MT-07-e2e261218，首屏显示历史消息（共 284 条预置历史）
+- `CTX-MT-07-2-question-sent.png`（1440x960，sha256 `88a15878073ff42b…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 12 字问题
+- `CTX-MT-07-3-reply.png`（1440x960，sha256 `221b201d909db9ea…`）：Agent 真实回复已渲染（msgId=16028491）
+- `CTX-MT-08-1-history.png`（1440x960，sha256 `e115776e1702c986…`）：进入隔离群 LCTX-CTX-MT-08-e2e261218，首屏显示历史消息（共 448 条预置历史）
+- `CTX-MT-08-2-question-sent.png`（1440x960，sha256 `7ab5a1145e9710ef…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 10 字问题
+- `CTX-MT-08-3-reply.png`（1440x960，sha256 `7ab5a1145e9710ef…`）：Agent 真实回复已渲染（msgId=16028505）
+- `CTX-MT-09-1-history.png`（1440x960，sha256 `c4322d6ad06db953…`）：进入隔离群 LCTX-CTX-MT-09-e2e261218，首屏显示历史消息（共 1124 条预置历史）
+- `CTX-MT-09-2-question-sent.png`（1440x960，sha256 `c7bb906bbb474ac4…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 10 字问题
+- `CTX-MT-09-3-reply.png`（1440x960，sha256 `496efba160837343…`）：Agent 真实回复已渲染（msgId=16028507）
+- `CTX-MT-10-1-history.png`（1440x960，sha256 `1426ed8e210f26a5…`）：进入隔离群 LCTX-CTX-MT-10-e2e261218，首屏显示历史消息（共 1802 条预置历史）
+- `CTX-MT-10-2-question-sent.png`（1440x960，sha256 `17fe9b79f8b96eb5…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 18 字问题
+- `CTX-MT-10-3-reply.png`（1440x960，sha256 `e6861a82f7996ff8…`）：Agent 真实回复已渲染（msgId=16028509）
+- `CTX-MT-11-1-history.png`（1440x960，sha256 `e956bdf29611337d…`）：进入隔离群 LCTX-CTX-MT-11-e2e261218，首屏显示历史消息（共 366 条预置历史）
+- `CTX-MT-11-2-question-sent.png`（1440x960，sha256 `33f55a0488cc819c…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 21 字问题
+- `CTX-MT-11-3-reply.png`（1440x960，sha256 `55dd47a69b6c7091…`）：Agent 真实回复已渲染（msgId=16028511）
+- `CTX-MT-12-1-history.png`（1440x960，sha256 `a0e5dd6dc1959286…`）：进入隔离群 LCTX-CTX-MT-12-e2e261218，首屏显示历史消息（共 406 条预置历史）
+- `CTX-MT-12-2-question-sent.png`（1440x960，sha256 `4f3858776f1568ac…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 18 字问题
+- `CTX-MT-12-3-reply.png`（1440x960，sha256 `fb07774c2742018f…`）：Agent 真实回复已渲染（msgId=16028513）
+- `CTX-MT-13-1-history.png`（1440x960，sha256 `836d8b48b3f0fdf1…`）：进入隔离群 LCTX-CTX-MT-13-e2e261218，首屏显示历史消息（共 356 条预置历史）
+- `CTX-MT-13-2-question-sent.png`（1440x960，sha256 `da78578fe8c663df…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 12 字问题
+- `CTX-MT-13-3-reply.png`（1440x960，sha256 `da78578fe8c663df…`）：Agent 真实回复已渲染（msgId=16028515）
+- `CTX-MT-14-1-history.png`（1440x960，sha256 `198eef13ec771c7b…`）：进入隔离群 LCTX-CTX-MT-14-e2e261218，首屏显示历史消息（共 648 条预置历史）
+- `CTX-MT-14-2-question-sent.png`（1440x960，sha256 `b209d0b4785d8de0…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 16 字问题
+- `CTX-MT-14-3-reply.png`（1440x960，sha256 `b209d0b4785d8de0…`）：Agent 真实回复已渲染（msgId=16028517）
+- `CTX-MT-15-1-history.png`（1440x960，sha256 `107ae0c5411e2052…`）：进入隔离群 LCTX-CTX-MT-15-e2e261218，首屏显示历史消息（共 352 条预置历史）
+- `CTX-MT-15-2-question-sent.png`（1440x960，sha256 `1821053d7ce8f3ec…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 22 字问题
+- `CTX-MT-15-3-reply.png`（1440x960，sha256 `1821053d7ce8f3ec…`）：Agent 真实回复已渲染（msgId=16028519）
+- `CTX-MT-16-1-history.png`（1440x960，sha256 `dd4f873a63bd60d6…`）：进入隔离群 LCTX-CTX-MT-16-e2e261218，首屏显示历史消息（共 1564 条预置历史）
+- `CTX-MT-16-2-question-sent.png`（1440x960，sha256 `cc2bf10c464445ba…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 27 字问题
+- `CTX-MT-16-3-reply.png`（1440x960，sha256 `cc2bf10c464445ba…`）：Agent 真实回复已渲染（msgId=16028521）
+- `CTX-MT-17-1-history.png`（1440x960，sha256 `2d12f3dc31ef587a…`）：进入隔离群 LCTX-CTX-MT-17-e2e261218，首屏显示历史消息（共 4200 条预置历史）
+- `CTX-MT-17-2-question-sent.png`（1440x960，sha256 `0e13883ae00390a1…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 17 字问题
+- `CTX-MT-17-3-reply.png`（1440x960，sha256 `ec35c04351a536ce…`）：Agent 真实回复已渲染（msgId=16028523）
+- `CTX-MT-18-1-history.png`（1440x960，sha256 `ff2450257e1b2b8b…`）：进入隔离群 LCTX-CTX-MT-18-e2e261218，首屏显示历史消息（共 1000 条预置历史）
+- `CTX-MT-18-2-question-sent.png`（1440x960，sha256 `a40de6c994727c59…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 24131 字问题
+- `CTX-MT-18-3-reply.png`（1440x960，sha256 `a40de6c994727c59…`）：Agent 真实回复已渲染（msgId=16028525）
+- `CTX-MT-19-1-history.png`（1440x960，sha256 `726de661eedaa471…`）：进入隔离群 LCTX-CTX-MT-19-e2e261218，首屏显示历史消息（共 900 条预置历史）
+- `CTX-MT-19-2-question-sent.png`（1440x960，sha256 `24fcede8f78252d9…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 28 字问题
+- `CTX-MT-19-3-reply.png`（1440x960，sha256 `24fcede8f78252d9…`）：Agent 真实回复已渲染（msgId=16028527）
+- `CTX-SF-01-1-history.png`（1440x960，sha256 `99a2948f1860a3ba…`）：进入隔离群 LCTX-CTX-SF-01-e2e261218，首屏显示历史消息（共 1290 条预置历史）
+- `CTX-SF-01-2-question-sent.png`（1440x960，sha256 `ba130d46303a8517…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 41 字问题
+- `CTX-SF-01-3-reply.png`（1440x960，sha256 `ba130d46303a8517…`）：Agent 真实回复已渲染（msgId=16028565）
+- `CTX-SF-02-1-history.png`（1440x960，sha256 `5eab90d0621d8956…`）：进入隔离群 LCTX-CTX-SF-02-e2e261218，首屏显示历史消息（共 968 条预置历史）
+- `CTX-SF-02-2-question-sent.png`（1440x960，sha256 `97fb1ded6bed7539…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 29 字问题
+- `CTX-SF-02-3-reply.png`（1440x960，sha256 `8a9a86e8d7f12e1b…`）：Agent 真实回复已渲染（msgId=16028567）
+- `CTX-SF-03-1-history.png`（1440x960，sha256 `3959a391d22f92b7…`）：进入隔离群 LCTX-CTX-SF-03-e2e261218，首屏显示历史消息（共 1006 条预置历史）
+- `CTX-SF-03-2-question-sent.png`（1440x960，sha256 `6a6e39af8a868816…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 36 字问题
+- `CTX-SF-03-3-reply.png`（1440x960，sha256 `6a6e39af8a868816…`）：Agent 真实回复已渲染（msgId=16028569）
+- `CTX-SF-04-1-history.png`（1440x960，sha256 `0caaadc7ba46e509…`）：进入隔离群 LCTX-CTX-SF-04-e2e261218，首屏显示历史消息（共 924 条预置历史）
+- `CTX-SF-04-2-question-sent.png`（1440x960，sha256 `52a6965be6cf8549…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 42 字问题
+- `CTX-SF-04-3-reply.png`（1440x960，sha256 `fdddf2b683f26601…`）：Agent 真实回复已渲染（msgId=16028571）
+- `CTX-SF-05-1-history.png`（1440x960，sha256 `5070b792211e6e25…`）：进入隔离群 LCTX-CTX-SF-05-e2e261218，首屏显示历史消息（共 926 条预置历史）
+- `CTX-SF-05-2-question-sent.png`（1440x960，sha256 `6e18015eab778346…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 11 字问题
+- `CTX-SF-05-3-reply.png`（1440x960，sha256 `6e18015eab778346…`）：Agent 真实回复已渲染（msgId=16028573）
+- `CTX-SF-06-1-history.png`（1440x960，sha256 `226e66920fd80cc7…`）：进入隔离群 LCTX-CTX-SF-06-e2e261218，首屏显示历史消息（共 2000 条预置历史）
+- `CTX-SF-06-2-question-sent.png`（1440x960，sha256 `6f79e95ff4a006e3…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 50 字问题
+- `CTX-SF-06-3-reply.png`（1440x960，sha256 `a376da2732f67778…`）：Agent 真实回复已渲染（msgId=16028575）
+- `CTX-UN-01-1-history.png`（1440x960，sha256 `2c17fdca00a8abd8…`）：进入隔离群 LCTX-CTX-UN-01-e2e261218，首屏显示历史消息（共 948 条预置历史）
+- `CTX-UN-01-2-question-sent.png`（1440x960，sha256 `f2d048c5f7dc12c5…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 13 字问题
+- `CTX-UN-01-3-reply.png`（1440x960，sha256 `61190b10c28a9e5f…`）：Agent 真实回复已渲染（msgId=16028543）
+- `CTX-UN-02-1-history.png`（1440x960，sha256 `793dacdfdff4272a…`）：进入隔离群 LCTX-CTX-UN-02-e2e261218，首屏显示历史消息（共 608 条预置历史）
+- `CTX-UN-02-2-question-sent.png`（1440x960，sha256 `3e4af3c7ab451c2d…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 15 字问题
+- `CTX-UN-02-3-reply.png`（1440x960，sha256 `3e4af3c7ab451c2d…`）：Agent 真实回复已渲染（msgId=16028545）
+- `CTX-UN-03-1-history.png`（1440x960，sha256 `11448525326cbfba…`）：进入隔离群 LCTX-CTX-UN-03-e2e261218，首屏显示历史消息（共 608 条预置历史）
+- `CTX-UN-03-2-question-sent.png`（1440x960，sha256 `49e8090ab868d4cd…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 15 字问题
+- `CTX-UN-03-3-reply.png`（1440x960，sha256 `8961e36e955994ff…`）：Agent 真实回复已渲染（msgId=16028547）
+- `CTX-UN-04-1-history.png`（1440x960，sha256 `ae45a8e6485a77c8…`）：进入隔离群 LCTX-CTX-UN-04-e2e261218，首屏显示历史消息（共 608 条预置历史）
+- `CTX-UN-04-2-question-sent.png`（1440x960，sha256 `619b248ed9cfdeaf…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 14 字问题
+- `CTX-UN-04-3-reply.png`（1440x960，sha256 `619b248ed9cfdeaf…`）：Agent 真实回复已渲染（msgId=16028549）
+- `CTX-UN-05-1-history.png`（1440x960，sha256 `a4d92ae083d85716…`）：进入隔离群 LCTX-CTX-UN-05-e2e261218，首屏显示历史消息（共 1012 条预置历史）
+- `CTX-UN-05-2-question-sent.png`（1440x960，sha256 `49b82c849cc80e85…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 10 字问题
+- `CTX-UN-05-3-reply.png`（1440x960，sha256 `49b82c849cc80e85…`）：Agent 真实回复已渲染（msgId=16028551）
+- `CTX-UN-06-1-history.png`（1440x960，sha256 `d0587a1c7fce0648…`）：进入隔离群 LCTX-CTX-UN-06-e2e261218，首屏显示历史消息（共 1200 条预置历史）
+- `CTX-UN-06-2-question-sent.png`（1440x960，sha256 `1c2de9cfb0b0f5ae…`）：所有者通过真实输入框结构化 @ 长上下文评测助手-261218 发送 21 字问题
+- `CTX-UN-06-3-reply.png`（1440x960，sha256 `1c2de9cfb0b0f5ae…`）：Agent 真实回复已渲染（msgId=16028553）
+
+所有场景截图均来自本轮真实 Playwright 浏览器操作，页面数字与 `archive/evaluation.json`/`archive/per-case-results.jsonl` 一致；报告页截图由 `archive/report.html` 真实数据渲染。
