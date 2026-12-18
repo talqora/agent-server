@@ -30,9 +30,9 @@ from agent_core.queue import (
 
 from rag_server.modules.agents.memory import select_memories_for_prompt
 from rag_server.modules.agents.prompts import (
+    build_current_question_view,
     build_messages,
     sanitize_false_promise,
-    truncate_head_tail,
     truncate_reply,
 )
 from rag_server.modules.agents.repository import AgentRepository
@@ -212,6 +212,10 @@ def _fallback_query(
 
 
 class AgentResponder:
+    # 【RAG-205】保存应答器所需的仓储、LLM、biz 桥接、配置、检索器、限流器、记忆/摘要存储与任务发送器。
+    #
+    # 【执行流程】把各依赖存到实例属性;限流器未传时用 group_agent_rate_limit_per_min 新建 AgentRateLimiter;
+    # memory_retriever 等可选依赖允许为 None,后续调用前按 None 降级。
     def __init__(
         self,
         *,
@@ -224,6 +228,7 @@ class AgentResponder:
         memory_store: MemoryReadStore | None = None,
         summary_store: SummaryReadStore | None = None,
         job_sender: JobSender | None = None,
+        memory_retriever: Any | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -234,7 +239,13 @@ class AgentResponder:
         self._memory_store = memory_store
         self._summary_store = summary_store
         self._job_sender = job_sender
+        self._memory_retriever = memory_retriever
 
+    # 【RAG-39】处理一条 group_mention 事件:逐个被 @ 的 bot 隔离应答。
+    #
+    # 【执行流程】校验 botUserIds/conversationId/serverMsgId;缺 groupId 时从 conversationId 解析;
+    # 归一化 bot id 后遍历 botUserIds 逐个调 _reply_one(见 RAG-40 起),单个 bot 异常只记日志,
+    # 不影响同一事件里其他被 @ 的 bot。
     async def handle_group_mention(self, payload: dict[str, Any]) -> None:
         """处理一条 group_mention 事件(可能带多个被 @ 的 bot,逐个隔离处理)。"""
         bot_ids = payload.get("botUserIds") or []
@@ -269,6 +280,11 @@ class AgentResponder:
             except Exception:
                 logger.exception("Agent 应答失败 bot=%s conv=%s", bot_id, conv_id)
 
+    # 【RAG-206】以触发消息 seq 为锚点向前拉取最多两页群消息,返回升序消息与是否完整标记。
+    #
+    # 【执行流程】limit 取 group_agent_context_limit(默认 40),beforeSeq=eventSeq+1;最多翻两页,
+    # 第一页若有 hasMore 且过滤后有效文本不足尾窗目标数才继续翻第二页,否则标记 complete=False;
+    # 按 (seq,id) 去重排序返回(消息列表, 是否完整);第二页失败降级用已拉第一页。
     async def _pull_anchored_messages(
         self,
         *,
@@ -309,6 +325,8 @@ class AgentResponder:
                     if next_before > 0 and next_before != before_seq:
                         before_seq = next_before
                         continue
+                # 还有更早消息未拉取: 窗口不完整(供 gap 检测标注更早未覆盖段)
+                complete = False
                 break
             if has_more:
                 complete = False
@@ -316,6 +334,10 @@ class AgentResponder:
         messages = sorted(by_key.values(), key=lambda m: (_message_seq(m), _message_id(m)))
         return messages, complete
 
+    # 【RAG-207】读该 Agent 在该会话的滚动摘要正文与 summarized_through_seq,失败降级返回空。
+    #
+    # 【执行流程】summary_store 未装配返回 (None,None);调 get_summary,异常记 warn 返回空;
+    # 无行返回空;空摘要正文但保留水位时返回 (None, watermark),否则返回 (summary, through_seq)。
     async def _read_summary(
         self, agent_id: int, conv_id: str
     ) -> tuple[str | None, int | None]:
@@ -330,10 +352,16 @@ class AgentResponder:
             return None, None
         summary = str(row.get("summary") or "").strip()
         through = row.get("summarized_through_seq")
+        through_seq = int(through) if through is not None else None
         if not summary:
-            return None, None
-        return summary, int(through) if through is not None else None
+            # 摘要正文为空但仍保留水位,避免 gap 检测把已覆盖区间当未摘要重复桥接
+            return None, through_seq
+        return summary, through_seq
 
+    # 【RAG-238】读取 active 群记忆并按 query 选择注入 prompt 的条目,失败降级为空。
+    #
+    # 【执行流程】memory_store 未装配返回 [];调 get_active_memories(limit=配置上限)取行,
+    # 再交 select_memories_for_prompt 按查询/条数/字符预算筛选;异常记 warn 返回 []。
     async def _read_memories(
         self, agent_id: int, group_id: int, query: str
     ) -> list[dict[str, Any]]:
@@ -360,6 +388,10 @@ class AgentResponder:
             )
             return []
 
+    # 【RAG-239】用配置的温度与最大输出 token 调 LlmClient.chat_with_usage 生成回复。
+    #
+    # 【执行流程】读取 group_agent_temperature(可为空)与 group_agent_max_tokens,调用 chat_with_usage
+    # 并返回结果对象;异常由调用方处理。
     async def _call_llm(self, messages: list[ChatCompletionMessageParam]) -> Any:
         return await self._llm.chat_with_usage(
             messages,
@@ -367,6 +399,40 @@ class AgentResponder:
             max_tokens=getattr(self._settings, "group_agent_max_tokens", None),
         )
 
+    # 【RAG-208】在回复前用带超时的方式同步执行一轮摘要任务,用于大 gap 场景。
+    #
+    # 【执行流程】临时用当前 summary_store/repo/llm/biz/settings 构造 SummaryService;
+    # 超时取 group_agent_gap_sync_summary_timeout_seconds(默认 6 秒,最小 0.1);
+    # asyncio.wait_for(service.run_job(agent_id, group_id), timeout) 并返回统计;超时/异常由调用方降级。
+    #
+    # 【潜在问题/优化方向】在应答请求路径里同步等 LLM 摘要,最长 6 秒会直接拉长回复延迟;
+    # 且 wait_for 超时取消时底层 LLM 请求可能仍在占用连接,建议评估异步化或更短超时。
+    async def _run_sync_gap_summary(self, agent_id: int, group_id: int) -> dict[str, Any]:
+        """大 gap 回复前同步限时摘要(带超时;失败/超时由调用方退回桥接+缺口提示)."""
+        import asyncio
+
+        from rag_server.modules.agents.summary import SummaryService
+
+        service = SummaryService(
+            store=self._summary_store,  # type: ignore[arg-type]
+            repo=self._repo,
+            llm=self._llm,
+            biz=self._biz,
+            settings=self._settings,
+        )
+        timeout = float(
+            getattr(self._settings, "group_agent_gap_sync_summary_timeout_seconds", 6.0)
+        )
+        return cast(
+            dict[str, Any],
+            await asyncio.wait_for(service.run_job(agent_id, group_id), timeout=max(0.1, timeout)),
+        )
+
+    # 【RAG-209】按配置与模型上下文窗口计算预算,调用 prompts.build_messages 生成本轮模型消息。
+    #
+    # 【执行流程】读取知识/历史/摘要/记忆/当前问题等所有预算配置;context_window_tokens>0 时计算能力上限
+    # (原生窗口-输出预留-安全余量)并与配置预算取较小值;shrink=True 时进一步压缩历史/知识/摘要/记忆;
+    # 调 build_messages 生成并写回 budget_mode/effective_input_tokens 等审计字段。
     def _build_prompt(
         self,
         *,
@@ -384,6 +450,10 @@ class AgentResponder:
         memories: list[dict[str, Any]],
         audit: dict[str, Any],
         shrink: bool = False,
+        gap_detection_enabled: bool = False,
+        gap_unseen_before_msgs: int = 0,
+        degrade_notice: str = "",
+        memory_evidence: list[str] | None = None,
     ) -> list[dict[str, str]]:
         s = self._settings
         knowledge_max_chars = int(getattr(s, "group_agent_knowledge_max_chars", 3000))
@@ -395,8 +465,22 @@ class AgentResponder:
         memory_max_chars = int(getattr(s, "group_agent_memory_max_chars", 600))
         memory_max_items = int(getattr(s, "group_agent_memory_max_items", 8))
         memory_item_max = int(getattr(s, "group_agent_memory_max_chars_per_item", 200))
-        prompt_max_tokens = int(getattr(s, "group_agent_prompt_max_tokens", 8000))
+        configured_prompt_max = int(getattr(s, "group_agent_prompt_max_tokens", 16000))
         reserve_tokens = int(getattr(s, "group_agent_reserve_output_tokens", 512))
+        max_output_tokens = int(getattr(s, "group_agent_max_tokens", 512))
+        safety_tokens = int(getattr(s, "group_agent_model_safety_tokens", 256))
+        context_window_tokens = int(getattr(s, "llm_context_window_tokens", 0) or 0)
+        # 能力驱动预算: 有效输入预算 = min(配置输入预算, 原生窗口 - 输出预留 - 安全余量)
+        prompt_max_tokens = configured_prompt_max
+        budget_mode = "config"
+        if context_window_tokens > 0:
+            capability_input = (
+                context_window_tokens - max(max_output_tokens, reserve_tokens) - safety_tokens
+            )
+            configured_input = max(1, configured_prompt_max - reserve_tokens)
+            if capability_input > 0 and capability_input < configured_input:
+                prompt_max_tokens = capability_input + reserve_tokens
+                budget_mode = "capability_capped"
         if shrink:
             history_max_messages = min(history_max_messages, 2)
             history_max_chars = min(history_max_chars, 800)
@@ -404,7 +488,7 @@ class AgentResponder:
             knowledge_chunk_max = min(knowledge_chunk_max, max(200, knowledge_chunk_max // 2))
             summary_max = min(summary_max, 400)
             memory_max_chars = min(memory_max_chars, 300)
-        return build_messages(
+        messages = build_messages(
             msgs,
             asker_id=asker_id,
             instructions=instructions,
@@ -414,7 +498,13 @@ class AgentResponder:
             member_names=member_names,
             current_message=current_text,
             current_message_id=current_msg_id,
-            current_max_chars=int(getattr(s, "group_agent_current_max_chars", 1600)),
+            current_max_chars=int(getattr(s, "group_agent_current_max_chars", 3000)),
+            current_middle_max_chars=int(
+                getattr(s, "group_agent_current_middle_max_chars", 1200)
+            ),
+            current_middle_block_max_chars=int(
+                getattr(s, "group_agent_current_middle_block_max_chars", 400)
+            ),
             history_max_messages=history_max_messages,
             history_max_chars=history_max_chars,
             history_message_max_chars=history_message_max,
@@ -423,6 +513,18 @@ class AgentResponder:
             summary_text=summary_text,
             summary_max_chars=summary_max,
             summary_through_seq=summary_through_seq,
+            gap_detection_enabled=gap_detection_enabled,
+            gap_bridge_enabled=bool(getattr(s, "group_agent_gap_bridge_enabled", True)),
+            gap_max_messages=int(getattr(s, "group_agent_gap_max_messages", 12)),
+            gap_max_chars=int(getattr(s, "group_agent_gap_max_chars", 2000)),
+            gap_message_max_chars=int(
+                getattr(s, "group_agent_gap_message_max_chars", 300)
+            ),
+            gap_unseen_before_msgs=gap_unseen_before_msgs,
+            degrade_notice=degrade_notice,
+            memory_evidence=memory_evidence or (),
+            evidence_max_chars=int(getattr(s, "l5_evidence_max_chars", 2000)),
+            evidence_max_items=int(getattr(s, "l5_evidence_max_items", 12)),
             memory_items=memories,
             memory_max_chars=memory_max_chars,
             memory_max_items=memory_max_items,
@@ -431,7 +533,16 @@ class AgentResponder:
             reserve_output_tokens=reserve_tokens,
             audit=audit,
         )
+        audit["prompt_budget_mode"] = budget_mode
+        audit["model_context_window"] = context_window_tokens
+        audit["prompt_config_max_tokens"] = configured_prompt_max
+        audit["prompt_effective_input_tokens"] = max(1, prompt_max_tokens - reserve_tokens)
+        return messages
 
+    # 【RAG-240】通过 biz 桥接以 bot 身份发送回复并 @ 提问者,失败返回 False。
+    #
+    # 【执行流程】若 asker_id>0 则 mentions=[asker_id],否则 None;调用 send_message_bot,
+    # client_msg_id 固定为 agent-reply-<serverMsgId>-<botId> 保证幂等;异常记 exception 返回 False。
     async def _send_reply(
         self,
         *,
@@ -455,6 +566,11 @@ class AgentResponder:
             logger.exception("Agent 回复发送失败 conv=%s bot=%s", conv_id, bot_id)
             return False
 
+    # 【RAG-210】回复成功后检查摘要缺口与记忆整理阈值,必要时投递后台任务,失败不阻塞。
+    #
+    # 【执行流程】job_sender 未装配返回 (False,False);摘要侧有 summary_store 时按 audit.gap_msgs>0 触发,
+    # 否则按 pending 消息数/字符阈值兜底,发送 agent-summary 作业;记忆侧按 memory_trigger 阈值发送
+    # agent-memory-manage 作业;两侧异常各自记 warn 不影响对方,返回两个入队标记。
     async def _maybe_enqueue_background_tasks(
         self,
         *,
@@ -462,27 +578,47 @@ class AgentResponder:
         group_id: int,
         conv_id: str,
         msgs: list[dict[str, Any]],
+        audit: dict[str, Any] | None = None,
     ) -> tuple[bool, bool]:
-        """回复成功后检查摘要/记忆整理阈值并入队；失败只记日志不阻塞。"""
+        """回复成功后检查摘要/记忆整理阈值并入队；失败只记日志不阻塞。
+
+        摘要触发改为按“摘要水位之后、最近尾窗之前未覆盖的 gap”判断: gap>0 即入队,
+        不再等 pending>16/4000;摘要管道未装配时保留旧阈值兜底。
+        """
         summary_enqueued = False
         memory_enqueued = False
         if self._job_sender is None:
             return summary_enqueued, memory_enqueued
         settings = self._settings
         text_msgs = [m for m in msgs if _is_text_usable(m)]
+        audit = audit or {}
         # L2 摘要触发
         try:
-            watermark = 0
-            if self._summary_store is not None:
-                existing = await self._summary_store.get_summary(int(agent.id), conv_id)
-                if existing:
-                    watermark = int(existing.get("summarized_through_seq") or 0)
-            pending = [m for m in text_msgs if _message_seq(m) > watermark]
-            pending_chars = sum(len(_message_text(m)) for m in pending)
-            if pending and (
-                len(pending) > int(getattr(settings, "group_agent_summary_trigger_messages", 16))
-                or pending_chars > int(getattr(settings, "group_agent_summary_trigger_chars", 4000))
-            ):
+            gap_tracking = self._summary_store is not None
+            gap_msgs = int(audit.get("gap_msgs", 0) or 0)
+            gap_chars = int(audit.get("gap_chars", 0) or 0)
+            gap_injected = int(audit.get("gap_injected_msgs", 0) or 0)
+            if gap_tracking:
+                watermark_raw = audit.get("summary_through_seq")
+                watermark = int(watermark_raw) if watermark_raw is not None else 0
+                pending = [m for m in text_msgs if _message_seq(m) > watermark]
+                pending_chars = sum(len(_message_text(m)) for m in pending)
+                should_summarize = gap_msgs > 0
+            else:
+                watermark = 0
+                if self._summary_store is not None:
+                    existing = await self._summary_store.get_summary(int(agent.id), conv_id)
+                    if existing:
+                        watermark = int(existing.get("summarized_through_seq") or 0)
+                pending = [m for m in text_msgs if _message_seq(m) > watermark]
+                pending_chars = sum(len(_message_text(m)) for m in pending)
+                should_summarize = bool(pending) and (
+                    len(pending)
+                    > int(getattr(settings, "group_agent_summary_trigger_messages", 12))
+                    or pending_chars
+                    > int(getattr(settings, "group_agent_summary_trigger_chars", 3200))
+                )
+            if should_summarize:
                 job = RunJob(
                     run_id=f"agent-summary-{int(agent.id)}-{group_id}",
                     user_id=int(agent.owner_user_id),
@@ -491,11 +627,16 @@ class AgentResponder:
                 await self._job_sender.send(job)
                 summary_enqueued = True
                 logger.info(
-                    "摘要任务已入队 agent=%s group=%s pending=%s chars=%s",
+                    "摘要任务已入队 agent=%s group=%s pending=%s chars=%s "
+                    "gap_msgs=%s gap_chars=%s gap_injected_msgs=%s gap_tracking=%s",
                     agent.id,
                     group_id,
                     len(pending),
                     pending_chars,
+                    gap_msgs,
+                    gap_chars,
+                    gap_injected,
+                    gap_tracking,
                 )
         except Exception:
             logger.warning("摘要任务入队失败(下次触发重试) agent=%s group=%s", agent.id, group_id, exc_info=True)
@@ -534,6 +675,14 @@ class AgentResponder:
                 )
         return summary_enqueued, memory_enqueued
 
+    # 【RAG-211】处理一次 @bot 的应答:查 Agent、限流、拉消息、检索、组 prompt、调 LLM、发送并触发后台任务。
+    #
+    # 【执行流程】先查 active Agent、限流,按事件 seq 锚定拉消息并拉群资料;校验提问者非 bot 后定位当前问题原文
+    # (拉取失败用事件体降级并注入数据完整性提示);读摘要/记忆并判断 gap;检索知识库与 L5 证据后组装 prompt;
+    # 大 gap 时同步补摘要并重建 prompt;调 LLM(context-length 超限收缩重试),截断/清洗回复后发送并记录审计日志。
+    #
+    # 【潜在问题/优化方向】单轮流程很长且任何一步依赖失败都走降级分支,日志字段多;若拉取锚定消息失败会退化为仅当前问题作答,
+    # 上下文缺失可能影响回答质量但不会报错。
     async def _reply_one(
         self,
         *,
@@ -545,6 +694,10 @@ class AgentResponder:
         payload: dict[str, Any],
         bot_ids: set[int],
     ) -> None:
+        # 【RAG-40】定位 active Agent 并过滑动窗口限流,通过后按事件 seq 拉取群消息。
+        #
+        # 【执行流程】用 biz bot id 查 active Agent(不存在跳过);按 (agent_id, group_id) 调限流器,
+        # 超限记 warn 跳过;通过后取事件 seq,调 _pull_anchored_messages 拉消息,失败置 pull_failed 降级。
         agent = await self._repo.get_active_agent_by_biz_bot(bot_id)
         if agent is None:
             logger.info("bot 未关联 active Agent,跳过应答 bot=%s", bot_id)
@@ -563,13 +716,14 @@ class AgentResponder:
         event_seq = _as_int(payload.get("seq"), 0)
         payload_content_raw = str(payload.get("content") or "").strip()
         pull_failed = False
+        msgs_complete = True
         try:
-            msgs, _complete = await self._pull_anchored_messages(
+            msgs, msgs_complete = await self._pull_anchored_messages(
                 conv_id=conv_id, bot_id=bot_id, event_seq=event_seq
             )
         except Exception:
             logger.warning("拉取群消息失败,尝试按事件 payload 降级 conv=%s", conv_id, exc_info=True)
-            msgs, pull_failed = [], True
+            msgs, pull_failed, msgs_complete = [], True, False
 
         group_name, member_names, member_types = await self._load_group_info(group_id, bot_id, conv_id)
         if asker_id > 0 and (asker_id in bot_ids or member_types.get(asker_id) == "bot"):
@@ -581,13 +735,19 @@ class AgentResponder:
             )
             return
 
+        # 【RAG-44】拦 bot 提问者,定位触发消息的当前问题原文。
+        #
+        # 【执行流程】群资料里查 asker 是否 bot,是则跳过防互触发;按 serverMsgId 在拉到的消息里找当前消息,
+        # 找不到/非文本再用事件 payload content 兜底,仍为空取最近真人文本;并判断事件正文是否被截断。
         current_raw = ""
         current_msg_id = server_msg_id if server_msg_id > 0 else None
         matched = next((m for m in msgs if _message_id(m) == server_msg_id), None)
+        used_payload = False
         if matched is not None and _is_text_usable(matched):
             current_raw = _message_text(matched)
         elif payload_content_raw:
             current_raw = payload_content_raw
+            used_payload = True
         else:
             fallback = _fallback_query(msgs, bot_ids=bot_ids, member_types=member_types)
             if fallback:
@@ -602,20 +762,80 @@ class AgentResponder:
                 return
             logger.warning("拉取消息失败/为空,降级为仅当前问题 conv=%s", conv_id)
 
+        payload_original_length = _as_int(payload.get("originalLength"), 0)
+        event_truncated = (
+            bool(payload.get("truncated"))
+            or "中间截断" in payload_content_raw
+            or (
+                payload_content_raw
+                and payload_original_length > 0
+                and payload_original_length > len(payload_content_raw)
+            )
+        )
+        db_fetch_degraded = bool(pull_failed or not msgs or (used_payload and event_truncated))
+        degrade_notice = ""
+        if used_payload and event_truncated:
+            original_hint = (
+                f"原始约 {payload_original_length} 字，"
+                if payload_original_length > 0
+                else ""
+            )
+            degrade_notice = (
+                "本次未能从消息库读取完整原文，只能看到事件通知携带的截断预览"
+                f"（{original_hint}中间内容可能缺失）。若回答依赖未展示内容，请明确说明无法确认，不要假设全文。"
+            )
+        elif pull_failed or not msgs:
+            degrade_notice = (
+                "本次未能从消息库读取消息历史/完整原文，只能依据事件通知中的当前消息作答；"
+                "可能缺少上下文，请勿假设未提供的信息。"
+            )
+
         current_text = clean_query_text(current_raw)
-        query = truncate_head_tail(
-            current_text, int(getattr(self._settings, "group_agent_current_max_chars", 1600))
+        current_max_chars = int(getattr(self._settings, "group_agent_current_max_chars", 3000))
+        query, _query_meta = build_current_question_view(
+            current_text,
+            current_max_chars,
+            middle_max_chars=int(getattr(self._settings, "group_agent_current_middle_max_chars", 1200)),
+            middle_block_max_chars=int(
+                getattr(self._settings, "group_agent_current_middle_block_max_chars", 400)
+            ),
         )
         if not query:
             query = clean_query_text(_fallback_query(msgs, bot_ids=bot_ids, member_types=member_types))
 
         summary_text, summary_through_seq = await self._read_summary(int(agent.id), conv_id)
+        gap_detection_enabled = self._summary_store is not None
+        gap_unseen_before = 0
+        if gap_detection_enabled and not msgs_complete:
+            seqs = [s for s in (_message_seq(m) for m in msgs) if s > 0]
+            if seqs:
+                watermark = int(summary_through_seq) if summary_through_seq is not None else 0
+                gap_unseen_before = max(0, min(seqs) - 1 - watermark)
         memories = await self._read_memories(int(agent.id), group_id, query)
 
+        # 【RAG-45】设定计费归属,检索知识库与 L5 分层记忆证据,失败都容错降级。
+        #
+        # 【执行流程】把计费用户 contextvar 设为 Agent 所有者;有 retriever 时查授权知识库(异常置空),
+        # 有 memory_retriever 时查 L5 证据并记录审计(异常置空证据并标记 assembler_error)。
         token = billing_local_user_id.set(int(agent.owner_user_id))
         context_length_retry = False
         context_length_failed = False
-        audit: dict[str, Any] = {}
+        summary_sync_attempted = False
+        summary_sync_updated = False
+        summary_sync_status = ""
+
+        def _base_audit() -> dict[str, Any]:
+            return {
+                "db_fetch_degraded": db_fetch_degraded,
+                "event_truncated": bool(event_truncated),
+                "event_preview_used": bool(used_payload),
+                "payload_original_length": int(payload_original_length),
+                "gap_unseen_before_msgs_input": int(gap_unseen_before),
+            }
+
+        audit: dict[str, Any] = _base_audit()
+        memory_evidence: list[str] = []
+        l5_audit: dict[str, Any] = {}
         result: Any = None
         try:
             knowledge: list[RetrievedChunk] = []
@@ -631,6 +851,37 @@ class AgentResponder:
                 except Exception:
                     logger.warning("Agent 知识检索失败,降级不注入 agent=%s", agent.id, exc_info=True)
                     knowledge = []
+
+            if self._memory_retriever is not None and query:
+                try:
+                    l5 = await self._memory_retriever.retrieve(
+                        agent_id=int(agent.id),
+                        group_id=int(group_id),
+                        conversation_id=conv_id,
+                        query=query,
+                    )
+                    memory_evidence = list(l5.get("evidence_lines") or [])
+                    l5_audit = {
+                        "l5_counts": l5.get("counts") or {},
+                        "l5_cited_sources": l5.get("cited_sources") or [],
+                        "l5_degraded_channels": l5.get("degraded_channels") or [],
+                        "l5_deep_search_triggered": bool(l5.get("deep_search_triggered")),
+                        "l5_deep_search_scanned_chunks": int(
+                            l5.get("deep_search_scanned_chunks", 0) or 0
+                        ),
+                    }
+                except Exception:
+                    logger.warning(
+                        "L5 分层记忆检索失败,降级不注入 agent=%s", agent.id, exc_info=True
+                    )
+                    memory_evidence = []
+                    l5_audit = {
+                        "l5_counts": {},
+                        "l5_cited_sources": [],
+                        "l5_degraded_channels": ["assembler_error"],
+                        "l5_deep_search_triggered": False,
+                        "l5_deep_search_scanned_chunks": 0,
+                    }
 
             messages = cast(
                 list[ChatCompletionMessageParam],
@@ -648,8 +899,77 @@ class AgentResponder:
                     summary_through_seq=summary_through_seq,
                     memories=memories,
                     audit=audit,
+                    gap_detection_enabled=gap_detection_enabled,
+                    gap_unseen_before_msgs=gap_unseen_before,
+                    degrade_notice=degrade_notice,
+                    memory_evidence=memory_evidence,
                 ),
             )
+            # 大 gap(桥接装不下)在回复前同步限时摘要,避免当轮缺失;失败/超时退回桥接+缺口提示
+            if (
+                gap_detection_enabled
+                and bool(getattr(self._settings, "group_agent_gap_sync_summary_enabled", True))
+                and int(audit.get("gap_omitted_msgs", 0) or 0) > 0
+            ):
+                summary_sync_attempted = True
+                try:
+                    sync_stats = await self._run_sync_gap_summary(int(agent.id), group_id)
+                    summary_sync_status = str(sync_stats.get("status") or "")
+                    summary_sync_updated = (
+                        int(sync_stats.get("batches", 0) or 0) > 0
+                        or summary_sync_status == "updated"
+                    )
+                except Exception:
+                    summary_sync_status = "timeout_or_error"
+                    logger.warning(
+                        "回复前同步 gap 摘要失败/超时,退回原文桥接+缺口提示 agent=%s group=%s "
+                        "gap_omitted=%s",
+                        agent.id,
+                        group_id,
+                        audit.get("gap_omitted_msgs"),
+                        exc_info=True,
+                    )
+                if summary_sync_updated:
+                    new_summary_text, new_summary_through = await self._read_summary(
+                        int(agent.id), conv_id
+                    )
+                    summary_text, summary_through_seq = new_summary_text, new_summary_through
+                    if gap_detection_enabled and not msgs_complete:
+                        seqs = [s for s in (_message_seq(m) for m in msgs) if s > 0]
+                        if seqs:
+                            new_wm = (
+                                int(summary_through_seq)
+                                if summary_through_seq is not None
+                                else 0
+                            )
+                            gap_unseen_before = max(0, min(seqs) - 1 - new_wm)
+                    audit = _base_audit()
+                    messages = cast(
+                        list[ChatCompletionMessageParam],
+                        self._build_prompt(
+                            msgs=msgs,
+                            asker_id=asker_id,
+                            instructions=agent.instructions,
+                            knowledge=knowledge,
+                            bot_id=bot_id,
+                            group_name=group_name,
+                            member_names=member_names,
+                            current_text=current_text,
+                            current_msg_id=current_msg_id,
+                            summary_text=summary_text,
+                            summary_through_seq=summary_through_seq,
+                            memories=memories,
+                            audit=audit,
+                            gap_detection_enabled=gap_detection_enabled,
+                            gap_unseen_before_msgs=gap_unseen_before,
+                            degrade_notice=degrade_notice,
+                            memory_evidence=memory_evidence,
+                        ),
+                    )
+            # 【RAG-48】调用 LLM 生成回复,遇到上下文超限时收缩预算重试一次。
+            #
+            # 【执行流程】先调 _call_llm(prompt);若异常属于 context-length 错误,用 shrink=True 重建
+            # prompt 再调一次;仍失败置 context_length_failed,后续发送固定过长提示。
             try:
                 result = await self._call_llm(messages)
             except Exception as exc:
@@ -662,7 +982,7 @@ class AgentResponder:
                     group_id,
                     str(exc)[:160],
                 )
-                retry_audit: dict[str, Any] = {}
+                retry_audit: dict[str, Any] = _base_audit()
                 retry_messages = cast(
                     list[ChatCompletionMessageParam],
                     self._build_prompt(
@@ -680,6 +1000,10 @@ class AgentResponder:
                         memories=memories,
                         audit=retry_audit,
                         shrink=True,
+                        gap_detection_enabled=gap_detection_enabled,
+                        gap_unseen_before_msgs=gap_unseen_before,
+                        degrade_notice=degrade_notice,
+                        memory_evidence=memory_evidence,
                     ),
                 )
                 try:
@@ -694,6 +1018,11 @@ class AgentResponder:
                     )
         finally:
             billing_local_user_id.reset(token)
+
+        audit["gap_sync_summary_attempted"] = summary_sync_attempted
+        audit["gap_sync_summary_updated"] = summary_sync_updated
+        audit["gap_sync_summary_status"] = summary_sync_status
+        audit.update(l5_audit)
 
         if context_length_failed:
             sent = await self._send_reply(
@@ -716,6 +1045,11 @@ class AgentResponder:
         if not reply_raw:
             logger.warning("LLM 返回空回复,跳过发送 conv=%s", conv_id)
             return
+        # 【RAG-49】截断并清洗回复后以 bot 身份发送并 @ 提问者,成功后入队后台任务。
+        #
+        # 【执行流程】按句边界截断到 reply_max_chars,再 sanitize_false_promise 清理虚假记忆承诺;
+        # 调 _send_reply(clientMsgId 固定 agent-reply-<serverMsgId>-<botId> 幂等)发送,失败直接返回;
+        # 成功后调 _maybe_enqueue_background_tasks 入队摘要/记忆整理并记录审计日志。
         max_reply_chars = int(getattr(self._settings, "group_agent_reply_max_chars", 500))
         reply = truncate_reply(reply_raw, max_reply_chars)
         reply, sanitized = sanitize_false_promise(reply)
@@ -734,6 +1068,7 @@ class AgentResponder:
             group_id=group_id,
             conv_id=conv_id,
             msgs=msgs,
+            audit=audit,
         )
         logger.info(
             "Agent 已回复 conv=%s bot=%s agent=%s group=%s server_msg_id=%s seq=%s "
@@ -743,7 +1078,18 @@ class AgentResponder:
             "knowledge_chars=%s summary_used=%s summary_chars=%s memory_used=%s memory_chars=%s "
             "prompt_trimmed=%s prompt_estimated_tokens=%s context_length_retry=%s "
             "context_length_failed=%s false_promise_sanitized=%s summary_enqueued=%s "
-            "memory_manage_enqueued=%s",
+            "memory_manage_enqueued=%s current_original_chars=%s current_kept_head_chars=%s "
+            "current_kept_tail_chars=%s current_middle_kept_chars=%s "
+            "current_middle_dropped_chars=%s current_middle_blocks=%s "
+            "summary_through_seq=%s history_first_seq=%s gap_msgs=%s gap_chars=%s "
+            "gap_injected_msgs=%s gap_injected_chars=%s gap_omitted_msgs=%s "
+            "gap_unseen_before_msgs=%s gap_first_seq=%s gap_last_seq=%s "
+            "db_fetch_degraded=%s event_truncated=%s event_preview_used=%s "
+            "prompt_budget_mode=%s model_context_window=%s prompt_effective_input_tokens=%s "
+            "degrade_notice_injected=%s gap_sync_summary_attempted=%s "
+            "gap_sync_summary_updated=%s gap_sync_summary_status=%s "
+            "l5_evidence_used=%s l5_counts=%s l5_cited=%s l5_deep_search=%s "
+            "l5_degraded_channels=%s",
             conv_id,
             bot_id,
             agent.id,
@@ -773,6 +1119,37 @@ class AgentResponder:
             sanitized,
             summary_enqueued,
             memory_manage_enqueued,
+            audit.get("current_original_chars"),
+            audit.get("current_kept_head_chars"),
+            audit.get("current_kept_tail_chars"),
+            audit.get("current_middle_kept_chars"),
+            audit.get("current_middle_dropped_chars"),
+            audit.get("current_middle_selected_blocks"),
+            audit.get("summary_through_seq"),
+            audit.get("history_first_seq"),
+            audit.get("gap_msgs"),
+            audit.get("gap_chars"),
+            audit.get("gap_injected_msgs"),
+            audit.get("gap_injected_chars"),
+            audit.get("gap_omitted_msgs"),
+            audit.get("gap_unseen_before_msgs"),
+            audit.get("gap_first_seq"),
+            audit.get("gap_last_seq"),
+            audit.get("db_fetch_degraded"),
+            audit.get("event_truncated"),
+            audit.get("event_preview_used"),
+            audit.get("prompt_budget_mode"),
+            audit.get("model_context_window"),
+            audit.get("prompt_effective_input_tokens"),
+            audit.get("degrade_notice_injected"),
+            audit.get("gap_sync_summary_attempted"),
+            audit.get("gap_sync_summary_updated"),
+            audit.get("gap_sync_summary_status"),
+            audit.get("l5_evidence_used"),
+            audit.get("l5_counts"),
+            len(audit.get("l5_cited_sources") or []),
+            audit.get("l5_deep_search_triggered"),
+            audit.get("l5_degraded_channels"),
             extra={
                 "agent_id": int(agent.id),
                 "group_id": int(group_id),
@@ -782,6 +1159,10 @@ class AgentResponder:
             },
         )
 
+    # 【RAG-42】拉取群名与成员昵称/类型;失败降级为空不阻塞应答。
+    #
+    # 【执行流程】调 biz.pull_group_info 取 data,遍历 members 收集 userId→昵称/类型
+    # (缺 nickname 回落 username);异常记 warn 返回 ("", {}, {})。
     async def _load_group_info(
         self, group_id: int, bot_id: int, conv_id: str
     ) -> tuple[str, dict[int, str], dict[int, str]]:

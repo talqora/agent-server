@@ -104,25 +104,55 @@ class BizClient:
 
     # ── 群消息与群资料 ──
 
-    # 【RAG-41】以 bot 身份拉取群会话的最近消息,供应答拼上下文。
+    # 【RAG-41】以 bot 身份拉取群会话消息,供应答拼上下文与摘要/流水线增量追平。
     #
-    # 【执行流程】GET /api/internal/agent/messages,query 带 conversationId/limit/beforeSeq/botUserId;
-    # biz 侧会校验该 bot 确实是会话成员;响应含 data(消息数组)、hasMore、beforeSeq 三个字段。
+    # 【执行流程】GET /api/internal/agent/messages,query 固定带 conversationId/limit/beforeSeq/botUserId,
+    # after_seq 非 None 时再带 afterSeq(正向增量分页);biz 侧校验该 bot 是会话成员;
+    # 响应含 data(消息数组)、hasMore,以及 beforeSeq(最近页)或 nextAfterSeq(正向页)。
     async def pull_messages_bot(
-        self, conversation_id: str, limit: int, before_seq: int, bot_user_id: int
+        self,
+        conversation_id: str,
+        limit: int,
+        before_seq: int,
+        bot_user_id: int,
+        *,
+        after_seq: int | None = None,
     ) -> dict[str, Any]:
         """bot 模式拉会话消息(共享令牌 + bot 身份;biz 校验 bot 是群成员)。
 
-        返回 {"success": true, "data": [消息数组], "hasMore": bool, "beforeSeq": int64}。
+        不传 after_seq: 兼容旧语义,按 beforeSeq 拉最近一页(升序返回);
+        传 after_seq: 正向增量拉取 seq > after_seq 的一页(升序),响应带 nextAfterSeq,
+        用于摘要从水位+1 连续追平(不再只拉最近 600 条)。
+        返回 {"success": true, "data": [消息数组], "hasMore": bool, "beforeSeq"/"nextAfterSeq": int64}。
         """
+        params: dict[str, Any] = {
+            "conversationId": conversation_id,
+            "limit": limit,
+            "beforeSeq": before_seq,
+            "botUserId": bot_user_id,
+        }
+        if after_seq is not None:
+            params["afterSeq"] = int(after_seq)
         resp = await self._client.get(
             "/api/internal/agent/messages",
-            params={
-                "conversationId": conversation_id,
-                "limit": limit,
-                "beforeSeq": before_seq,
-                "botUserId": bot_user_id,
-            },
+            params=params,
+        )
+        return self._unwrap(resp)
+
+    # 【RAG-107】调用 biz 内部端点列出 bot 加入的全部群 id。
+    #
+    # 【执行流程】用 GET 请求 /api/internal/agent/groups,query 带 botUserId(共享令牌在构造 BizClient 时已统一注入);
+    # 非 2xx 由 _unwrap 抛 BizAPIError,2xx 返回 {"success": true, "data": [{"groupId": int}]}。
+    #
+    # 【潜在问题/优化方向】端点一次返回全部群没有分页,群数量极大时响应体会变大;当前用于定时补扫,规模小可接受。
+    async def list_bot_groups(self, bot_user_id: int) -> dict[str, Any]:
+        """bot 模式列出该 bot 加入的全部群(摘要定时补扫用;biz 校验 bot 存活)。
+
+        返回 {"success": true, "data": [{"groupId": int}, ...]}。
+        """
+        resp = await self._client.get(
+            "/api/internal/agent/groups",
+            params={"botUserId": bot_user_id},
         )
         return self._unwrap(resp)
 

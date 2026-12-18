@@ -24,6 +24,7 @@ from rag_server.modules.agents.summary import (
     _msg_seq,
     filter_text_messages,
     pull_all_messages,
+    pull_messages_since,
 )
 from rag_server.settings import Settings
 
@@ -113,6 +114,14 @@ class MemoryManagerService:
             logger.warning("记忆整理拉群资料失败,使用匿名别名 agent_group=%s", group_id)
         return aliases
 
+    # 【RAG-218】按记忆水位增量拉取群消息,让 LLM 输出受限记忆操作并交给 MemoryStore 校验应用。
+    #
+    # 【执行流程】校验开关/Agent/biz 并设计费用户;读 memory_watermark 后优先用 pull_messages_since 从水位后增量拉取
+    # (TypeError 降级 pull_all_messages,其他错误返回 pull_error);过滤文本消息、从 pending 取最早一批;
+    # 读 active 记忆与群昵称拼 prompt 调 LLM,解析 JSON 操作后交 MemoryStore.apply_llm_operations 落库并推进水位。
+    #
+    # 【潜在问题/优化方向】如果增量拉取因 biz 限制只拉到最近几页(complete=False),水位可能跳过未拉到的旧消息;
+    # LLM 输出非法 JSON 时不推进水位会下轮重试,长期失败会持续消耗 token。
     async def run_job(self, agent_id: int, group_id: int) -> dict[str, Any]:
         if not bool(getattr(self._settings, "group_agent_memory_manage_enabled", True)):
             logger.info("记忆整理已关闭,跳过 agent=%s group=%s", agent_id, group_id)
@@ -128,7 +137,17 @@ class MemoryManagerService:
         bot_id = int(agent.biz_bot_user_id)
         token = billing_local_user_id.set(int(agent.owner_user_id))
         try:
+            watermark = await self._store.get_memory_watermark(agent_id, group_id)
             try:
+                raw_messages, _complete = await pull_messages_since(
+                    self._biz,
+                    conv_id,
+                    bot_id,
+                    after_seq=watermark,
+                    page_limit=200,
+                    max_pages=max(1, int(getattr(self._settings, "group_agent_summary_pull_max_pages", 20))),
+                )
+            except TypeError:
                 raw_messages, _complete = await pull_all_messages(
                     self._biz, conv_id, bot_id, page_limit=200, max_pages=3
                 )
@@ -136,7 +155,6 @@ class MemoryManagerService:
                 logger.warning("记忆整理拉取消息失败 agent=%s group=%s", agent_id, group_id, exc_info=True)
                 return {"status": "pull_error"}
             filtered = filter_text_messages(raw_messages)
-            watermark = await self._store.get_memory_watermark(agent_id, group_id)
             pending = [m for m in filtered if _msg_seq(m) > watermark]
             if not pending:
                 logger.info("记忆整理无新消息 agent=%s group=%s watermark=%s", agent_id, group_id, watermark)

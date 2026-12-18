@@ -636,6 +636,8 @@ class FakeBiz:
         self.raise_on_group_info = False
         self.has_more = False
         self.next_before_seq = 0
+        self.groups: list[int] = []
+        self.raise_on_list_groups = False
 
     async def provision_agent(
         self, agent_id: int, owner_user_id: int, name: str, avatar: str | None = None
@@ -673,19 +675,47 @@ class FakeBiz:
         return {"success": True}
 
     async def pull_messages_bot(
-        self, conversation_id: str, limit: int, before_seq: int, bot_user_id: int
+        self,
+        conversation_id: str,
+        limit: int,
+        before_seq: int,
+        bot_user_id: int,
+        *,
+        after_seq: int | None = None,
     ) -> dict[str, Any]:
-        self.pulls.append(
-            {
-                "conversation_id": conversation_id,
-                "limit": limit,
-                "before_seq": before_seq,
-                "bot_user_id": bot_user_id,
-            }
-        )
+        record: dict[str, Any] = {
+            "conversation_id": conversation_id,
+            "limit": limit,
+            "before_seq": before_seq,
+            "bot_user_id": bot_user_id,
+        }
+        if after_seq is not None:
+            record["after_seq"] = after_seq
+        self.pulls.append(record)
         if self.raise_on_pull:
             raise BizAPIError(500, "pull 失败")
         data = list(self.messages)
+        if after_seq is not None:
+            data = [
+                m for m in data if int(m.get("seq", 0)) > int(after_seq)
+            ]
+            data.sort(key=lambda m: int(m.get("seq", 0)))
+            if len(data) > limit:
+                page = data[:limit]
+                return {
+                    "success": True,
+                    "data": page,
+                    "hasMore": True,
+                    "nextAfterSeq": int(page[-1].get("seq", 0)),
+                    "beforeSeq": 0,
+                }
+            return {
+                "success": True,
+                "data": data,
+                "hasMore": False,
+                "nextAfterSeq": int(data[-1].get("seq", 0)) if data else int(after_seq),
+                "beforeSeq": 0,
+            }
         if before_seq > 0:
             data = [
                 m
@@ -697,6 +727,14 @@ class FakeBiz:
             "data": data,
             "hasMore": self.has_more,
             "beforeSeq": self.next_before_seq,
+        }
+
+    async def list_bot_groups(self, bot_user_id: int) -> dict[str, Any]:
+        if self.raise_on_list_groups:
+            raise BizAPIError(500, "list groups 失败")
+        return {
+            "success": True,
+            "data": [{"groupId": int(gid)} for gid in self.groups],
         }
 
     async def pull_group_info(self, group_id: int, bot_user_id: int) -> dict[str, Any]:
@@ -833,10 +871,20 @@ def make_settings(tmp_path: Path | None = None, **overrides: Any) -> Any:
         "group_agent_context_limit": 40,
         "group_agent_rate_limit_per_min": 3,
         "group_agent_context_max_chars": 2400,
+        "llm_context_window_tokens": 1048576,
+        "group_agent_model_safety_tokens": 256,
         "group_agent_history_max_messages": 12,
         "group_agent_history_max_chars": 3200,
         "group_agent_history_message_max_chars": 300,
-        "group_agent_current_max_chars": 1600,
+        "group_agent_current_max_chars": 3000,
+        "group_agent_current_middle_max_chars": 1200,
+        "group_agent_current_middle_block_max_chars": 400,
+        "group_agent_gap_bridge_enabled": True,
+        "group_agent_gap_max_messages": 12,
+        "group_agent_gap_max_chars": 2000,
+        "group_agent_gap_message_max_chars": 300,
+        "group_agent_gap_sync_summary_enabled": True,
+        "group_agent_gap_sync_summary_timeout_seconds": 6.0,
         "group_agent_knowledge_max_chars": 3000,
         "group_agent_knowledge_chunk_max_chars": 1200,
         "group_agent_memory_max_chars": 600,
@@ -850,11 +898,15 @@ def make_settings(tmp_path: Path | None = None, **overrides: Any) -> Any:
         "group_agent_memory_max_ops_per_run": 10,
         "group_agent_memory_manage_enabled": True,
         "group_agent_summary_max_chars": 800,
-        "group_agent_summary_trigger_messages": 16,
-        "group_agent_summary_trigger_chars": 4000,
+        "group_agent_summary_trigger_messages": 12,
+        "group_agent_summary_trigger_chars": 3200,
         "group_agent_summary_batch_messages": 100,
         "group_agent_summary_batch_chars": 20000,
-        "group_agent_prompt_max_tokens": 8000,
+        "group_agent_summary_max_batches_per_run": 5,
+        "group_agent_summary_pull_max_pages": 20,
+        "group_agent_summary_rescan_enabled": True,
+        "group_agent_summary_rescan_interval_seconds": 60,
+        "group_agent_prompt_max_tokens": 16000,
         "group_agent_reserve_output_tokens": 512,
         "group_agent_max_tokens": 512,
         "group_agent_temperature": None,

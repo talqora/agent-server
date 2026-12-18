@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from rag_server.db.adapters import SqlAlchemyUserStore
 from rag_server.modules.bridge.client import BizClient
 from rag_server.modules.knowledge.document_storage import DocumentStorage, S3DocumentStorage
+from rag_server.modules.knowledge.group_message_store import GroupMessageVectorStore
 from rag_server.modules.knowledge.store import KnowledgeChunkStore
 from rag_server.settings import Settings
 
@@ -36,6 +37,8 @@ class CoreContext:
     llm: LlmClient
     # 知识库向量库(Milvus knowledge_base_chunks;owner+kb_id 过滤)
     knowledge_store: KnowledgeChunkStore
+    # L2 群消息片段向量库(Milvus group_message_chunks;conversation_id 强过滤)
+    group_message_vector_store: GroupMessageVectorStore | None
     # 知识库原始文档对象存储(COS/S3 兼容)
     document_storage: DocumentStorage
     # token 计费:调用前查额度/调用后上报(billing_enabled=false 时为 None)
@@ -51,6 +54,7 @@ class CoreContext:
 #
 # 【执行流程】先建数据库 engine 和会话工厂;再建 AgentKnowledgeStore 并调 ensure_collection
 # (幂等:集合不存在就建、存在就校验维度;Milvus 是外部向量数据库,连不上直接启动失败);
+# 开启 group_message_index_enabled 时再建群消息向量库 GroupMessageVectorStore 并确保集合存在;
 # 接着装配本地用户存储、JWT 验签器、联合身份映射;billing_enabled 为真时装配计费客户端与上报器
 # (worker 经 subject_resolver 把本地用户 id 反查成 biz 计费主体);biz_base_url 非空时装配
 # BizClient(调 biz 内部端点的出站客户端);最后建 LLM 客户端并返回 CoreContext。
@@ -67,6 +71,16 @@ async def build_core(settings: Settings) -> CoreContext:
     )
     # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败
     await knowledge_store.ensure_collection()
+
+    group_message_vector_store: GroupMessageVectorStore | None = None
+    if bool(getattr(settings, "group_message_index_enabled", True)):
+        group_message_vector_store = GroupMessageVectorStore(
+            address=settings.milvus_address,
+            token=settings.milvus_token,
+            collection=settings.group_message_index_collection,
+            vector_size=settings.milvus_vector_size,
+        )
+        await group_message_vector_store.ensure_collection()
 
     # 原始文档对象存储:配置错误在 Settings 校验阶段即失败;不在启动时强制探活 COS
     document_storage = S3DocumentStorage(
@@ -132,6 +146,7 @@ async def build_core(settings: Settings) -> CoreContext:
         federated=federated,
         llm=llm,
         knowledge_store=knowledge_store,
+        group_message_vector_store=group_message_vector_store,
         document_storage=document_storage,
         usage_reporter=usage_reporter,
         billing_client=billing_client,

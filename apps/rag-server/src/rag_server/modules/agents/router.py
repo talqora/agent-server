@@ -13,7 +13,9 @@ from fastapi import APIRouter, Query, Response
 from fastapi.responses import JSONResponse
 
 from rag_server.deps import CtxDep, CurrentUserId, ProducerDep
+from rag_server.errors import NotFoundError
 from rag_server.modules.agents.memory import MemoryService, MemoryStore
+from rag_server.modules.agents.pipeline import GroupMemoryStore
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.schemas import (
     AgentCreateReq,
@@ -203,6 +205,33 @@ async def forget_agent_memory(
         user_id, agent_id, memory_id, biz_user_id=biz_user_id
     )
     return _ok(data)
+
+
+# 【RAG-219】所有者查询某 Agent 在某群的分层记忆覆盖水位/区间/死信/数据量。
+#
+# 【执行流程】从路径取 agent_id/group_id、从鉴权取当前用户 id;查 Agent,不存在/已删/非所有者都抛 NotFoundError;
+# 构造 GroupMemoryStore 调 coverage_snapshot(f"{agent_id}:{group_id}", f"group_{group_id}"),
+# 结果用 _ok 包装返回。
+#
+# 【潜在问题/优化方向】把“不存在”和“非所有者”统一返回 NotFound 避免泄露 Agent 存在性;
+# 端点只读 DB 聚合,覆盖快照非事务一致,仅用于观测。
+@router.get("/agents/{agent_id}/groups/{group_id}/coverage")
+async def get_group_coverage(
+    agent_id: int, group_id: int, user_id: CurrentUserId, ctx: CtxDep
+) -> JSONResponse:
+    """查看某 Agent 在群内的分层记忆覆盖水位/区间/死信/数据量(仅所有者)。"""
+    repo = AgentRepository(ctx.session_factory)
+    agent = await repo.get_agent(agent_id)
+    if (
+        agent is None
+        or agent.status == "deleted"
+        or int(agent.owner_user_id) != int(user_id)
+    ):
+        raise NotFoundError("Agent 不存在")
+    snapshot = await GroupMemoryStore(ctx.session_factory).coverage_snapshot(
+        f"{int(agent_id)}:{int(group_id)}", f"group_{int(group_id)}"
+    )
+    return _ok(snapshot)
 
 
 @router.post("/agents/{agent_id}/memories/consolidate", status_code=202)

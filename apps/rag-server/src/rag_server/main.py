@@ -6,7 +6,7 @@
 
 # 【RAG 链路索引】按序号从小到大读即可串起 Agent 后端主流程:
 # RAG-01 main.py:create_app(lifespan) —— 装配应用,启停核心上下文与队列生产者
-# RAG-02 context.py:build_core —— 建立 DB/Milvus/鉴权/计费/biz 客户端核心上下文
+# RAG-02 context.py:build_core —— 建立 DB/Milvus(含 L2 群消息向量库)/鉴权/计费/biz 核心上下文
 # RAG-03 knowledge/store.py:ensure_collection —— 启动时幂等建 Milvus 知识库集合并校验向量维度
 # RAG-04 deps.py:get_ctx/get_producer —— 从 app.state 取出上下文与队列生产者
 # RAG-05 deps.py:get_session —— 为每个请求开数据库会话,请求结束自动关闭
@@ -14,8 +14,8 @@
 # RAG-07 bridge/router.py:require_agent_token —— 校验 biz webhook 的 X-Agent-Token 共享令牌
 # RAG-08 bridge/router.py:receive_agent_event —— 接收 group_mention,幂等落库后仅新建成功才入队
 # RAG-09 bridge/service.py:record_event —— 用唯一键 ON CONFLICT 幂等落库事件并告知是否新建
-# RAG-10 worker.py:_run —— 启动 worker 消费循环与周期对账,收到信号后优雅退出
-# RAG-11 agents/processor.py:process —— 按 job.kind 分派事件应答与知识摄取两类任务
+# RAG-10 worker.py:_run —— 启动消费循环、周期对账、摘要补扫与流水线补扫,收到信号后优雅退出
+# RAG-11 agents/processor.py:process —— 按 job.kind 分派事件应答/知识摄取/评测/摘要/记忆整理/消息事件任务
 # RAG-12 agents/processor.py:_process_agent_event —— 事件幂等闸、分发 group_mention、标记 processed
 # RAG-13 agents/processor.py:_process_knowledge_ingest —— 解析文档 id、设定计费用户后触发文档摄取
 # RAG-14 agents/router.py:create_agent —— 接收创建 Agent 请求并委派服务层
@@ -45,13 +45,13 @@
 # RAG-38 knowledge/retriever.py:retrieve —— 检索后回查正文标题
 # RAG-39 agents/responder.py:handle_group_mention —— 解析事件字段,逐个被 @ bot 隔离处理
 # RAG-40 agents/responder.py:_reply_one(定位/限流/拉消息) —— 查 active Agent、过限流后拉群消息
-# RAG-41 bridge/client.py:pull_messages_bot —— 以 bot 身份拉会话最近消息
+# RAG-41 bridge/client.py:pull_messages_bot —— 以 bot 身份拉会话消息(支持 beforeSeq 最近页与 afterSeq 正向增量)
 # RAG-42 agents/responder.py:_load_group_info —— 拉群名与成员昵称/类型,失败降级为空
 # RAG-43 bridge/client.py:pull_group_info —— 以 bot 身份拉群资料
 # RAG-44 agents/responder.py:_reply_one(校验/取 query) —— 拦 bot 提问者,取触发原文或真人消息兜底
 # RAG-45 agents/responder.py:_reply_one(计费/检索) —— 把计费归属设为 Agent 所有者,检索知识并容错降级
-# RAG-46 agents/prompts.py:build_messages —— 拼 system 要求/安全基线与 user 知识/群消息两条消息
-# RAG-47 agents/prompts.py:_knowledge_block —— 把检索分片带来源标题拼成参考资料并截断
+# RAG-46 agents/prompts.py:build_messages —— 按预算拼 system 与 user(知识/记忆/摘要/L5 证据/gap/历史/当前问题)
+# RAG-47 agents/prompts.py:_knowledge_block —— 把检索分片按 rank 带来源标题拼成参考资料并逐块截断
 # RAG-48 agents/responder.py:_reply_one(生成) —— 调 LLM 生成回复
 # RAG-49 agents/responder.py:_reply_one(发送) —— 截断回复后以 bot 身份发送并 @ 提问者
 # RAG-50 bridge/client.py:send_message_bot —— 以 bot 身份发消息(clientMsgId 幂等)
@@ -60,7 +60,7 @@
 # RAG-53 agents/router.py:disable_agent —— 接收停用 Agent 请求并委派服务层
 # RAG-54 agents/service.py:set_agent_enabled —— 校验归属与开通状态后切 active/disabled 并返回最新视图
 # RAG-55 evals/service.py:ensure_builtin_dataset —— 内置 30 例评测基准幂等 seed(按内容哈希更新)
-# RAG-56 evals/runner.py:AgentEvalRunner.run —— 异步执行评测(sandbox/agent 目标 + 规则/裁判 + 聚合)
+# RAG-56 evals/runner.py:AgentEvalRunner.run —— 异步执行评测(sandbox/agent 目标 + harness 夹具 + 规则/裁判 + 聚合)
 # RAG-57 evals/router.py:list_eval_datasets —— 内部端点:评测集列表(首次访问 seed 内置基准)
 # RAG-58 evals/router.py:list_eval_cases —— 内部端点:评测集用例详情
 # RAG-59 evals/router.py:list_eval_agents —— 内部端点:可评测 Agent 目标列表
@@ -110,6 +110,145 @@
 # RAG-103 knowledge/ingestion.py:_mark_document_failed —— 文档失败收尾
 # RAG-104 knowledge/ingestion.py:_mark_item_failed —— 条目失败收尾
 # RAG-105 knowledge/chat.py:build_chat_messages —— 拼系统/用户消息
+# RAG-106 bridge/router.py:receive_message_event —— 接收 biz outbox 消息事件,幂等写库后投递 Pulsar 流水线作业
+# RAG-107 bridge/client.py:list_bot_groups —— 调用 biz /groups 列出 bot 所在群
+# RAG-108 worker.py:_log_summary_rescan_failure —— 后台补扫任务异常回调记日志
+# RAG-109 worker.py:build_summary_rescan_service —— 装配摘要定时补扫用 SummaryService
+# RAG-110 worker.py:rescan_summaries_once —— 扫描 active Agent 所在群并给摘要缺口入队
+# RAG-111 worker.py:_summary_rescan_loop —— 周期执行摘要定时补扫
+# RAG-112 worker.py:pipeline_tick_once —— 执行一轮群记忆流水线对账补扫
+# RAG-113 worker.py:_pipeline_tick_loop —— 周期执行群记忆流水线补扫
+# RAG-114 agents/processor.py:RunProcessor.__init__ —— 装配 worker 任务处理所需服务
+# RAG-115 agents/processor.py:group_pipeline —— 暴露群记忆流水线服务给 worker 补扫循环
+# RAG-116 agents/processor.py:_process_message_event_job —— 处理 agent_message_event Pulsar 作业
+# RAG-117 agents/processor.py:_process_summary_job —— 处理 agent_summary 作业并续投追平
+# RAG-118 agents/pipeline.py:GroupMemoryStore.create_message_event —— 按 event_id 幂等写 message_events
+# RAG-119 agents/pipeline.py:GroupMemoryStore.get_message_event —— 按主键读取一条消息事件
+# RAG-120 agents/pipeline.py:GroupMemoryStore.list_pending_message_events —— 列出 pending 状态消息事件
+# RAG-121 agents/pipeline.py:GroupMemoryStore.mark_message_event_processed —— 把消息事件标记为 processed
+# RAG-122 agents/pipeline.py:GroupMemoryPipelineService.__init__ —— 保存流水线依赖(存储/仓储/LLM/biz/向量库)
+# RAG-123 agents/pipeline.py:GroupMemoryPipelineService.process_message_event —— 处理一条 message_events 事件并推进对应 scope
+# RAG-124 agents/pipeline.py:GroupMemoryPipelineService.reconcile_once —— 对账补扫 scope 与 pending 消息事件
+# RAG-125 agents/pipeline.py:GroupMemoryPipelineService.tick —— 推进单个群的四个派生视图
+# RAG-126 agents/pipeline.py:GroupMemoryPipelineService._fail_view —— 记录某视图失败水位/区间/死信
+# RAG-127 agents/pipeline.py:GroupMemoryPipelineService._recompute_for_message —— 消息编辑/删除时失效派生数据并回退水位
+# RAG-128 agents/pipeline.py:GroupMemoryPipelineService._pull —— 按水位正向增量拉取群消息
+# RAG-129 agents/pipeline.py:GroupMemoryPipelineService._index_raw —— L2 原文分块并写 PG/向量库
+# RAG-130 agents/pipeline.py:GroupMemoryPipelineService._summarize —— 调用 LLM 生成一批消息的摘要 JSON
+# RAG-131 agents/pipeline.py:GroupMemoryPipelineService._build_summary_tree —— L3 生成叶子摘要节点并推进水位
+# RAG-132 agents/pipeline.py:GroupMemoryPipelineService._build_parents —— L3 逐层合并子摘要生成父节点
+# RAG-133 agents/pipeline.py:GroupMemoryPipelineService._extract_facts —— L4 从消息批次抽取时序事实并去重/替代
+# RAG-134 agents/pipeline.py:GroupMemoryPipelineService._assign_threads —— 线程/话题叠加层分配消息
+# RAG-135 agents/pipeline.py:terms —— 提取词面集合(ASCII 词 + CJK 2-gram)
+# RAG-136 agents/pipeline.py:lexical_score —— 计算查询词在文本中的命中比例
+# RAG-137 agents/pipeline.py:_deleted —— 判断消息是否已删除
+# RAG-138 agents/pipeline.py:_msg_type —— 读取消息类型(缺省 text)
+# RAG-139 agents/pipeline.py:_msg_content —— 读取消息正文并去首尾空白
+# RAG-140 agents/pipeline.py:_msg_sender —— 读取消息发送者 id
+# RAG-141 agents/pipeline.py:_msg_time —— 解析消息时间为 UTC datetime
+# RAG-142 agents/pipeline.py:_hash —— 计算文本 SHA-256 前缀哈希
+# RAG-143 agents/pipeline.py:chunk_message —— 把单条消息切成确定性分块
+# RAG-144 agents/pipeline.py:_strip_fence —— 去掉 JSON 代码块围栏
+# RAG-145 agents/pipeline.py:_parse_json_object —— 从文本提取并解析 JSON 对象
+# RAG-146 agents/pipeline.py:parse_summary_node_json —— 严格校验摘要节点 JSON
+# RAG-147 agents/pipeline.py:parse_facts_json —— 解析并校验事实抽取 JSON
+# RAG-148 agents/pipeline.py:GroupMemoryStore.__init__ —— 保存数据库会话工厂
+# RAG-149 agents/pipeline.py:GroupMemoryStore.get_watermark —— 读取某视图连续水位
+# RAG-150 agents/pipeline.py:GroupMemoryStore.set_watermark —— 原子更新水位与状态
+# RAG-151 agents/pipeline.py:GroupMemoryStore.record_interval —— 记录/更新覆盖区间任务台账
+# RAG-152 agents/pipeline.py:GroupMemoryStore.add_dead_letter —— 写入死信记录
+# RAG-153 agents/pipeline.py:GroupMemoryStore.upsert_chunks —— 批量幂等写 L2 消息分块
+# RAG-154 agents/pipeline.py:GroupMemoryStore.mark_chunks_stale_for_msg —— 把包含指定消息的分块标为 stale
+# RAG-155 agents/pipeline.py:GroupMemoryStore.delete_chunks_by_ids —— 按 chunk_id 批量删除分块
+# RAG-156 agents/pipeline.py:GroupMemoryStore.list_chunks —— 按会话与状态列出分块
+# RAG-157 agents/pipeline.py:GroupMemoryStore.get_chunks_by_ids —— 按 chunk_id 列表回查分块
+# RAG-158 agents/pipeline.py:GroupMemoryStore.upsert_summary_node —— 版本化 upsert 摘要节点
+# RAG-159 agents/pipeline.py:GroupMemoryStore.list_active_summary_nodes —— 查询 active 摘要节点
+# RAG-160 agents/pipeline.py:GroupMemoryStore.mark_summary_nodes_stale —— 把覆盖区间的摘要节点标为 stale
+# RAG-161 agents/pipeline.py:GroupMemoryStore.upsert_thread —— 幂等 upsert 会话线程
+# RAG-162 agents/pipeline.py:GroupMemoryStore.assign_thread_message —— 把消息分配到线程
+# RAG-163 agents/pipeline.py:GroupMemoryStore.get_thread_by_message —— 查消息所属线程 id
+# RAG-164 agents/pipeline.py:GroupMemoryStore.get_thread —— 按 id 读取线程
+# RAG-165 agents/pipeline.py:GroupMemoryStore.list_threads —— 列出 scope 下线程
+# RAG-166 agents/pipeline.py:GroupMemoryStore.remove_thread_message —— 删除消息的线程关联
+# RAG-167 agents/pipeline.py:GroupMemoryStore.list_active_facts —— 列出会话 active 事实
+# RAG-168 agents/pipeline.py:GroupMemoryStore.find_facts_for_slot —— 按 subject+predicate 查同槽旧事实
+# RAG-169 agents/pipeline.py:GroupMemoryStore.find_fact_by_hash —— 按规范化哈希查重事实
+# RAG-170 agents/pipeline.py:GroupMemoryStore.insert_fact —— 插入一条会话事实
+# RAG-171 agents/pipeline.py:GroupMemoryStore.supersede_fact —— 把旧事实标记为被替代
+# RAG-172 agents/pipeline.py:GroupMemoryStore.invalidate_facts_by_seq —— 失效来源命中的事实
+# RAG-173 agents/pipeline.py:GroupMemoryStore.upsert_scope —— 登记 (agent, group) 处理范围
+# RAG-174 agents/pipeline.py:GroupMemoryStore.list_scopes —— 列出全部处理范围
+# RAG-175 agents/pipeline.py:GroupMemoryStore.list_scopes_by_conversation —— 按会话查 active 处理范围
+# RAG-176 agents/pipeline.py:GroupMemoryStore.coverage_snapshot —— 汇总某 scope 的覆盖快照
+# RAG-177 agents/pipeline.py:_chunk_dict —— 把分块行 ORM 对象转字典
+# RAG-178 agents/pipeline.py:_summary_dict —— 把摘要节点行 ORM 对象转字典
+# RAG-179 agents/pipeline.py:_thread_dict —— 把线程行 ORM 对象转字典
+# RAG-180 agents/pipeline.py:_fact_dict —— 把事实行 ORM 对象转字典
+# RAG-181 agents/pipeline.py:_event_dict —— 把消息事件行 ORM 对象转字典
+# RAG-182 knowledge/group_message_store.py:GroupMessageVectorStore.__init__ —— 初始化群消息 Milvus 客户端
+# RAG-183 knowledge/group_message_store.py:GroupMessageVectorStore.ensure_collection —— 幂等创建并加载群消息向量集合
+# RAG-184 knowledge/group_message_store.py:GroupMessageVectorStore.upsert —— 批量 upsert 群消息向量点
+# RAG-185 knowledge/group_message_store.py:GroupMessageVectorStore.search —— 按 conversation_id 过滤检索群消息向量
+# RAG-186 knowledge/group_message_store.py:GroupMessageVectorStore.delete_by_ids —— 按主键批量删除向量
+# RAG-187 agents/group_retriever.py:_as_int —— 安全转 int 工具
+# RAG-188 agents/group_retriever.py:GroupMemoryRetriever.__init__ —— 保存 L5 检索依赖
+# RAG-189 agents/group_retriever.py:GroupMemoryRetriever._summary_channel —— 分层摘要节点召回打分
+# RAG-190 agents/group_retriever.py:GroupMemoryRetriever._chunk_channel —— L2 原文分块词面+向量召回
+# RAG-191 agents/group_retriever.py:GroupMemoryRetriever._fact_channel —— L4 时序事实召回打分
+# RAG-192 agents/group_retriever.py:GroupMemoryRetriever._thread_channel —— 线程话题召回打分
+# RAG-193 agents/group_retriever.py:GroupMemoryRetriever.retrieve —— L5 多路召回与深度检索组装
+# RAG-194 agents/prompts.py:build_current_question_view —— 当前问题超长时的内容感知截断
+# RAG-195 agents/prompts.py:_extract_question_segment —— 抽取尾段真正提问句
+# RAG-196 agents/prompts.py:_extract_query_terms —— 从查询文本提取词面
+# RAG-197 agents/prompts.py:_split_middle_blocks —— 把中间文本切成块
+# RAG-198 agents/prompts.py:_score_middle_block —— 给中间块计算重要性分数
+# RAG-199 agents/prompts.py:_select_middle_blocks —— 按预算挑选中间节选块
+# RAG-200 agents/prompts.py:_message_seq —— 读取消息 seq
+# RAG-201 agents/prompts.py:_build_alias_resolver —— 构造发送者别名解析器
+# RAG-202 agents/prompts.py:_history_candidate_entries —— 筛选可用于尾窗的历史消息
+# RAG-203 agents/prompts.py:_select_history —— 按预算选取历史尾窗消息
+# RAG-204 agents/prompts.py:_clean_current_text —— 清理当前问题文本
+# RAG-205 agents/responder.py:AgentResponder.__init__ —— 装配应答器依赖
+# RAG-206 agents/responder.py:_pull_anchored_messages —— 按事件 seq 锚定拉取群消息
+# RAG-207 agents/responder.py:_read_summary —— 读取会话摘要与覆盖水位
+# RAG-208 agents/responder.py:_run_sync_gap_summary —— 回复前同步限时补摘要
+# RAG-209 agents/responder.py:_build_prompt —— 按配置组装应答 prompt
+# RAG-210 agents/responder.py:_maybe_enqueue_background_tasks —— 回复后按缺口/阈值入队摘要与记忆整理
+# RAG-211 agents/responder.py:_reply_one —— 处理单个 bot 的群 @ 应答
+# RAG-212 agents/summary.py:pull_messages_since —— 从水位后正向增量拉取消息
+# RAG-213 agents/summary.py:_load_pending —— 从水位后加载待摘要消息
+# RAG-214 agents/summary.py:_candidates_for —— 计算可摘要候选(排除尾窗)
+# RAG-215 agents/summary.py:has_pending_summary —— 判断某群是否存在待摘要缺口
+# RAG-216 agents/summary.py:SummaryService.run_job —— 执行增量滚动摘要任务
+# RAG-217 agents/summary.py:list_summary_targets —— 列出定时补扫的 (agent, group) 目标
+# RAG-218 agents/memory_manager.py:MemoryManagerService.run_job —— 执行 LLM 后台群记忆整理任务
+# RAG-219 agents/router.py:get_group_coverage —— 群内分层记忆覆盖观测端点
+# RAG-220 evals/runner.py:_history_messages —— 把数据集历史消息转成内部消息结构
+# RAG-221 evals/runner.py:_harness_memory_items —— 按 harness 约定筛选 active 记忆夹具
+# RAG-222 evals/runner.py:_harness_history_evidence —— 长历史 harness 词面检索历史证据
+# RAG-223 evals/runner.py:_harness_summary_text —— 按 requires 生成早期摘要替身
+# RAG-224 evals/runner.py:_build_messages_for_case —— 组装单条评测用例的 prompt
+# RAG-225 evals/runner.py:AgentEvalRunner._run_one —— 执行单条评测用例并评分
+# RAG-226 evals/judge.py:_truncate_head_tail —— 裁判可见文本的头尾截断
+# RAG-227 evals/judge.py:format_history —— 格式化裁判可见对话历史
+# RAG-228 evals/judge.py:build_judge_messages —— 构造裁判模型 messages
+# RAG-229 agents/group_retriever.py:GroupMemoryRetriever.retrieve._safe —— L5 单通道容错包装
+# RAG-230 agents/pipeline.py:parse_summary_node_json._items —— 清洗摘要节点中的证据条目列表
+# RAG-231 agents/pipeline.py:parse_summary_node_json._str_list —— 清洗摘要节点中的字符串标签列表
+# RAG-232 agents/prompts.py:truncate_reply —— 按句边界截断回复
+# RAG-233 agents/prompts.py:sanitize_false_promise —— 清理回复中的虚假记忆承诺
+# RAG-234 agents/prompts.py:_memory_block —— 把群记忆渲染为不可信区块
+# RAG-235 agents/prompts.py:_summary_block —— 把较早对话摘要渲染为不可信区块
+# RAG-236 agents/prompts.py:build_messages._gap_block —— 渲染摘要水位与尾窗之间的缺口原文区块
+# RAG-237 agents/prompts.py:build_messages.render —— 按优先级拼接 user 消息
+# RAG-238 agents/responder.py:AgentResponder._read_memories —— 读取并按查询筛选群记忆
+# RAG-239 agents/responder.py:AgentResponder._call_llm —— 调用 LLM 生成回复
+# RAG-240 agents/responder.py:AgentResponder._send_reply —— 以 bot 身份发送回复消息
+# RAG-241 agents/summary.py:_as_int —— 安全转 int(摘要模块)
+# RAG-242 agents/summary.py:SummaryService._aliases —— 构造摘要消息发送者别名表
+# RAG-243 knowledge/group_message_store.py:GroupMessageVectorStore.ensure_collection._create —— 同步创建群消息向量集合
+# RAG-244 knowledge/group_message_store.py:GroupMessageVectorStore.search._search —— 同步执行 Milvus 向量检索
 
 from __future__ import annotations
 

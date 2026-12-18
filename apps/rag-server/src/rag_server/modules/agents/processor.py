@@ -11,6 +11,9 @@
 clientMsgId 幂等兜底)。
 """
 
+# 新增作业类型 agent_summary / agent_memory_manage / agent_message_event 的分派见 RAG-11;
+# 对应处理函数注释见 RAG-116、RAG-117 与 RAG-120 起。
+
 from __future__ import annotations
 
 import asyncio
@@ -23,6 +26,7 @@ from agent_core.queue import (
     RUN_JOB_KIND_AGENT_EVAL,
     RUN_JOB_KIND_AGENT_EVENT,
     RUN_JOB_KIND_AGENT_MEMORY_MANAGE,
+    RUN_JOB_KIND_AGENT_MESSAGE_EVENT,
     RUN_JOB_KIND_AGENT_SUMMARY,
     RUN_JOB_KIND_KB_KNOWLEDGE_INGEST,
     RunJob,
@@ -31,8 +35,10 @@ from sqlalchemy import func, select, update
 
 from rag_server.context import CoreContext
 from rag_server.db.models import InboundEvent
+from rag_server.modules.agents.group_retriever import GroupMemoryRetriever
 from rag_server.modules.agents.memory import MemoryStore
 from rag_server.modules.agents.memory_manager import MemoryManagerService
+from rag_server.modules.agents.pipeline import GroupMemoryPipelineService, GroupMemoryStore
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.responder import AgentResponder
 from rag_server.modules.agents.summary import SummaryService, SummaryStore
@@ -45,9 +51,15 @@ from rag_server.modules.knowledge.retriever import KnowledgeRetriever
 
 _SUMMARY_RUN_RE = re.compile(r"^agent-summary-(\d+)-(\d+)$")
 _MEMORY_MANAGE_RUN_RE = re.compile(r"^agent-memory-manage-(\d+)-(\d+)$")
+_MESSAGE_EVENT_RUN_RE = re.compile(r"^message-event-(\d+)$")
 
 
 class RunProcessor:
+    # 【RAG-114】按 CoreContext 装配知识摄取、摘要、记忆整理、群记忆流水线与应答器。
+    #
+    # 【执行流程】保存 ctx 与 producer;新建 AgentRepository、KnowledgeBaseRepository、MemoryStore、SummaryStore、
+    # GroupMemoryStore,并构造 KnowledgeIngestion、SummaryService、MemoryManagerService、
+    # GroupMemoryPipelineService、GroupMemoryRetriever;biz 可用时再装配 AgentResponder(带 L5 检索)与评测仓储。
     def __init__(self, ctx: CoreContext, producer: Any | None = None) -> None:
         self._ctx = ctx
         self._producer = producer
@@ -77,6 +89,21 @@ class RunProcessor:
             biz=ctx.biz_client,
             settings=ctx.settings,
         )
+        self._pipeline_store = GroupMemoryStore(ctx.session_factory)
+        self._group_pipeline = GroupMemoryPipelineService(
+            store=self._pipeline_store,
+            repo=self._repo,
+            llm=ctx.llm,
+            biz=ctx.biz_client,
+            settings=ctx.settings,
+            vector_store=getattr(ctx, "group_message_vector_store", None),
+        )
+        self._group_retriever = GroupMemoryRetriever(
+            store=self._pipeline_store,
+            settings=ctx.settings,
+            llm=ctx.llm,
+            vector_store=getattr(ctx, "group_message_vector_store", None),
+        )
         self._responder: AgentResponder | None = None
         if ctx.biz_client is not None:
             retriever = KnowledgeRetriever(
@@ -91,15 +118,21 @@ class RunProcessor:
                 memory_store=self._memory_store,  # type: ignore[arg-type]
                 summary_store=self._summary_store,  # type: ignore[arg-type]
                 job_sender=producer,
+                memory_retriever=(
+                    self._group_retriever
+                    if bool(getattr(ctx.settings, "l5_context_v2_enabled", True))
+                    else None
+                ),
             )
         self._eval_repo = EvalRepository(ctx.session_factory)
         self._eval_tasks: set[asyncio.Task[None]] = set()
 
     # 【RAG-11】按 job.kind 把 Pulsar 消费到的任务分派给对应处理器。
     #
-    # 【执行流程】kind 是 agent_event 交给 _process_agent_event,是 kb_knowledge_ingest 交给
-    # _process_knowledge_ingest,是 agent_eval 解析 run_id 后丢进后台任务并立即返回(不阻塞消费),
-    # 其它未知 kind 记警告忽略。
+    # 【执行流程】agent_event 交给 _process_agent_event;kb_knowledge_ingest 交给 _process_knowledge_ingest;
+    # agent_eval 丢后台任务立即返回(不阻塞消费);agent_summary 交给 _process_summary_job;
+    # agent_memory_manage 交给 _process_memory_manage_job;agent_message_event 交给
+    # _process_message_event_job;其它未知 kind 记警告忽略。
     async def process(self, job: RunJob) -> None:
         if job.kind == RUN_JOB_KIND_AGENT_EVENT:
             await self._process_agent_event(job)
@@ -116,8 +149,48 @@ class RunProcessor:
         if job.kind == RUN_JOB_KIND_AGENT_MEMORY_MANAGE:
             await self._process_memory_manage_job(job)
             return
+        if job.kind == RUN_JOB_KIND_AGENT_MESSAGE_EVENT:
+            await self._process_message_event_job(job)
+            return
         self._logger.warning("未知 job.kind,忽略: run=%s kind=%s", job.run_id, job.kind)
 
+    # 【RAG-115】返回本处理器装配好的 GroupMemoryPipelineService 实例。
+    #
+    # 【执行流程】只用 @property 暴露内部 _group_pipeline 引用,供 worker 的 _pipeline_tick_loop 传入
+    # pipeline_tick_once 周期调用;不创建新实例、不做额外初始化。
+    @property
+    def group_pipeline(self) -> GroupMemoryPipelineService:
+        return self._group_pipeline
+
+    # 【RAG-116】解析 message-event-<id> 作业并驱动群记忆流水线处理对应消息事件。
+    #
+    # 【执行流程】用正则从 job.run_id 解析 event_id(不匹配记 warn 跳过);调 group_pipeline.process_message_event
+    # 处理该事件,成功记 info(含 status/op/scopes),异常记 exception(消息已 ack,由 pending 补扫兜底)。
+    async def _process_message_event_job(self, job: RunJob) -> None:
+        match = _MESSAGE_EVENT_RUN_RE.match(job.run_id)
+        if not match:
+            self._logger.warning("agent_message_event run_id 无法解析,跳过: %s", job.run_id)
+            return
+        event_id = int(match.group(1))
+        try:
+            stats = await self._group_pipeline.process_message_event(event_id)
+            self._logger.info(
+                "群消息事件处理完成 run=%s status=%s op=%s scopes=%s",
+                job.run_id,
+                stats.get("status"),
+                stats.get("op"),
+                stats.get("scopes"),
+            )
+        except Exception:
+            self._logger.exception("群消息事件处理异常 run=%s", job.run_id)
+
+    # 【RAG-117】解析 agent-summary-<agentId>-<groupId> 作业,执行摘要并在仍有积压时续投。
+    #
+    # 【执行流程】正则解析 agent_id/group_id(失败跳过);调 summary_service.run_job 增量摘要,记完成日志;
+    # 若返回 has_more=True 且 producer 存在,再发一条同 run_id 的 agent_summary 作业继续追平,
+    # 异常记 exception 不抛出。
+    #
+    # 【潜在问题/优化方向】续投没有次数上限且没有退避,若某群持续有大量历史会连续占用 worker;可加最大续投次数或延迟投递。
     async def _process_summary_job(self, job: RunJob) -> None:
         match = _SUMMARY_RUN_RE.match(job.run_id)
         if not match:
@@ -127,8 +200,28 @@ class RunProcessor:
         try:
             stats = await self._summary_service.run_job(agent_id, group_id)
             self._logger.info(
-                "agent_summary 作业完成 run=%s status=%s", job.run_id, stats.get("status")
+                "agent_summary 作业完成 run=%s status=%s old_watermark=%s new_watermark=%s "
+                "batches=%s has_more=%s tail_first_seq=%s",
+                job.run_id,
+                stats.get("status"),
+                stats.get("old_watermark"),
+                stats.get("new_watermark"),
+                stats.get("batches"),
+                stats.get("has_more"),
+                stats.get("tail_first_seq"),
             )
+            # 自动追平: 单批达到上限/仍有更深积压时续投同一摘要任务,直到水位追到尾窗起点之前
+            if stats.get("has_more") and self._producer is not None:
+                await self._producer.send(
+                    RunJob(
+                        run_id=job.run_id,
+                        user_id=job.user_id,
+                        kind=RUN_JOB_KIND_AGENT_SUMMARY,
+                    )
+                )
+                self._logger.info(
+                    "agent_summary 仍有积压,已续投追平 run=%s", job.run_id
+                )
         except Exception:
             self._logger.exception("agent_summary 作业异常 run=%s", job.run_id)
 

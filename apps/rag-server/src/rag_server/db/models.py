@@ -517,3 +517,289 @@ class AgentMemoryWatermark(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+# ============ 无限群消息全量覆盖流水线(L0事件/L1覆盖账本/L2/L3/L4/线程) ============
+class MessageEvent(Base):
+    """biz outbox 投递的全量群消息事件(created/updated/deleted),幂等按 event_id。"""
+
+    __tablename__ = "message_events"
+    __table_args__ = (
+        UniqueConstraint("event_id", name="uq_message_events_event_id"),
+        Index("ix_message_events_conversation_seq", "conversation_id", "seq"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    event_id: Mapped[str] = mapped_column(String(128))
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    group_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    seq: Mapped[int] = mapped_column(BigInteger)
+    server_msg_id: Mapped[int] = mapped_column(BigInteger)
+    op: Mapped[str] = mapped_column(String(16), default="created")
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class AgentGroupScope(Base):
+    """已发现的 (agent_id, group_id) 处理范围;供消息事件定位 scope 与对账补扫。"""
+
+    __tablename__ = "agent_group_scopes"
+    __table_args__ = (
+        Index("ix_agent_group_scopes_conversation", "conversation_id"),
+        {"schema": SCHEMA},
+    )
+
+    agent_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    bot_user_id: Mapped[int] = mapped_column(BigInteger)
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ProcessingWatermark(Base):
+    """每个派生视图(scope + view)的连续处理水位 contiguous_seq。"""
+
+    __tablename__ = "processing_watermarks"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    scope_type: Mapped[str] = mapped_column(String(32), primary_key=True)
+    scope_id: Mapped[str] = mapped_column(String(160), primary_key=True)
+    view: Mapped[str] = mapped_column(String(32), primary_key=True)
+    contiguous_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
+    status: Mapped[str] = mapped_column(String(16), default="idle", server_default=text("'idle'"))
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class CoverageInterval(Base):
+    """区间任务/覆盖台账(支持并发/重试/审计/回填/重建)。"""
+
+    __tablename__ = "coverage_intervals"
+    __table_args__ = (
+        UniqueConstraint(
+            "scope_type", "scope_id", "view", "job_type", "seq_from", "seq_to", "version",
+            name="uq_coverage_intervals_range",
+        ),
+        Index("ix_coverage_intervals_scope", "scope_type", "scope_id", "view", "state"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    scope_type: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(160))
+    view: Mapped[str] = mapped_column(String(32))
+    job_type: Mapped[str] = mapped_column(String(32))
+    seq_from: Mapped[int] = mapped_column(BigInteger)
+    seq_to: Mapped[int] = mapped_column(BigInteger)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    state: Mapped[str] = mapped_column(String(16), default="pending", server_default=text("'pending'"))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class IngestDeadLetter(Base):
+    """事件/任务失败死信(不丢错误,供对账与人工/自动修复)。"""
+
+    __tablename__ = "ingest_dead_letters"
+    __table_args__ = ({"schema": SCHEMA},)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(16))
+    scope_type: Mapped[str] = mapped_column(String(32))
+    scope_id: Mapped[str] = mapped_column(String(160))
+    view: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    seq_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    seq_to: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    error: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MessageChunk(Base):
+    """L2 原始消息分块文本+元数据(PG 权威;向量存 Milvus group_message_chunks)。"""
+
+    __tablename__ = "message_chunks"
+    __table_args__ = (
+        UniqueConstraint("chunk_id", name="uq_message_chunks_chunk_id"),
+        Index("ix_message_chunks_conv_seq", "conversation_id", "seq_from", "seq_to"),
+        Index("ix_message_chunks_conv_thread", "conversation_id", "thread_id"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    chunk_id: Mapped[str] = mapped_column(String(128))
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    seq_from: Mapped[int] = mapped_column(BigInteger)
+    seq_to: Mapped[int] = mapped_column(BigInteger)
+    msg_ids: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    part_index: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    parent_msg_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    content: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(String(64))
+    token_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    time_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    time_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sender_ids: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    msg_types: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    thread_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    importance: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    chunker_version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SummaryNode(Base):
+    """L3 按 seq 区间对齐的分层摘要树节点(叶子→父级;版本化/可追溯)。"""
+
+    __tablename__ = "summary_nodes"
+    __table_args__ = (
+        Index("ix_summary_nodes_scope", "scope_id", "level", "status", "seq_from", "seq_to"),
+        Index("ix_summary_nodes_conv", "conversation_id", "status"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    scope_type: Mapped[str] = mapped_column(String(32), default="agent_group")
+    scope_id: Mapped[str] = mapped_column(String(160))
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    level: Mapped[int] = mapped_column(Integer, default=0)
+    seq_from: Mapped[int] = mapped_column(BigInteger)
+    seq_to: Mapped[int] = mapped_column(BigInteger)
+    time_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    time_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    title: Mapped[str] = mapped_column(String(200), default="", server_default=text("''"))
+    content: Mapped[str] = mapped_column(Text)
+    structured: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    child_ids: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    source_msg_ids: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    prompt_version: Mapped[str] = mapped_column(String(32), default="v1")
+    model: Mapped[str] = mapped_column(String(128), default="")
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    token_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"))
+    supersedes_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    embedding_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default=text("'pending'")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ConversationThread(Base):
+    """L3 叠加层:线程/话题摘要与未决问题(辅助检索,不参与 seq 覆盖证明)。"""
+
+    __tablename__ = "conversation_threads"
+    __table_args__ = (
+        Index("ix_conversation_threads_scope", "scope_id", "status", "updated_at"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    scope_id: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(200), default="", server_default=text("''"))
+    topic_tags: Mapped[list[Any]] = mapped_column(JSONB, default=list)
+    participants: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    seq_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    seq_to: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    time_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    time_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="active", server_default=text("'active'"))
+    summary: Mapped[str] = mapped_column(Text, default="", server_default=text("''"))
+    structured: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    embedding_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default=text("'pending'")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ThreadMessage(Base):
+    """线程成员归属(唯一约束(conversation_id,msg_id) 允许修正主归属)。"""
+
+    __tablename__ = "thread_messages"
+    __table_args__ = (
+        UniqueConstraint("thread_id", "msg_id", name="uq_thread_messages_thread_msg"),
+        UniqueConstraint("conversation_id", "msg_id", name="uq_thread_messages_conv_msg"),
+        Index("ix_thread_messages_conv_seq", "conversation_id", "seq"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    thread_id: Mapped[str] = mapped_column(String(128))
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    msg_id: Mapped[int] = mapped_column(BigInteger)
+    seq: Mapped[int] = mapped_column(BigInteger)
+    weight: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1.0"))
+    relation_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ConversationFact(Base):
+    """L4 时序结构化事实(valid_from/to、来源 seq、supersede 血缘)。"""
+
+    __tablename__ = "conversation_facts"
+    __table_args__ = (
+        Index("ix_conversation_facts_scope", "conversation_id", "agent_id", "status"),
+        Index("ix_conversation_facts_slot", "conversation_id", "subject", "predicate"),
+        Index("ix_conversation_facts_hash", "conversation_id", "normalized_hash"),
+        {"schema": SCHEMA},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[str] = mapped_column(String(100))
+    agent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fact_type: Mapped[str] = mapped_column(String(32), default="fact")
+    canonical_text: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    predicate: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    object: Mapped[str | None] = mapped_column(Text, nullable=True)
+    normalized_hash: Mapped[str] = mapped_column(String(64), default="")
+    valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    source_seq_from: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    source_seq_to: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    source_msg_ids: Mapped[list[int]] = mapped_column(JSONB, default=list)
+    confidence: Mapped[float] = mapped_column(Float, default=1.0, server_default=text("1.0"))
+    status: Mapped[str] = mapped_column(String(20), default="active", server_default=text("'active'"))
+    supersedes_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    superseded_by_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    owner_protected: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    created_by_kind: Mapped[str] = mapped_column(String(16), default="llm", server_default=text("'llm'"))
+    created_by_biz_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    last_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    meta: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

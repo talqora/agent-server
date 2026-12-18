@@ -24,6 +24,7 @@ from rag_server.modules.agents.memory import (
 )
 from rag_server.modules.agents.memory_manager import MemoryManagerService, parse_operations_json
 from rag_server.modules.agents.prompts import (
+    build_current_question_view,
     build_messages,
     contains_false_promise,
     estimate_tokens,
@@ -36,6 +37,7 @@ from rag_server.modules.agents.responder import AgentResponder
 from rag_server.modules.agents.summary import (
     SummaryService,
     filter_text_messages,
+    list_summary_targets,
     select_tail_boundary,
 )
 from rag_server.modules.knowledge.retriever import RetrievedChunk
@@ -98,6 +100,12 @@ class FakeSummaryStore:
 
     async def cas_upsert_summary(self, **kwargs: Any) -> bool:
         self.upserts.append(kwargs)
+        if self.cas_result:
+            old = int((self.row or {}).get("summarized_through_seq") or 0)
+            if int(kwargs.get("summarized_through_seq") or 0) > old:
+                merged = dict(self.row or {})
+                merged.update(kwargs)
+                self.row = merged
         return self.cas_result
 
 
@@ -369,13 +377,45 @@ async def test_responder_keeps_long_current_question_tail_and_cleans_query() -> 
     assert biz.pulls[0]["limit"] == 40 and biz.pulls[0]["before_seq"] == 7
     assert retriever.calls[0]["query"].startswith("运维日志片段")
     assert "最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？" in retriever.calls[0]["query"]
-    assert len(retriever.calls[0]["query"]) <= 1600
+    assert len(retriever.calls[0]["query"]) <= 3000
     user_prompt = llm.calls[0][1]["content"]
     assert "最后一个问题：APISIX proxy-cache 默认 TTL 是多少秒？" in user_prompt
     assert "@小助手" not in user_prompt
     assert len(biz.sends) == 1 and biz.sends[0]["content"] == "300 秒"
     assert llm.max_tokens == [512]
     assert llm.billing_local_ids == [1]
+
+
+async def test_responder_empty_summary_keeps_watermark_for_gap_detection() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 100 + i, "seq": i, "senderId": 5, "content": f"内容{i:02d}", "type": "text"}
+        for i in range(1, 17)
+    ]
+    biz.messages.append(
+        {"id": 117, "seq": 17, "senderId": 42, "content": "@小助手 问题", "type": "text"}
+    )
+    llm = FakeLlm(reply="答")
+    # 摘要正文为空但水位已覆盖 seq<=4: 尾窗覆盖 seq5..17, 不应再把 seq1..4 当 gap 桥接/入队
+    summary_store = FakeSummaryStore(row={"summary": "", "summarized_through_seq": 4})
+    producer = FakeProducer()
+    responder = _make_responder(
+        repo,
+        llm,
+        biz,
+        make_settings(),
+        memory_store=FakeMemoryStore(),
+        summary_store=summary_store,
+        job_sender=producer,
+    )
+    await responder.handle_group_mention(_event(serverMsgId=117, seq=17))
+    user_prompt = llm.calls[0][1]["content"]
+    assert "[较早未摘要原文]" not in user_prompt
+    assert "[seq=1]" not in user_prompt and "[seq=4]" not in user_prompt
+    assert "内容05" in user_prompt
+    assert any(job.kind == "agent_summary" for job in producer.sent) is False
 
 
 async def test_responder_injects_summary_and_memories_and_degrades_on_read_error() -> None:
@@ -822,3 +862,415 @@ def test_parse_operations_json_and_memory_manager_invalid_output_no_write() -> N
     import asyncio
 
     asyncio.run(_run())
+
+
+# ── 改进方向 01: 长消息内容感知截断与上下文预算 ──
+
+
+def test_long_current_message_keeps_relevant_middle_condition_and_question() -> None:
+    noise = "日志行 接口耗时 120ms 状态码 200\n"
+    middle_condition = "关键条件：并发上限=8，超时=30秒\n"
+    text = (noise * 300) + middle_condition + (noise * 300) + "按上面条件怎么处理？"
+    view, meta = build_current_question_view(text, 3000)
+    assert len(view) <= 3000
+    assert "并发上限=8" in view and "超时=30秒" in view
+    assert "按上面条件怎么处理？" in view
+    assert "中间省略" in view
+    assert meta["truncated"] is True
+    assert meta["original_chars"] == len(text)
+    assert meta["middle_kept_chars"] > 0
+    assert meta["middle_dropped_chars"] > 0
+    assert meta["middle_selected_blocks"] >= 1
+    assert meta["question_detected"] is True
+
+
+def test_long_current_message_single_line_middle_key_fact_is_found() -> None:
+    text = ("x" * 5000) + "关键条件：并发上限=8" + ("y" * 5000) + "按条件怎么处理？"
+    view, meta = build_current_question_view(text, 3000)
+    assert len(view) <= 3000
+    assert "并发上限=8" in view
+    assert "按条件怎么处理？" in view
+    assert "中间省略" in view
+    assert meta["middle_kept_chars"] > 0
+
+
+def test_build_messages_long_current_audit_fields() -> None:
+    noise = "重复日志噪声内容\n"
+    text = (noise * 400) + "默认重试次数=3\n" + (noise * 400) + "默认重试次数是多少？"
+    audit: dict[str, Any] = {}
+    out = build_messages(
+        [],
+        asker_id=42,
+        current_message=text,
+        current_message_id=999,
+        current_max_chars=3000,
+        audit=audit,
+    )
+    user = out[1]["content"]
+    assert len(user) < 6000
+    assert "默认重试次数=3" in user
+    assert "默认重试次数是多少？" in user
+    assert audit["current_truncated"] is True
+    assert audit["current_original_chars"] == len(text)
+    assert audit["current_kept_head_chars"] > 0
+    assert audit["current_kept_tail_chars"] > 0
+    assert audit["current_middle_kept_chars"] > 0
+    assert audit["current_middle_dropped_chars"] > 0
+    assert audit["current_question_included"] is True
+
+
+async def test_responder_db_pull_failure_marks_event_preview_degraded() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.raise_on_pull = True
+    llm = FakeLlm(reply="降级回答")
+    responder = _make_responder(repo, llm, biz, make_settings())
+    await responder.handle_group_mention(
+        _event(content="@小助手 请问怎么处理", truncated=True, originalLength=3623)
+    )
+    user_prompt = llm.calls[0][1]["content"]
+    assert "[数据完整性提示]" in user_prompt
+    assert "截断预览" in user_prompt
+    assert "3623" in user_prompt
+    assert "无法确认" in user_prompt
+    assert len(biz.sends) == 1
+
+
+# ── 改进方向 02: 摘要覆盖空窗、gap 桥接与增量追平 ──
+
+
+def test_build_messages_gap_detected_and_bridged_with_audit() -> None:
+    msgs = [
+        {"id": 100 + i, "seq": i, "senderId": 5, "content": f"历史内容{i:02d}", "type": "text"}
+        for i in range(1, 18)
+    ]
+    audit: dict[str, Any] = {}
+    out = build_messages(
+        msgs,
+        asker_id=42,
+        current_message="历史内容17",
+        current_message_id=117,
+        history_max_messages=12,
+        gap_detection_enabled=True,
+        audit=audit,
+    )
+    user = out[1]["content"]
+    assert "[较早未摘要原文]" in user
+    assert "[seq=1] [成员1]: 历史内容01" in user
+    assert "历史内容17" in user  # 当前问题
+    assert audit["gap_msgs"] == 4
+    assert audit["gap_injected_msgs"] == 4
+    assert audit["gap_omitted_msgs"] == 0
+    assert audit["gap_first_seq"] == 1 and audit["gap_last_seq"] == 4
+    assert audit["history_first_seq"] == 5
+
+    # 摘要覆盖 seq<=2 后只桥接 gap 区间 (3,4)
+    audit2: dict[str, Any] = {}
+    out2 = build_messages(
+        msgs,
+        asker_id=42,
+        current_message="历史内容17",
+        current_message_id=117,
+        history_max_messages=12,
+        summary_text="较早摘要",
+        summary_through_seq=2,
+        gap_detection_enabled=True,
+        audit=audit2,
+    )
+    user2 = out2[1]["content"]
+    assert "历史内容01" not in user2 and "历史内容02" not in user2
+    assert "[seq=3] [成员1]: 历史内容03" in user2
+    assert "[seq=4] [成员1]: 历史内容04" in user2
+    assert audit2["gap_msgs"] == 2
+
+
+def test_build_messages_gap_over_budget_marks_uncovered_explicitly() -> None:
+    msgs = [
+        {"id": 100 + i, "seq": i, "senderId": 5, "content": f"内容{i:02d} " + ("甲" * 80), "type": "text"}
+        for i in range(1, 18)
+    ]
+    audit: dict[str, Any] = {}
+    out = build_messages(
+        msgs,
+        asker_id=42,
+        current_message="问题",
+        current_message_id=117,
+        history_max_messages=12,
+        gap_detection_enabled=True,
+        gap_max_messages=1,
+        gap_unseen_before_msgs=10,
+        audit=audit,
+    )
+    user = out[1]["content"]
+    assert audit["gap_msgs"] == 14  # 4 visible gap + 10 unseen before window
+    assert audit["gap_injected_msgs"] == 1
+    assert audit["gap_omitted_msgs"] == 13
+    assert audit["gap_unseen_before_msgs"] == 10
+    assert "[覆盖缺口提示]" in user
+    assert "未展开" in user
+    assert "约 10 条更早消息未被拉取" in user
+    assert "不要编造" in user
+
+
+async def test_responder_gap_bridged_before_reply_and_triggers_summary_at_14_msgs() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 100 + i, "seq": i, "senderId": 5, "content": f"消息{i:02d} 背景", "type": "text"}
+        for i in range(1, 14)
+    ]
+    biz.messages.append(
+        {"id": 114, "seq": 14, "senderId": 42, "content": "@小助手 最终问题", "type": "text"}
+    )
+    llm = FakeLlm(reply="回答")
+    producer = FakeProducer()
+    responder = _make_responder(
+        repo,
+        llm,
+        biz,
+        make_settings(),
+        memory_store=FakeMemoryStore(),
+        summary_store=FakeSummaryStore(),
+        job_sender=producer,
+    )
+    await responder.handle_group_mention(_event(serverMsgId=114, seq=14))
+    user_prompt = llm.calls[0][1]["content"]
+    # 14 条消息时尾窗覆盖 seq2..14，seq1 属空窗，当轮即桥接进 prompt
+    assert "[较早未摘要原文]" in user_prompt
+    assert "[seq=1] [成员1]: 消息01 背景" in user_prompt
+    assert any(job.kind == "agent_summary" for job in producer.sent)
+
+
+async def test_responder_incomplete_pull_reports_unseen_earlier_gap() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 1200 + i, "seq": i, "senderId": 5, "content": f"消息{i:02d} 背景", "type": "text"}
+        for i in range(11, 30)
+    ]
+    biz.messages.append(
+        {"id": 1230, "seq": 30, "senderId": 42, "content": "@小助手 问题", "type": "text"}
+    )
+    biz.has_more = True
+    llm = FakeLlm(reply="回答")
+    producer = FakeProducer()
+    responder = _make_responder(
+        repo,
+        llm,
+        biz,
+        make_settings(group_agent_gap_sync_summary_enabled=False),
+        memory_store=FakeMemoryStore(),
+        summary_store=FakeSummaryStore(),
+        job_sender=producer,
+    )
+    await responder.handle_group_mention(_event(serverMsgId=1230, seq=30))
+    user_prompt = llm.calls[0][1]["content"]
+    assert "约 10 条更早消息未被拉取" in user_prompt
+    assert "[覆盖缺口提示]" in user_prompt
+    assert any(job.kind == "agent_summary" for job in producer.sent)
+
+
+async def test_responder_large_gap_runs_sync_summary_before_reply() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 1000 + i, "seq": i, "senderId": 5, "content": f"消息{i:02d} 约定", "type": "text"}
+        for i in range(1, 50)
+    ]
+    biz.messages.append(
+        {"id": 1050, "seq": 50, "senderId": 42, "content": "@小助手 第1条说了什么？", "type": "text"}
+    )
+    biz.has_more = True  # 模拟窗口不完整(仍有更早消息)
+    llm = FakeLlm(replies=["同步摘要：第1条约定是周五发版。", "回答：周五发版"])
+    producer = FakeProducer()
+    summary_store = FakeSummaryStore()
+    responder = _make_responder(
+        repo,
+        llm,
+        biz,
+        make_settings(),
+        memory_store=FakeMemoryStore(),
+        summary_store=summary_store,
+        job_sender=producer,
+    )
+    await responder.handle_group_mention(_event(serverMsgId=1050, seq=50))
+    # 第 1 次调用为同步摘要,第 2 次为正式回答
+    assert len(llm.calls) == 2
+    assert "<new_messages>" in llm.calls[0][1]["content"]
+    answer_prompt = llm.calls[1][1]["content"]
+    assert "[较早对话摘要]" in answer_prompt
+    assert "同步摘要：第1条约定是周五发版。" in answer_prompt
+    assert "[覆盖缺口提示]" not in answer_prompt
+    assert summary_store.upserts[-1]["summarized_through_seq"] == 38
+    assert not any(job.kind == "agent_summary" for job in producer.sent)
+    assert biz.sends[-1]["content"] == "回答：周五发版"
+
+
+async def test_summary_service_incremental_pull_and_multi_batch_chain() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 200 + i, "seq": i, "senderId": 1, "content": f"历史{i:02d} 约定", "type": "text"}
+        for i in range(1, 31)
+    ]
+    llm = FakeLlm(replies=["摘要一", "摘要二"])
+    store = FakeSummaryStore()
+    settings = make_settings(
+        group_agent_summary_batch_messages=5,
+        group_agent_summary_max_batches_per_run=2,
+    )
+    service = SummaryService(store=store, repo=repo, llm=llm, biz=biz, settings=settings)
+    result = await service.run_job(1, 9)
+    assert result["status"] == "updated"
+    assert result["batches"] == 2
+    assert result["new_watermark"] == 10
+    assert result["batch_count"] == 10
+    assert result["has_more"] is True
+    assert biz.pulls[0]["after_seq"] == 0
+    assert [u["summarized_through_seq"] for u in store.upserts] == [5, 10]
+    assert len(llm.calls) == 2
+
+
+async def test_summary_service_backlog_650_does_not_skip_old_messages() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 1000 + i, "seq": i, "senderId": 1, "content": f"积压{i:02d}", "type": "text"}
+        for i in range(1, 651)
+    ]
+    llm = FakeLlm(reply="摘要正文")
+    store = FakeSummaryStore()
+    settings = make_settings(
+        group_agent_summary_batch_messages=100,
+        group_agent_summary_max_batches_per_run=1,
+    )
+    service = SummaryService(store=store, repo=repo, llm=llm, biz=biz, settings=settings)
+    result = await service.run_job(1, 9)
+    assert result["new_watermark"] == 100  # 从 seq1 开始处理,不跳过最早积压
+    assert result["old_watermark"] == 0
+    assert result["tail_first_seq"] == 639
+    assert result["continuity_ok"] is True
+    assert store.upserts[-1]["summarized_through_seq"] == 100
+    prompt = llm.calls[0][1]["content"]
+    assert "[seq=1]" in prompt and "[seq=100]" in prompt
+    # 正向分页拉取多页,而不是只拉最近 600 条
+    assert len([p for p in biz.pulls if "after_seq" in p]) >= 4
+
+
+async def test_summary_rescan_targets_and_gap_check() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.groups = [9, 10]
+    targets = await list_summary_targets(repo, biz, make_settings())
+    assert targets == [(1, 9, 1), (1, 10, 1)]
+
+    biz.messages = [
+        {"id": 300 + i, "seq": i, "senderId": 1, "content": f"消息{i:02d} 内容", "type": "text"}
+        for i in range(1, 21)
+    ]
+    settings = make_settings()
+    store_behind = FakeSummaryStore(row={"summary": "旧", "summarized_through_seq": 2})
+    service_behind = SummaryService(
+        store=store_behind, repo=repo, llm=FakeLlm(), biz=biz, settings=settings
+    )
+    assert await service_behind.has_pending_summary(1, 9) is True
+
+    store_caught_up = FakeSummaryStore(row={"summary": "新", "summarized_through_seq": 10})
+    service_ok = SummaryService(
+        store=store_caught_up, repo=repo, llm=FakeLlm(), biz=biz, settings=settings
+    )
+    assert await service_ok.has_pending_summary(1, 9) is False
+
+
+async def test_summary_service_llm_failure_keeps_watermark_then_retry_succeeds() -> None:
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.messages = [
+        {"id": 400 + i, "seq": i, "senderId": 1, "content": f"历史{i:02d} 约定", "type": "text"}
+        for i in range(1, 26)
+    ]
+    store = FakeSummaryStore()
+    bad = SummaryService(
+        store=store, repo=repo, llm=FakeLlm(raise_on_chat=True), biz=biz, settings=make_settings()
+    )
+    failed = await bad.run_job(1, 9)
+    assert failed["status"] == "llm_error"
+    assert store.upserts == []  # 失败不写摘要、不推进水位
+
+    ok = SummaryService(
+        store=store, repo=repo, llm=FakeLlm(reply="摘要成功"), biz=biz, settings=make_settings()
+    )
+    retried = await ok.run_job(1, 9)
+    assert retried["status"] == "updated"
+    assert retried["new_watermark"] == 13
+    assert store.upserts[-1]["summarized_through_seq"] == 13
+
+
+def test_responder_prompt_budget_capability_capped_by_model_window() -> None:
+    repo = FakeRepo()
+    import asyncio
+
+    asyncio.run(_seed_agent(repo))
+    settings = make_settings(
+        llm_context_window_tokens=2000,
+        group_agent_max_tokens=512,
+        group_agent_model_safety_tokens=256,
+        group_agent_reserve_output_tokens=512,
+    )
+    responder = _make_responder(
+        repo, FakeLlm(), FakeBiz(), settings
+    )
+    audit: dict[str, Any] = {}
+    responder._build_prompt(
+        msgs=[],
+        asker_id=42,
+        instructions="要求",
+        knowledge=[],
+        bot_id=7,
+        group_name="群",
+        member_names={},
+        current_text="问题",
+        current_msg_id=1,
+        summary_text=None,
+        summary_through_seq=None,
+        memories=[],
+        audit=audit,
+        gap_detection_enabled=True,
+    )
+    assert audit["prompt_budget_mode"] == "capability_capped"
+    assert audit["model_context_window"] == 2000
+    # 2000 - max(512,512) - 256 = 1232 tokens 有效输入预算
+    assert audit["prompt_effective_input_tokens"] == 1232
+
+
+async def test_worker_rescan_summaries_once_enqueues_only_gap_groups() -> None:
+    from rag_server.worker import rescan_summaries_once
+
+    repo = FakeRepo()
+    await _seed_agent(repo)
+    biz = FakeBiz()
+    biz.groups = [9, 10]
+    producer = FakeProducer()
+
+    class _FakeSummaryService:
+        async def has_pending_summary(self, agent_id: int, group_id: int) -> bool:
+            return group_id == 9
+
+    enqueued = await rescan_summaries_once(
+        repo=repo,
+        biz=biz,
+        producer=producer,
+        summary_service=_FakeSummaryService(),  # type: ignore[arg-type]
+        settings=make_settings(),
+    )
+    assert enqueued == 1
+    assert [job.run_id for job in producer.sent] == ["agent-summary-1-9"]
+    assert producer.sent[0].kind == "agent_summary"

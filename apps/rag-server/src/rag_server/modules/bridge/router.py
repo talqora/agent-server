@@ -5,19 +5,27 @@ webhook 只做「鉴权 → 仅接受 group_mention → 幂等落库 → 入队�
 重复投递(唯一键冲突)同样返回 200 且不重复入队。
 """
 
+# 入口索引见 main.py 的 RAG 链路索引(RAG-07..RAG-106)。
+# 本文件还包含 biz outbox 全量群消息事件端点 /internal/agent/message-events(见 RAG-106)。
+
 from __future__ import annotations
 
 import secrets
 from typing import Annotated
 
 from agent_core.auth import UnauthorizedError
-from agent_core.queue import RUN_JOB_KIND_AGENT_EVENT, RunJob
+from agent_core.queue import (
+    RUN_JOB_KIND_AGENT_EVENT,
+    RUN_JOB_KIND_AGENT_MESSAGE_EVENT,
+    RunJob,
+)
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from rag_server.deps import CtxDep, ProducerDep
 from rag_server.errors import BadRequestError
+from rag_server.modules.agents.pipeline import GroupMemoryStore
 from rag_server.modules.bridge.service import InboundEventService
 
 router = APIRouter(tags=["bridge"])
@@ -37,6 +45,8 @@ class AgentEventReq(BaseModel):
     bot_user_ids: list[int] = Field(default_factory=list, alias="botUserIds")
     content: str | None = Field(default=None)
     msg_type: str | None = Field(default=None, alias="msgType")
+    truncated: bool = False
+    original_length: int | None = Field(default=None, alias="originalLength")
     timestamp: int  # unix 秒
 
 
@@ -86,3 +96,63 @@ async def receive_agent_event(
             )
         )
     return JSONResponse(content={"success": True})
+
+
+class MessageEventReq(BaseModel):
+    """biz outbox 投递的全量群消息事件(created/updated/deleted,不含大正文)。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    event_id: str = Field(alias="eventId")
+    conversation_id: str = Field(alias="conversationId")
+    group_id: int | None = Field(default=None, alias="groupId")
+    seq: int
+    server_msg_id: int = Field(alias="serverMsgId")
+    op: str = "created"
+    version: int = 1
+    occurred_at: str | None = Field(default=None, alias="occurredAt")
+
+
+# 【RAG-106】接收 biz outbox 投递的全量群消息事件,幂等落库后仅新事件投递 Pulsar 作业。
+#
+# 【执行流程】先校验 op 只能是 created/updated/deleted、conversationId 非空且≤100 字符、seq 非负且 serverMsgId 为正;
+# 再调 GroupMemoryStore.create_message_event 按 event_id 幂等写 rag.message_events(status=pending),
+# 只有本次新建成功(created=True)才 producer.send 一条 agent_message_event 作业到 Pulsar,重复投递直接回 200。
+#
+# 【潜在问题/优化方向】写库与 producer.send 不是原子的:落库成功后发 Pulsar 失败会返回 500,biz 重试时因 event_id 已存在
+# 得到 created=False 直接回 200 而不会重投;目前依赖 reconcile_once 扫 pending 事件兜底,
+# 更稳妥的是发现重复事件仍为 pending 时补投或返回 5xx。
+@router.post("/internal/agent/message-events")
+async def receive_message_event(
+    ctx: CtxDep,
+    producer: ProducerDep,
+    payload: MessageEventReq,
+    _auth: AgentTokenDep,
+) -> JSONResponse:
+    """接收 biz outbox 全量群消息事件: 幂等写 rag.message_events,仅新建时投递流水线任务。"""
+    if payload.op not in ("created", "updated", "deleted"):
+        raise BadRequestError("仅支持 created/updated/deleted 操作")
+    if not payload.conversation_id or len(payload.conversation_id) > 100:
+        raise BadRequestError("缺少合法 conversationId")
+    if payload.seq < 0 or payload.server_msg_id <= 0:
+        raise BadRequestError("seq/serverMsgId 非法")
+    store = GroupMemoryStore(ctx.session_factory)
+    event_db_id, created = await store.create_message_event(
+        event_id=payload.event_id,
+        conversation_id=payload.conversation_id,
+        group_id=payload.group_id,
+        seq=payload.seq,
+        server_msg_id=payload.server_msg_id,
+        op=payload.op,
+        version=payload.version,
+        payload=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+    )
+    if created:
+        await producer.send(
+            RunJob(
+                run_id=f"message-event-{event_db_id}",
+                user_id=0,
+                kind=RUN_JOB_KIND_AGENT_MESSAGE_EVENT,
+            )
+        )
+    return JSONResponse(content={"success": True, "created": created})

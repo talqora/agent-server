@@ -56,7 +56,9 @@ class FakeBridgeStore:
 
     def __init__(self) -> None:
         self.inbound: dict[tuple[int, str], int] = {}
+        self.message_events: dict[str, int] = {}
         self._next_id = 0
+        self._next_message_event_id = 0
         self.insert_attempts = 0
 
     @staticmethod
@@ -66,7 +68,31 @@ class FakeBridgeStore:
         event_type = next(v for k, v in params.items() if k.startswith("event_type"))
         return int(server_msg_id), str(event_type)
 
+    @staticmethod
+    def _table_name(stmt: Any) -> str:
+        table = getattr(stmt, "table", None)
+        if table is not None:
+            return str(getattr(table, "name", ""))
+        try:
+            for col in stmt.selected_columns:
+                if getattr(col, "table", None) is not None:
+                    return str(col.table.name)
+        except Exception:
+            pass
+        return ""
+
     async def execute(self, stmt: Any) -> FakeResult:
+        if self._table_name(stmt) == "message_events":
+            params = stmt.compile().params
+            event_id = str(next(v for k, v in params.items() if k.startswith("event_id")))
+            if isinstance(stmt, Insert):
+                if event_id in self.message_events:
+                    return FakeResult(None)
+                self._next_message_event_id += 1
+                self.message_events[event_id] = self._next_message_event_id
+                return FakeResult(self._next_message_event_id)
+            if isinstance(stmt, Select):
+                return FakeResult(self.message_events.get(event_id))
         if isinstance(stmt, Insert):
             self.insert_attempts += 1
             assert stmt.table.name == "inbound_events"
@@ -215,6 +241,14 @@ async def test_event_model_preserves_content_and_msg_type() -> None:
     assert "indexedUserIds" not in dumped
 
 
+async def test_event_model_preserves_truncation_metadata() -> None:
+    body = {**EVENT_BODY, "truncated": True, "originalLength": 3623}
+    parsed = AgentEventReq.model_validate(body)
+    dumped = parsed.model_dump(mode="json", by_alias=True, exclude_none=True)
+    assert dumped["truncated"] is True
+    assert dumped["originalLength"] == 3623
+
+
 async def test_events_duplicate_delivery_enqueues_only_once(client: Any) -> None:
     headers = {"X-Agent-Token": AGENT_TOKEN}
     for _ in range(3):
@@ -226,6 +260,37 @@ async def test_events_duplicate_delivery_enqueues_only_once(client: Any) -> None
     assert len(client.producer.sent) == 1
     assert len(client.store.inbound) == 1
     assert client.store.insert_attempts == 3
+
+
+async def test_message_events_endpoint_idempotent_and_enqueues(client: Any) -> None:
+    body = {
+        "eventId": "evt-001",
+        "conversationId": "group_9001",
+        "groupId": 9001,
+        "seq": 7,
+        "serverMsgId": 900007,
+        "op": "created",
+        "version": 1,
+        "occurredAt": "2026-12-17T10:00:00Z",
+    }
+    headers = {"X-Agent-Token": AGENT_TOKEN}
+    resp = await client.client.post(
+        "/api/internal/agent/message-events", json=body, headers=headers
+    )
+    assert resp.status_code == 200
+    assert resp.json() == {"success": True, "created": True}
+    assert len(client.producer.sent) == 1
+    job = client.producer.sent[0]
+    assert job.kind == "agent_message_event"
+    assert job.run_id == "message-event-1"
+    assert client.store.message_events == {"evt-001": 1}
+    # 重复投递幂等:不重复入队
+    resp2 = await client.client.post(
+        "/api/internal/agent/message-events", json=body, headers=headers
+    )
+    assert resp2.status_code == 200
+    assert resp2.json() == {"success": True, "created": False}
+    assert len(client.producer.sent) == 1
 
 
 async def test_legacy_bots_endpoint_removed(client: Any) -> None:
@@ -350,6 +415,59 @@ async def test_biz_client_pull_messages_bot_url_and_headers() -> None:
     assert seen["headers"]["x-agent-token"] == "token-1"
     assert result["data"] == [{"id": 1}]
     assert result["hasMore"] is False
+
+
+async def test_biz_client_pull_messages_bot_after_seq_incremental() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(
+            200,
+            json={"success": True, "data": [{"id": 2, "seq": 2}], "hasMore": True, "nextAfterSeq": 2},
+        )
+
+    biz = BizClient("http://biz:3007/", "token-1", transport=httpx.MockTransport(handler))
+    try:
+        result = await biz.pull_messages_bot(
+            conversation_id="group_9001",
+            limit=200,
+            before_seq=0,
+            bot_user_id=2001,
+            after_seq=1,
+        )
+    finally:
+        await biz.close()
+    assert seen["path"] == "/api/internal/agent/messages"
+    assert seen["params"] == {
+        "conversationId": "group_9001",
+        "limit": "200",
+        "beforeSeq": "0",
+        "botUserId": "2001",
+        "afterSeq": "1",
+    }
+    assert result["nextAfterSeq"] == 2 and result["hasMore"] is True
+
+
+async def test_biz_client_list_bot_groups_params_and_parse() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["path"] = request.url.path
+        seen["params"] = dict(request.url.params)
+        return httpx.Response(
+            200, json={"success": True, "data": [{"groupId": 9001}, {"groupId": 9002}]}
+        )
+
+    biz = BizClient("http://biz:3007", "token-1", transport=httpx.MockTransport(handler))
+    try:
+        result = await biz.list_bot_groups(bot_user_id=2001)
+    finally:
+        await biz.close()
+    assert seen["path"] == "/api/internal/agent/groups"
+    assert seen["params"] == {"botUserId": "2001"}
+    assert [g["groupId"] for g in result["data"]] == [9001, 9002]
 
 
 async def test_biz_client_pull_group_info_params_and_parse() -> None:

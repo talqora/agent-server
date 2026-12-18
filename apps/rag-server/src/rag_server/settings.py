@@ -125,6 +125,12 @@ class Settings(BaseServiceSettings):
     # 出入站都用 X-Agent-Token 头;空 = 入站端点一律 401,防「未配置即裸奔」)
     agent_internal_token: str = ""
 
+    # ── 模型能力登记(文档 01: 能力驱动预算) ──
+    # 实际模型原生上下文窗口 tokens(0=未登记,不参与能力封顶);DeepSeek V4 原生 1M
+    llm_context_window_tokens: int = 1048576
+    # 能力封顶时预留的安全余量 tokens
+    group_agent_model_safety_tokens: int = 256
+
     # ── 群内 @ 应答(AgentResponder)──
     # 锚定拉取页大小(含非文本/删除过滤余量,最多翻 2 页)
     group_agent_context_limit: int = 40
@@ -136,8 +142,19 @@ class Settings(BaseServiceSettings):
     group_agent_history_max_messages: int = 12
     group_agent_history_max_chars: int = 3200
     group_agent_history_message_max_chars: int = 300
-    # 当前问题预算(超长保留头 800 + 尾 800)
-    group_agent_current_max_chars: int = 1600
+    # 当前问题预算(超长按 头 + 中间相关节选 + 尾 保留,避免中间条件静默丢失)
+    group_agent_current_max_chars: int = 3000
+    # 长消息中间节选字符预算与单块上限
+    group_agent_current_middle_max_chars: int = 1200
+    group_agent_current_middle_block_max_chars: int = 400
+    # 摘要水位与尾窗之间的未覆盖 gap 原文桥接(仅小 gap 直接注入)
+    group_agent_gap_bridge_enabled: bool = True
+    group_agent_gap_max_messages: int = 12
+    group_agent_gap_max_chars: int = 2000
+    group_agent_gap_message_max_chars: int = 300
+    # 大 gap(桥接装不下)回复前同步限时摘要;超时/失败退回原文桥接+缺口提示
+    group_agent_gap_sync_summary_enabled: bool = True
+    group_agent_gap_sync_summary_timeout_seconds: float = 6.0
     # 注入 prompt 的参考资料字符上限(逐块截断,不整块丢弃后续 rank)
     group_agent_knowledge_max_chars: int = 3000
     group_agent_knowledge_chunk_max_chars: int = 1200
@@ -154,18 +171,66 @@ class Settings(BaseServiceSettings):
     group_agent_memory_manage_enabled: bool = True
     # 会话摘要(L2)预算/触发/批处理
     group_agent_summary_max_chars: int = 800
-    group_agent_summary_trigger_messages: int = 16
-    group_agent_summary_trigger_chars: int = 4000
+    # 触发阈值不超过尾窗容量(12 条/3,200 字),避免阈值线比尾窗还大造成天然空窗;
+    # 新代码实际按 gap(摘要水位之后、尾窗之前未覆盖消息)触发,gap>0 即补齐。
+    group_agent_summary_trigger_messages: int = 12
+    group_agent_summary_trigger_chars: int = 3200
     group_agent_summary_batch_messages: int = 100
     group_agent_summary_batch_chars: int = 20000
+    # 单次摘要任务最多连续追平的批次数(剩余由队列续跑/定时补扫继续)
+    group_agent_summary_max_batches_per_run: int = 5
+    # 增量正向拉取最大页数(每页 200 条,从摘要水位+1 开始,不再只拉最近 600 条)
+    group_agent_summary_pull_max_pages: int = 20
+    # 摘要定时补扫(脱离仅 @ 回复后触发;即使没人 @ 也按策略追平)
+    group_agent_summary_rescan_enabled: bool = True
+    group_agent_summary_rescan_interval_seconds: int = 60
     # 总体 token 守卫(保守估算 CJK*1.0 + 其他/3;0=关闭)与输出预留
-    group_agent_prompt_max_tokens: int = 8000
+    # 默认上调到 16K(prompt 01 评估区间下沿),仍远小于模型原生 1M 窗口
+    group_agent_prompt_max_tokens: int = 16000
     group_agent_reserve_output_tokens: int = 512
     # 群应答生成参数(温度空则厂商默认)
     group_agent_max_tokens: int = 512
     group_agent_temperature: float | None = None
     # 回复长度上限(按句边界截断,防刷屏)
     group_agent_reply_max_chars: int = 500
+
+    # ── 无限群消息全量覆盖流水线(Phase 1/2/3;feature flag 可回滚)──
+    group_pipeline_enabled: bool = True
+    group_pipeline_tick_interval_seconds: int = 30
+    group_pipeline_max_messages_per_tick: int = 200
+    raw_index_enabled: bool = True
+    summary_tree_enabled: bool = True
+    facts_timeline_enabled: bool = True
+    threads_enabled: bool = True
+    l5_context_v2_enabled: bool = True
+    # L2:消息分块 + 向量索引
+    chunker_version: int = 1
+    group_message_chunk_chars: int = 800
+    group_message_chunk_overlap_chars: int = 80
+    group_message_index_collection: str = "group_message_chunks"
+    group_message_index_enabled: bool = True
+    # L3:seq 对齐叶子摘要树
+    summary_tree_leaf_max_messages: int = 20
+    summary_tree_leaf_max_chars: int = 2500
+    summary_tree_fan_in: int = 4
+    summary_tree_max_level: int = 4
+    summary_tree_prompt_version: str = "v1"
+    # L4:时序事实抽取
+    facts_batch_messages: int = 20
+    facts_prompt_version: str = "v1"
+    # 线程/话题
+    thread_gap_seconds: int = 1800
+    thread_messages_max: int = 50
+    # L5:多路召回/深搜/证据预算
+    l5_evidence_max_chars: int = 2000
+    l5_evidence_max_items: int = 12
+    l5_summary_nodes_top_k: int = 4
+    l5_chunks_top_k: int = 5
+    l5_facts_top_k: int = 8
+    l5_threads_top_k: int = 3
+    l5_deep_search_enabled: bool = True
+    l5_deep_search_score_threshold: float = 0.05
+    l5_deep_search_max_chunks: int = 500
 
     # ── Agent 效果评测平台(异步 worker 执行)──
     # 可选:评测数据集根目录(默认自动定位 apps/rag-server/eval_datasets,含 manifest/JSONL/fixtures)

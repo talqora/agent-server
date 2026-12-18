@@ -8,10 +8,18 @@ from typing import Any
 from agent_core.billing import billing_local_user_id
 from agent_core.queue import (
     RUN_JOB_KIND_AGENT_EVENT,
+    RUN_JOB_KIND_AGENT_SUMMARY,
     RUN_JOB_KIND_KB_KNOWLEDGE_INGEST,
     RunJob,
 )
-from agent_fakes import FakeBiz, FakeDocumentStorage, FakeLlm, FakeStore, make_settings
+from agent_fakes import (
+    FakeBiz,
+    FakeDocumentStorage,
+    FakeLlm,
+    FakeProducer,
+    FakeStore,
+    make_settings,
+)
 from rag_server.modules.agents.processor import RunProcessor
 
 
@@ -185,6 +193,38 @@ async def test_unknown_kind_ignored() -> None:
     processor._ingestion = ingestion  # type: ignore[assignment]
     await processor.process(RunJob(run_id="run-1", user_id=1, kind="demo"))
     assert ingestion.doc_ids == []
+
+
+async def test_summary_job_requeues_when_has_more() -> None:
+    ctx = SimpleNamespace(
+        session_factory=None,
+        llm=FakeLlm(),
+        knowledge_store=FakeStore(),
+        document_storage=FakeDocumentStorage(),
+        settings=make_settings(),
+        biz_client=FakeBiz(),
+    )
+    producer = FakeProducer()
+    processor = RunProcessor(ctx, producer=producer)  # type: ignore[arg-type]
+
+    class _FakeSummaryService:
+        async def run_job(self, agent_id: int, group_id: int) -> dict[str, Any]:
+            return {
+                "status": "updated",
+                "old_watermark": 0,
+                "new_watermark": 100,
+                "batches": 1,
+                "has_more": True,
+                "tail_first_seq": 639,
+            }
+
+    processor._summary_service = _FakeSummaryService()  # type: ignore[assignment]
+    job = RunJob(run_id="agent-summary-1-9", user_id=1, kind=RUN_JOB_KIND_AGENT_SUMMARY)
+    await processor.process(job)
+    assert len(producer.sent) == 1
+    assert producer.sent[0].run_id == "agent-summary-1-9"
+    assert producer.sent[0].kind == RUN_JOB_KIND_AGENT_SUMMARY
+    assert producer.sent[0].user_id == 1
 
 
 async def test_reconcile_agents_once_calls_both() -> None:

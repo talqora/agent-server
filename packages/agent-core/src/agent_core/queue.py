@@ -34,6 +34,8 @@ RUN_JOB_KIND_AGENT_EVAL = "agent_eval"
 RUN_JOB_KIND_AGENT_SUMMARY = "agent_summary"
 # 群级记忆 LLM 后台自主整理(受限操作 JSON 经服务端校验落库)
 RUN_JOB_KIND_AGENT_MEMORY_MANAGE = "agent_memory_manage"
+# 全量群消息事件(outbox 投递;驱动 L2 索引/L3 摘要树/L4 事实/线程派生视图)
+RUN_JOB_KIND_AGENT_MESSAGE_EVENT = "agent_message_event"
 
 
 @dataclass(frozen=True)

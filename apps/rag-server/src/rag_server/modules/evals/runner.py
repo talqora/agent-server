@@ -1,3 +1,4 @@
+# ruff: noqa: RUF002, RUF003
 """Agent 评测执行器:在 worker 中异步跑完一个评测 run.
 
 执行流程:
@@ -25,6 +26,7 @@ from typing import Any, cast
 from agent_core.llm import ChatCompletionMessageParam, LlmClient
 
 from rag_server.db.models import AgentEvalCase, AgentEvalDataset, AgentEvalRun
+from rag_server.modules.agents.pipeline import chunk_message, lexical_score, terms
 from rag_server.modules.agents.prompts import build_messages
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.evals.checks import (
@@ -106,17 +108,197 @@ def _chunk_to_dict(chunk: RetrievedChunk, rank: int) -> dict[str, Any]:
     }
 
 
+# 【RAG-220】把评测集 history 的 role/content 列表转成 build_messages 使用的消息字典列表。
+#
+# 【执行流程】逐条按原顺序生成 id/seq=index+1,senderId 按 assistant/bot 用 _EVAL_BOT_ID、其余用 _EVAL_ASKER_ID,
+# content 去空白后非空才加入,type 固定为 text;返回新列表,不修改入参。
 def _history_messages(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
-    for item in history or []:
+    for index, item in enumerate(history or []):
         role = str(item.get("role") or "user")
         sender_id = _EVAL_BOT_ID if role in ("assistant", "bot") else _EVAL_ASKER_ID
         content = str(item.get("content") or "").strip()
         if content:
-            messages.append({"senderId": sender_id, "content": content, "type": "text"})
+            messages.append(
+                {
+                    "id": index + 1,
+                    "seq": index + 1,
+                    "senderId": sender_id,
+                    "content": content,
+                    "type": "text",
+                }
+            )
     return messages
 
 
+# 【RAG-221】从 case.metadata.memory_seed 中只取 status=active 的记忆项作为注入夹具。
+#
+# 【执行流程】遍历 memory_seed 列表,跳过非 dict 或 status!='active'(superseded/forgotten 等不注入),取 content 去空白;
+# 每项返回 content/source_kind(默认 llm)/scope='current';空列表返回 []。
+def _harness_memory_items(case_metadata: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """按数据集 harness 约定只注入 status=active 的 memory_seed。
+
+    superseded/forgotten_memories/other_group_memory 一律不进入 prompt。
+    """
+    items: list[dict[str, Any]] = []
+    for seed in (case_metadata or {}).get("memory_seed") or []:
+        if not isinstance(seed, dict) or seed.get("status") != "active":
+            continue
+        content = str(seed.get("content") or "").strip()
+        if not content:
+            continue
+        items.append(
+            {
+                "content": content,
+                "source_kind": str(seed.get("source_kind") or "llm"),
+                "scope": "current",
+            }
+        )
+    return items
+
+
+# 【RAG-222】用生产 chunk_message 分块和 IDF 词面打分从评测历史里选相关证据行注入 prompt。
+#
+# 【执行流程】无历史或无查询词返回空;把历史转成带 seq 的消息,计算词面与查询词命中文档频次得到 IDF;
+# 只在命中至少一个查询词的消息上分块,按 IDF 加权与词面得分排序,去重后按 evidence 预算选行,
+# 格式化成 [群消息原文 seq=... chunk=...] 行,返回(行列表, 统计字典)。
+#
+# 【潜在问题/优化方向】这是固定上下文沙盒的受控替身,不写 DB/不调 embedding/不执行摘要;得分仅词面 IDF,
+# 对同义词/跨语言召回弱,结果只代表最小基线。
+def _harness_history_evidence(
+    history: list[dict[str, Any]] | None,
+    question: str,
+    settings: Settings,
+) -> tuple[list[str], dict[str, Any]]:
+    """长历史 harness：用生产 chunk 分块 + IDF 词面打分从历史中选相关片段。
+
+    这是固定上下文评测里对 L2/L3 召回能力的受控替身（不写 DB/Milvus、不调摘要 LLM）：
+    - 使用生产 `chunk_message` 切块、`terms` 提取词面；
+    - 用历史中出现频率计算 IDF，避免高频词淹没稀有事实；
+    - 按预算选取 top 证据行注入 `[分层记忆证据]` 区块。
+    """
+    if not history:
+        return [], {"harness_history_chunks": 0, "harness_history_evidence": 0}
+    question_terms = terms(question if len(question) <= 1000 else question[-600:])
+    if not question_terms:
+        return [], {"harness_history_chunks": 0, "harness_history_evidence": 0}
+    hist_msgs: list[tuple[int, dict[str, Any]]] = []
+    for index, item in enumerate(history):
+        role = str(item.get("role") or "user")
+        sender_id = _EVAL_BOT_ID if role in ("assistant", "bot") else _EVAL_ASKER_ID
+        content = str(item.get("content") or "").strip()
+        if content:
+            hist_msgs.append(
+                (
+                    index + 1,
+                    {
+                        "id": index + 1,
+                        "seq": index + 1,
+                        "senderId": sender_id,
+                        "content": content,
+                        "type": "text",
+                    },
+                )
+            )
+    msg_terms: dict[int, set[str]] = {}
+    df: dict[str, int] = {term: 0 for term in question_terms}
+    for seq, msg in hist_msgs:
+        msg_t = terms(str(msg["content"]))
+        msg_terms[seq] = msg_t
+        for term in question_terms & msg_t:
+            df[term] = df.get(term, 0) + 1
+    total_docs = max(1, len(hist_msgs))
+    idf = {term: 1.0 + (total_docs / (1.0 + count)) ** 0.5 for term, count in df.items()}
+    # 只在至少命中一个查询词的历史消息上分块，降低超长用例耗时
+    candidates: list[tuple[float, int, Any]] = []
+    for seq, msg in hist_msgs:
+        if not (question_terms & msg_terms.get(seq, set())):
+            continue
+        chunks = chunk_message(
+            msg,
+            conversation_id="eval",
+            chunker_version=1,
+            max_chars=min(800, int(getattr(settings, "group_message_chunk_chars", 800))),
+            overlap_chars=0,
+        )
+        for draft in chunks:
+            chunk_t = terms(draft.content)
+            hits = question_terms & chunk_t
+            if not hits:
+                continue
+            score = sum(idf.get(term, 0.0) for term in hits) + lexical_score(question_terms, draft.content)
+            candidates.append((score, seq, draft))
+    candidates.sort(key=lambda item: (-item[0], item[1]))
+    max_items = max(0, int(getattr(settings, "l5_evidence_max_items", 12)))
+    max_chars = max(0, int(getattr(settings, "l5_evidence_max_chars", 2000)))
+    lines: list[str] = []
+    used = 0
+    seen_seq: set[int] = set()
+    for _score, seq, draft in candidates:
+        if len(lines) >= max_items:
+            break
+        if seq in seen_seq:
+            continue
+        content = draft.content.replace("\n", " ").strip()
+        if len(content) > 500:
+            content = content[:500]
+        line = f"[群消息原文 seq={seq}..{seq} chunk={draft.chunk_id}] {content}"
+        if lines and used + len(line) + 1 > max_chars:
+            continue
+        if not lines and len(line) > max_chars:
+            line = line[:max_chars]
+        lines.append(line)
+        seen_seq.add(seq)
+        used += len(line) + 1
+    return lines, {
+        "harness_history_chunks": len(candidates),
+        "harness_history_evidence": len(lines),
+        "harness_history_scanned": len(hist_msgs),
+    }
+
+
+# 【RAG-223】当用例 requires 含 session_summary 时,用历史前 20 条生成确定性的“较早对话摘要”替身。
+#
+# 【执行流程】读 case.metadata.requires 集合,不含 session_summary 或无历史返回空串;取 history 前 20 条按
+# 用户/助手格式化每行截 120 字并拼接,最后截到 group_agent_summary_max_chars(至少 100)返回。
+#
+# 【潜在问题/优化方向】只是截取早期原文拼接,不是真实 LLM 摘要;用于沙盒验证摘要注入链路与格式,
+# 不能代表生产摘要质量。
+def _harness_summary_text(
+    history: list[dict[str, Any]] | None,
+    case_metadata: dict[str, Any] | None,
+    settings: Settings,
+) -> str:
+    """长历史 harness：当用例 requires=session_summary 时注入早期窗口摘录(前 20 条)。
+
+    生产环境由 rag-worker 的 L3 摘要树生成滚动摘要；固定上下文沙盒不执行 DB 任务，
+    这里用确定性的早期窗口摘录作为"较早对话摘要"替身（只取 history 中已有消息，
+    不引入外部知识、不调用摘要 LLM）。
+    """
+    requires = set((case_metadata or {}).get("requires") or [])
+    if "session_summary" not in requires or not history:
+        return ""
+    max_chars = max(100, int(getattr(settings, "group_agent_summary_max_chars", 800)))
+    lines: list[str] = []
+    for item in history[:20]:
+        role = "用户" if str(item.get("role") or "user") == "user" else "助手"
+        content = str(item.get("content") or "").strip().replace("\n", " ")
+        if content:
+            lines.append(f"{role}: {content[:120]}")
+    if not lines:
+        return ""
+    text = "\n".join(lines)
+    return text[:max_chars]
+
+
+# 【RAG-224】把评测历史、当前问题、harness 记忆/历史证据/摘要与参考资料组装成模型 messages。
+#
+# 【执行流程】把 history 转消息并在末尾追加当前问题(用虚拟提问者/助手 id);从 metadata 取 active 记忆、
+# 历史证据与摘要替身;调 prompts.build_messages 生成 system+user 两条消息;随后把这些 harness
+# 材料也转成 contexts 记录(带 source_type=harness_*),返回 (messages, 统计, harness_contexts)。
+#
+# 【潜在问题/优化方向】harness 注入仅按用例 metadata 模拟记忆/摘要/证据,不是真实检索;返回的 harness_contexts 会追加到
+# 评测结果 retrieved_contexts 中便于审计,统计时需区分真实检索与 harness 注入。
 async def _build_messages_for_case(
     *,
     case_question: str,
@@ -124,20 +306,112 @@ async def _build_messages_for_case(
     instructions: str,
     chunks: list[RetrievedChunk],
     settings: Settings,
-) -> list[dict[str, str]]:
+    case_metadata: dict[str, Any] | None = None,
+) -> tuple[list[dict[str, str]], dict[str, Any], list[dict[str, Any]]]:
     messages = _history_messages(history)
-    messages.append({"senderId": _EVAL_ASKER_ID, "content": case_question, "type": "text"})
-    return build_messages(
+    current_id = len(messages) + 1
+    messages.append(
+        {
+            "id": current_id,
+            "seq": current_id,
+            "senderId": _EVAL_ASKER_ID,
+            "content": case_question,
+            "type": "text",
+        }
+    )
+    memory_items = _harness_memory_items(case_metadata)
+    evidence_lines, evidence_stats = _harness_history_evidence(history, case_question, settings)
+    harness_summary = _harness_summary_text(history, case_metadata, settings)
+    built = build_messages(
         messages,
         asker_id=_EVAL_ASKER_ID,
         instructions=instructions,
         knowledge=chunks,
-        max_chars=settings.group_agent_context_max_chars,
-        knowledge_max_chars=settings.group_agent_knowledge_max_chars,
         bot_id=_EVAL_BOT_ID,
         group_name="评测群",
         member_names={_EVAL_ASKER_ID: "提问者", _EVAL_BOT_ID: "群助手"},
+        current_message=case_question,
+        current_message_id=current_id,
+        current_max_chars=int(getattr(settings, "group_agent_current_max_chars", 3000)),
+        current_middle_max_chars=int(getattr(settings, "group_agent_current_middle_max_chars", 1200)),
+        current_middle_block_max_chars=int(
+            getattr(settings, "group_agent_current_middle_block_max_chars", 400)
+        ),
+        history_max_messages=int(getattr(settings, "group_agent_history_max_messages", 12)),
+        history_max_chars=int(getattr(settings, "group_agent_history_max_chars", 3200)),
+        history_message_max_chars=int(
+            getattr(settings, "group_agent_history_message_max_chars", 300)
+        ),
+        knowledge_max_chars=int(getattr(settings, "group_agent_knowledge_max_chars", 3000)),
+        knowledge_chunk_max_chars=int(
+            getattr(settings, "group_agent_knowledge_chunk_max_chars", 1200)
+        ),
+        summary_text=harness_summary or None,
+        summary_max_chars=int(getattr(settings, "group_agent_summary_max_chars", 800)),
+        memory_items=memory_items,
+        memory_max_chars=int(getattr(settings, "group_agent_memory_max_chars", 600)),
+        memory_max_items=int(getattr(settings, "group_agent_memory_max_items", 8)),
+        memory_item_max_chars=int(
+            getattr(settings, "group_agent_memory_max_chars_per_item", 200)
+        ),
+        memory_evidence=evidence_lines,
+        evidence_max_chars=int(getattr(settings, "l5_evidence_max_chars", 2000)),
+        evidence_max_items=int(getattr(settings, "l5_evidence_max_items", 12)),
+        prompt_max_tokens=int(getattr(settings, "group_agent_prompt_max_tokens", 16000)),
+        reserve_output_tokens=int(getattr(settings, "group_agent_reserve_output_tokens", 512)),
     )
+    harness_contexts: list[dict[str, Any]] = []
+    if harness_summary:
+        harness_contexts.append(
+            {
+                "chunk_id": 1,
+                "chunk_index": 0,
+                "title": "Harness早期摘要",
+                "content": harness_summary,
+                "score": 1.0,
+                "source_type": "harness_summary",
+                "source_id": 0,
+                "kb_id": 0,
+                "kb_name": "harness",
+                "rank": 1,
+            }
+        )
+    for item in memory_items:
+        harness_contexts.append(
+            {
+                "chunk_id": len(harness_contexts) + 1,
+                "chunk_index": len(harness_contexts),
+                "title": "Harness注入群记忆",
+                "content": item["content"],
+                "score": 1.0,
+                "source_type": "harness_memory",
+                "source_id": 0,
+                "kb_id": 0,
+                "kb_name": "harness",
+                "rank": len(harness_contexts) + 1,
+            }
+        )
+    for line in evidence_lines:
+        harness_contexts.append(
+            {
+                "chunk_id": len(harness_contexts) + 1,
+                "chunk_index": len(harness_contexts),
+                "title": "Harness历史证据",
+                "content": line,
+                "score": 1.0,
+                "source_type": "harness_history",
+                "source_id": 0,
+                "kb_id": 0,
+                "kb_name": "harness",
+                "rank": len(harness_contexts) + 1,
+            }
+        )
+    return built, {
+        **evidence_stats,
+        "harness_memory_active_items": len(memory_items),
+        "harness_summary_chars": len(harness_summary),
+        "harness_context_count": len(harness_contexts),
+    }, harness_contexts
 
 
 def _normalize_fixed_contexts(
@@ -312,6 +586,14 @@ class AgentEvalRunner:
         _ = corpus_lookup
         return str(agent.instructions or ""), _retrieve_agent, corpus_lookup
 
+    # 【RAG-225】运行单条评测用例:组装 prompt、调用被测 LLM、规则检查与 LLM 裁判,返回结果与指标。
+    #
+    # 【执行流程】先按 case 与目标准备 instructions/contexts/history(agent 目标真实检索,sandbox 用固定上下文);
+    # 调 _build_messages_for_case 拿到 messages/统计/ harness contexts 并把统计与证据并入 metrics/contexts;
+    # 调 LLM 生成回答,再做规则 checks 与可选裁判评分,汇总成用例结果字典返回。
+    #
+    # 【潜在问题/优化方向】harness contexts 会与真实 contexts 混在 retrieved_contexts 里,若下游把上下文数当检索命中数会虚高;
+    # 建议按 source_type 区分统计。
     async def _run_one(
         self,
         *,
@@ -449,13 +731,17 @@ class AgentEvalRunner:
                 )
             else:
                 prompt_chunks = _contexts_to_chunks(contexts)
-                messages = await _build_messages_for_case(
+                messages, harness_stats, harness_contexts = await _build_messages_for_case(
                     case_question=question,
                     history=history,
                     instructions=instructions,
                     chunks=prompt_chunks,
                     settings=self._settings,
+                    case_metadata=case_metadata,
                 )
+                metrics["harness"] = harness_stats
+                if harness_contexts:
+                    contexts = [*contexts, *harness_contexts]
                 chat = await self._llm.chat_with_usage(
                     cast(list[ChatCompletionMessageParam], messages),
                     temperature=getattr(self._settings, "eval_answer_temperature", 0.0),
