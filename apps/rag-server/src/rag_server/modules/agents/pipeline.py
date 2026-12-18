@@ -8,7 +8,7 @@
 - 线程/话题只是辅助检索视图,不参与 seq 覆盖证明。
 """
 
-# 入口索引见 main.py 的 RAG 链路索引(RAG-118..RAG-181)。
+# 入口索引见 main.py 的 RAG 链路索引(RAG-118..RAG-181、RAG-245..RAG-248)。
 
 from __future__ import annotations
 
@@ -1239,6 +1239,144 @@ class GroupMemoryStore:
                 "active_facts": int(facts or 0),
             }
 
+    # 【RAG-247】查询某 Agent 各群的 active 分层摘要元数据,传 group_id 时返回单群嵌套树。
+    #
+    # 【执行流程】先查 agent_group_scopes 取该 Agent 的 active scope(可按 group_id 收敛到单群),
+    # 再批量查 summary_tree 水位;group_id 为空时用聚合 SQL 统计各群节点数/最高层/最近更新时间
+    # 仅返回群列表,传入 group_id 时加载该群 active SummaryNode 并调 build_summary_tree_view 组装树;
+    # 最后按最近更新时间倒序返回。
+    #
+    # 【潜在问题/优化方向】群列表仅返回摘要元数据、树按群懒加载,避免一次传输所有群的全部节点;
+    # 单群节点仍一次性返回且不分页,超大群可后续按层或 seq 区间截断;列表统计与树查询非同一事务,
+    # 并发写入时数字可能短暂不一致。
+    async def agent_summary_trees(self, agent_id: int, group_id: int | None = None) -> dict[str, Any]:
+        async with self._sf() as session:
+            scope_stmt = select(AgentGroupScope).where(
+                AgentGroupScope.agent_id == int(agent_id),
+                AgentGroupScope.status == "active",
+            )
+            if group_id is not None:
+                scope_stmt = scope_stmt.where(AgentGroupScope.group_id == int(group_id))
+            scopes = list(await session.scalars(scope_stmt.order_by(AgentGroupScope.group_id.asc())))
+            if not scopes:
+                return {"agentId": int(agent_id), "groupCount": 0, "nodeCount": 0, "groups": []}
+            scope_ids = [f"{int(scope.agent_id)}:{int(scope.group_id)}" for scope in scopes]
+            watermarks = list(
+                await session.scalars(
+                    select(ProcessingWatermark).where(
+                        ProcessingWatermark.scope_type == "agent_group",
+                        ProcessingWatermark.scope_id.in_(scope_ids),
+                        ProcessingWatermark.view == "summary_tree",
+                    )
+                )
+            )
+            if group_id is None:
+                stats_rows = await session.execute(
+                    select(
+                        SummaryNode.scope_id,
+                        func.count(SummaryNode.id),
+                        func.max(SummaryNode.level),
+                        func.max(SummaryNode.updated_at),
+                    )
+                    .where(
+                        SummaryNode.scope_id.in_(scope_ids),
+                        SummaryNode.status == "active",
+                    )
+                    .group_by(SummaryNode.scope_id)
+                )
+                stats_by_scope = {
+                    str(row[0]): (int(row[1] or 0), int(row[2] or 0), row[3]) for row in stats_rows
+                }
+                wm_by_scope = {row.scope_id: row for row in watermarks}
+                groups: list[dict[str, Any]] = []
+                for scope in scopes:
+                    scope_id = f"{int(scope.agent_id)}:{int(scope.group_id)}"
+                    stats = stats_by_scope.get(scope_id)
+                    if not stats or stats[0] <= 0:
+                        continue
+                    count, max_level, latest = stats
+                    wm = wm_by_scope.get(scope_id)
+                    groups.append(
+                        {
+                            "groupId": int(scope.group_id),
+                            "conversationId": scope.conversation_id,
+                            "scopeId": scope_id,
+                            "status": scope.status,
+                            "nodeCount": count,
+                            "maxLevel": max_level,
+                            "summaryThroughSeq": int(wm.contiguous_seq) if wm else 0,
+                            "summaryStatus": wm.status if wm else "idle",
+                            "summaryError": wm.last_error if wm else None,
+                            "latestUpdatedAt": latest.isoformat() if latest else None,
+                        }
+                    )
+                groups.sort(key=lambda item: (item["latestUpdatedAt"] or "", item["groupId"]), reverse=True)
+                return {
+                    "agentId": int(agent_id),
+                    "groupCount": len(groups),
+                    "nodeCount": sum(int(item["nodeCount"]) for item in groups),
+                    "groups": groups,
+                }
+            nodes = list(
+                await session.scalars(
+                    select(SummaryNode)
+                    .where(
+                        SummaryNode.scope_id.in_(scope_ids),
+                        SummaryNode.status == "active",
+                    )
+                    .order_by(
+                        SummaryNode.scope_id.asc(),
+                        SummaryNode.level.asc(),
+                        SummaryNode.seq_from.asc(),
+                        SummaryNode.id.asc(),
+                    )
+                )
+            )
+        if not nodes:
+            return {"agentId": int(agent_id), "groupCount": 0, "nodeCount": 0, "groups": []}
+        scope = scopes[0]
+        scope_id = f"{int(scope.agent_id)}:{int(scope.group_id)}"
+        node_dicts = [
+            {
+                "id": int(row.id),
+                "level": int(row.level),
+                "seqFrom": int(row.seq_from),
+                "seqTo": int(row.seq_to),
+                "timeFrom": row.time_from.isoformat() if row.time_from else None,
+                "timeTo": row.time_to.isoformat() if row.time_to else None,
+                "title": str(row.title or ""),
+                "content": str(row.content or ""),
+                "structured": row.structured if isinstance(row.structured, dict) else {},
+                "childIds": [int(x) for x in (row.child_ids or [])],
+                "sourceMsgIds": [int(x) for x in (row.source_msg_ids or [])],
+                "version": int(row.version or 1),
+                "promptVersion": str(row.prompt_version or ""),
+                "model": str(row.model or ""),
+                "tokenCount": int(row.token_count or 0),
+                "createdAt": row.created_at.isoformat() if row.created_at else None,
+                "updatedAt": row.updated_at.isoformat() if row.updated_at else None,
+            }
+            for row in nodes
+        ]
+        tree = build_summary_tree_view(node_dicts)
+        latest = max((row.updated_at for row in nodes if row.updated_at is not None), default=None)
+        wm = next((item for item in watermarks if item.scope_id == scope_id), None)
+        group = {
+            "groupId": int(scope.group_id),
+            "conversationId": scope.conversation_id,
+            "scopeId": scope_id,
+            "status": scope.status,
+            "nodeCount": len(node_dicts),
+            "rootCount": len(tree),
+            "maxLevel": max(int(item["level"]) for item in node_dicts),
+            "summaryThroughSeq": int(wm.contiguous_seq) if wm else 0,
+            "summaryStatus": wm.status if wm else "idle",
+            "summaryError": wm.last_error if wm else None,
+            "latestUpdatedAt": latest.isoformat() if latest else None,
+            "tree": tree,
+        }
+        return {"agentId": int(agent_id), "groupCount": 1, "nodeCount": len(node_dicts), "groups": [group]}
+
 
 # 【RAG-177】把 分块行 ORM 对象转成接口/日志使用的普通字典。
 #
@@ -1313,6 +1451,79 @@ def _event_dict(r: MessageEvent) -> dict[str, Any]:
         "op": r.op, "version": int(r.version or 1), "status": r.status,
         "payload": r.payload or {},
     }
+
+
+# 【RAG-245】递归复制一个摘要节点并挂载其子节点,用 path 防止异常数据成环。
+#
+# 【执行流程】复制 node_id 对应的节点字典,从 children_of 取直接子节点按 seq_from/id 排序;
+# 跳过已在 path 中的节点,对每个子节点带上当前节点 id 递归调用自己并写入 children 字段。
+def _attach_summary_children(
+    by_id: dict[int, dict[str, Any]],
+    children_of: dict[int, list[int]],
+    node_id: int,
+    path: frozenset[int],
+) -> dict[str, Any]:
+    node = dict(by_id[node_id])
+    child_ids = sorted(
+        (cid for cid in children_of.get(node_id, []) if cid not in path),
+        key=lambda cid: (int(by_id[cid].get("seqFrom") or 0), cid),
+    )
+    next_path = path | {node_id}
+    node["children"] = [_attach_summary_children(by_id, children_of, cid, next_path) for cid in child_ids]
+    return node
+
+
+# 【RAG-246】把同一群的 active 摘要节点按 child_ids 组装成森林(返回根节点列表)。
+#
+# 【执行流程】先按 id 建索引;遍历每个节点的 childIds 建立 parent_of(缺失子节点、自引用与
+# 重复父亲都跳过,先到先得);无父亲的节点作根,若全成环则全部节点兜底作根;调
+# _attach_summary_children 挂载子树,最后按 level 降序、seqFrom/id 升序返回根列表。
+#
+# 【潜在问题/优化方向】遇到 active 父节点引用了已 stale/superseded 的子节点时,该子节点不会出现在
+# 当前树中;若还被其他 active 节点引用则会各自成根,前端可能看到多棵树,属于历史修订后的真实状态。
+def build_summary_tree_view(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    by_id = {int(node["id"]): node for node in nodes}
+    parent_of: dict[int, int] = {}
+    for node in by_id.values():
+        parent_id = int(node["id"])
+        for raw_child in node.get("childIds") or []:
+            try:
+                child_id = int(raw_child)
+            except (TypeError, ValueError):
+                continue
+            if child_id == parent_id or child_id not in by_id or child_id in parent_of:
+                continue
+            parent_of[child_id] = parent_id
+    children_of: dict[int, list[int]] = {}
+    for child_id, parent_id in parent_of.items():
+        children_of.setdefault(parent_id, []).append(child_id)
+    roots = [node_id for node_id in by_id if node_id not in parent_of]
+    reachable: set[int] = set()
+    stack = list(roots)
+    while stack:
+        current = stack.pop()
+        if current in reachable:
+            continue
+        reachable.add(current)
+        stack.extend(children_of.get(current, []))
+    if len(reachable) < len(by_id):
+        for node_id in list(parent_of):
+            if node_id not in reachable:
+                parent_of.pop(node_id, None)
+        children_of = {}
+        for child_id, parent_id in parent_of.items():
+            children_of.setdefault(parent_id, []).append(child_id)
+        roots = [node_id for node_id in by_id if node_id not in parent_of]
+    if not roots:
+        roots = list(by_id)
+    roots.sort(
+        key=lambda node_id: (
+            -int(by_id[node_id].get("level") or 0),
+            int(by_id[node_id].get("seqFrom") or 0),
+            node_id,
+        )
+    )
+    return [_attach_summary_children(by_id, children_of, node_id, frozenset()) for node_id in roots]
 
 
 class GroupMemoryPipelineService:

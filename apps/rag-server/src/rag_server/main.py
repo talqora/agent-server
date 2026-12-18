@@ -249,6 +249,36 @@
 # RAG-242 agents/summary.py:SummaryService._aliases —— 构造摘要消息发送者别名表
 # RAG-243 knowledge/group_message_store.py:GroupMessageVectorStore.ensure_collection._create —— 同步创建群消息向量集合
 # RAG-244 knowledge/group_message_store.py:GroupMessageVectorStore.search._search —— 同步执行 Milvus 向量检索
+# RAG-245 agents/pipeline.py:_attach_summary_children —— 递归挂载摘要树子节点(防环)
+# RAG-246 agents/pipeline.py:build_summary_tree_view —— 把同群 active 摘要节点组装成森林
+# RAG-247 agents/pipeline.py:GroupMemoryStore.agent_summary_trees —— 查询 Agent 各群摘要元数据/按群返回嵌套树
+# RAG-248 agents/router.py:get_agent_summary_trees —— 所有者只读查询 Agent 分层摘要树端点(支持 groupId)
+# RAG-249 agents/memory_inspect.py:_iso —— 把数据库时间字段安全转成 ISO 字符串
+# RAG-250 agents/memory_inspect.py:_as_int —— 把任意值安全转成 int
+# RAG-251 agents/memory_inspect.py:_as_list —— 把可空 JSON 列表字段规整为 list
+# RAG-252 agents/memory_inspect.py:_as_dict —— 把可空 JSON 对象字段规整为 dict
+# RAG-253 agents/memory_inspect.py:AgentMemoryInspectStore.__init__ —— 保存只读查询用的会话工厂
+# RAG-254 agents/memory_inspect.py:AgentMemoryInspectStore._scopes —— 查当前 Agent 的 active 群 scope
+# RAG-255 agents/memory_inspect.py:AgentMemoryInspectStore.overview —— 聚合当前 Agent 各群记忆数据量总览
+# RAG-256 agents/memory_inspect.py:AgentMemoryInspectStore.conversation_summaries —— 分页查询会话滚动摘要
+# RAG-257 agents/memory_inspect.py:AgentMemoryInspectStore._summary_item —— 把会话摘要行序列化成 SummaryItem
+# RAG-258 agents/memory_inspect.py:AgentMemoryInspectStore.facts —— 分页查询当前 Agent 范围时序事实
+# RAG-259 agents/memory_inspect.py:AgentMemoryInspectStore._fact_item —— 把事实行序列化成 FactItem
+# RAG-260 agents/memory_inspect.py:AgentMemoryInspectStore.threads —— 分页查询当前 Agent 范围会话线程
+# RAG-261 agents/memory_inspect.py:AgentMemoryInspectStore._thread_message_counts —— 批量聚合线程消息数
+# RAG-262 agents/memory_inspect.py:AgentMemoryInspectStore._thread_item —— 把线程行序列化成 ThreadItem
+# RAG-263 agents/memory_inspect.py:AgentMemoryInspectStore.thread_detail —— 查询单线程详情与归属消息
+# RAG-264 agents/memory_inspect.py:AgentMemoryInspectStore._thread_message_item —— 把线程归属消息序列化成 ThreadMessageItem
+# RAG-265 agents/memory_inspect.py:AgentMemoryInspectStore.message_chunks —— 分页查询当前 Agent 范围消息分块
+# RAG-266 agents/memory_inspect.py:AgentMemoryInspectStore._chunk_item —— 把分块行序列化成 ChunkItem
+# RAG-267 agents/router.py:_require_owned_agent —— 校验当前用户是 Agent 所有者且未删除
+# RAG-268 agents/router.py:get_agent_memory_overview —— 只读查询 Agent 记忆数据量总览端点
+# RAG-269 agents/router.py:get_agent_conversation_summaries —— 只读分页查询会话摘要端点
+# RAG-270 agents/router.py:get_agent_facts —— 只读分页查询时序事实端点
+# RAG-271 agents/router.py:get_agent_threads —— 只读分页查询会话线程列表端点
+# RAG-272 agents/router.py:get_agent_thread_detail —— 只读查询单线程详情端点
+# RAG-273 agents/router.py:get_agent_message_chunks —— 只读分页查询消息分块端点
+# RAG-274 agents/memory_inspect.py:_id_list —— 把 JSON ID 列表序列化成合法 ID 列表(不伪造 0)
 
 from __future__ import annotations
 
