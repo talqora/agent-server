@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-12-17T20:18:00+08:00",
+  "checks": [
+    {
+      "item": "rag-http /api/internal/agent-eval/datasets",
+      "result": "HTTP 200"
+    },
+    {
+      "item": "rag-http /openapi.json(/docs)",
+      "result": "HTTP 200"
+    },
+    {
+      "item": "biz /health (3007)",
+      "result": "HTTP 200"
+    },
+    {
+      "item": "rag-worker process",
+      "result": "running"
+    },
+    {
+      "item": "rag alembic version",
+      "result": "h8c2d6f1a0b9"
+    },
+    {
+      "item": "biz message_outbox table",
+      "result": "exists"
+    },
+    {
+      "item": "new rag tables",
+      "result": "message_chunks/summary_nodes/conversation_facts/threads/watermarks exists"
+    },
+    {
+      "item": "pipeline watermarks (2026-12-17 20:18)",
+      "result": "raw_index 39 scopes max_seq=80; summary_tree 31 scopes max_seq=80; facts 39 scopes max_seq=60; threads 39 scopes max_seq=80; chunks=653, nodes=36, facts=128"
+    }
+  ],
+  "note": "服务重启后本地历史群触发了新流水线(摘要树/事实/分块)处理，属于本地 dev 群数据，与本次沙箱评测数据无关。"
+}

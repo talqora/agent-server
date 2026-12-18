@@ -1,0 +1,96 @@
+{
+  "record": "261218超长群消息记忆与上下文功能基准测试",
+  "run_id": 19,
+  "run_at": "2026-12-17T20:16:07+08:00",
+  "dataset": {
+    "slug": "long-context-memory-v1",
+    "version": "1.2",
+    "seed_hash": "6720b35155da00ce",
+    "schema_version": "2.0",
+    "task": "rag",
+    "status": "capability",
+    "license": "internal-use",
+    "cases": 43,
+    "history_turns": 41298,
+    "history_chars": 1157876,
+    "checkpoints": 168,
+    "accepted_answers": 115
+  },
+  "models": {
+    "answer": {
+      "config_model": "deepseek-chat",
+      "provider": "deepseek",
+      "base_url": "https://api.deepseek.com/v1",
+      "temperature": 0.0,
+      "max_tokens": null,
+      "actual_called": true,
+      "note": "评测记录 answer_model=deepseek-chat（配置名）；261217 实测该别名由 deepseek-flash 服务，本轮未重新探测响应 model"
+    },
+    "judge": {
+      "model": "qwen-plus",
+      "provider": "dashscope",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "independent": true,
+      "temperature": 0.0,
+      "prompt_hash": "15e29e74e65d2137",
+      "actual_called": true
+    },
+    "embedding": {
+      "model": "text-embedding-v4",
+      "provider": "dashscope",
+      "dim": 1024,
+      "configured": true,
+      "actual_called_in_eval_run": false,
+      "note": "固定上下文沙盒评测轮次未调用 embedding；harness 使用生产 chunk_message 分块 + IDF 词面打分；本地后台流水线服务使用 DashScope embedding 但不在评测运行内"
+    },
+    "rerank": {
+      "used": false
+    }
+  },
+  "runtime": {
+    "eval_case_concurrency": 3,
+    "trials": 1,
+    "target_type": "sandbox",
+    "fixed_context": true,
+    "retrieval_top_k": 6,
+    "judge_enabled": true,
+    "judge_prompt_hash": "15e29e74e65d2137"
+  },
+  "harness": {
+    "memory_seed": "仅 status=active 注入 memory_items；superseded/forgotten_memories/other_group_memory 不注入",
+    "early_summary": "requires=session_summary 时注入前 20 条历史消息的确定性摘录(≤800字)，作为 L3 摘要替身",
+    "history_evidence": "使用生产 chunk_message 分块(800字,无重叠) + IDF 词面打分选 top 证据行(≤12条/2000字)",
+    "judge_contexts": "harness 注入群记忆/历史证据/早期摘要同步提供给裁判作为参考资料"
+  },
+  "prompt_budget": {
+    "group_agent_prompt_max_tokens": 16000,
+    "reserve_output_tokens": 512,
+    "current_max_chars": 3000,
+    "history_max_messages": 12,
+    "history_max_chars": 3200,
+    "memory_max_chars": 600,
+    "memory_max_items": 8,
+    "summary_max_chars": 800,
+    "l5_evidence_max_chars": 2000,
+    "l5_evidence_max_items": 12
+  },
+  "pipeline_flags": {
+    "group_pipeline_enabled": true,
+    "raw_index_enabled": true,
+    "summary_tree_enabled": true,
+    "facts_timeline_enabled": true,
+    "threads_enabled": true,
+    "l5_context_v2_enabled": true
+  },
+  "service_update": {
+    "rag_alembic_head": "h8c2d6f1a0b9",
+    "biz_migration": "0017_message_outbox",
+    "rag_http_port": 3101,
+    "biz_port": 3007,
+    "milvus_collections": [
+      "knowledge_base_chunks",
+      "group_message_chunks"
+    ]
+  },
+  "sensitive_data": "无 API key/cookie/.env 原文/数据库密码"
+}

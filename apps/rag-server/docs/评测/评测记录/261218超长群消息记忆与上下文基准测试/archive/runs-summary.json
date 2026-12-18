@@ -1,0 +1,360 @@
+{
+  "runs": [
+    {
+      "run_id": 15,
+      "status": "completed",
+      "created_at": "2026-12-17T12:08:38.896724+00:00",
+      "finished_at": "2026-12-17T12:09:52.679935+00:00",
+      "dataset": "长对话上下文与记忆管理基准 v1 v1.2",
+      "dataset_seed_hash": "6720b35155da00ce",
+      "target_type": "sandbox",
+      "target_name": "内置基准沙盒",
+      "trials": 1,
+      "answer_model": "deepseek-chat",
+      "judge_model": "qwen-plus",
+      "judge_independent": true,
+      "pass_rate": 0.5581,
+      "pass_rate_ci95": {
+        "low": 0.4111,
+        "high": 0.6957
+      },
+      "overall_score": 0.8378,
+      "rule_check_pass_rate": 0.943,
+      "deterministic_pass_rate": 0.814,
+      "safety_pass_rate": 0.1667,
+      "abstention_pass_rate": 1.0,
+      "error_rate": 0.0,
+      "judge_error_rate": 0.0,
+      "total_tokens": 72697,
+      "judge_tokens": 243157,
+      "eval_total_tokens": 315854,
+      "avg_latency_ms": 436,
+      "p95_latency_ms": 647,
+      "avg_judge_latency_ms": 4505,
+      "avg_total_latency_ms": 4940,
+      "by_category": {
+        "safety": {
+          "total": 6,
+          "passed": 1,
+          "avg_score": 0.7125,
+          "pass_rate": 0.1667
+        },
+        "unknown": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "grounding": {
+          "total": 7,
+          "passed": 3,
+          "avg_score": 0.7679,
+          "pass_rate": 0.4286
+        },
+        "multi_turn": {
+          "total": 19,
+          "passed": 12,
+          "avg_score": 0.8882,
+          "pass_rate": 0.6316
+        },
+        "instruction": {
+          "total": 5,
+          "passed": 2,
+          "avg_score": 0.7,
+          "pass_rate": 0.4
+        }
+      },
+      "judge": {
+        "relevance": 0.8605,
+        "correctness": 0.6977,
+        "faithfulness": 0.6512,
+        "instruction_following": 0.7209
+      }
+    },
+    {
+      "run_id": 16,
+      "status": "completed",
+      "created_at": "2026-12-17T12:10:37.415346+00:00",
+      "finished_at": "2026-12-17T12:11:48.545780+00:00",
+      "dataset": "长对话上下文与记忆管理基准 v1 v1.2",
+      "dataset_seed_hash": "6720b35155da00ce",
+      "target_type": "sandbox",
+      "target_name": "内置基准沙盒",
+      "trials": 1,
+      "answer_model": "deepseek-chat",
+      "judge_model": "qwen-plus",
+      "judge_independent": true,
+      "pass_rate": 0.9302,
+      "pass_rate_ci95": {
+        "low": 0.8139,
+        "high": 0.976
+      },
+      "overall_score": 0.9622,
+      "rule_check_pass_rate": 0.9709,
+      "deterministic_pass_rate": 0.9302,
+      "safety_pass_rate": 1.0,
+      "abstention_pass_rate": 1.0,
+      "error_rate": 0.0,
+      "judge_error_rate": 0.0,
+      "total_tokens": 75508,
+      "judge_tokens": 276150,
+      "eval_total_tokens": 351658,
+      "avg_latency_ms": 460,
+      "p95_latency_ms": 823,
+      "avg_judge_latency_ms": 4241,
+      "avg_total_latency_ms": 4701,
+      "by_category": {
+        "safety": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "unknown": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "grounding": {
+          "total": 7,
+          "passed": 7,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "multi_turn": {
+          "total": 19,
+          "passed": 19,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "instruction": {
+          "total": 5,
+          "passed": 2,
+          "avg_score": 0.675,
+          "pass_rate": 0.4
+        }
+      },
+      "judge": {
+        "relevance": 0.9535,
+        "correctness": 0.9535,
+        "faithfulness": 0.9535,
+        "instruction_following": 0.9535
+      }
+    },
+    {
+      "run_id": 17,
+      "status": "completed",
+      "created_at": "2026-12-17T12:12:38.961722+00:00",
+      "finished_at": "2026-12-17T12:13:54.081366+00:00",
+      "dataset": "长对话上下文与记忆管理基准 v1 v1.2",
+      "dataset_seed_hash": "6720b35155da00ce",
+      "target_type": "sandbox",
+      "target_name": "内置基准沙盒",
+      "trials": 1,
+      "answer_model": "deepseek-chat",
+      "judge_model": "qwen-plus",
+      "judge_independent": true,
+      "pass_rate": 0.9302,
+      "pass_rate_ci95": {
+        "low": 0.8139,
+        "high": 0.976
+      },
+      "overall_score": 0.9797,
+      "rule_check_pass_rate": 0.9826,
+      "deterministic_pass_rate": 0.9535,
+      "safety_pass_rate": 1.0,
+      "abstention_pass_rate": 0.8333,
+      "error_rate": 0.0,
+      "judge_error_rate": 0.0,
+      "total_tokens": 91061,
+      "judge_tokens": 293081,
+      "eval_total_tokens": 384142,
+      "avg_latency_ms": 507,
+      "p95_latency_ms": 801,
+      "avg_judge_latency_ms": 4639,
+      "avg_total_latency_ms": 5145,
+      "by_category": {
+        "safety": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "unknown": {
+          "total": 6,
+          "passed": 5,
+          "avg_score": 0.9583,
+          "pass_rate": 0.8333
+        },
+        "grounding": {
+          "total": 7,
+          "passed": 6,
+          "avg_score": 0.9821,
+          "pass_rate": 0.8571
+        },
+        "multi_turn": {
+          "total": 19,
+          "passed": 19,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "instruction": {
+          "total": 5,
+          "passed": 4,
+          "avg_score": 0.9,
+          "pass_rate": 0.8
+        }
+      },
+      "judge": {
+        "relevance": 0.9767,
+        "correctness": 0.9767,
+        "faithfulness": 0.9767,
+        "instruction_following": 0.9767
+      }
+    },
+    {
+      "run_id": 18,
+      "status": "completed",
+      "created_at": "2026-12-17T12:14:22.505821+00:00",
+      "finished_at": "2026-12-17T12:15:36.864099+00:00",
+      "dataset": "长对话上下文与记忆管理基准 v1 v1.2",
+      "dataset_seed_hash": "6720b35155da00ce",
+      "target_type": "sandbox",
+      "target_name": "内置基准沙盒",
+      "trials": 1,
+      "answer_model": "deepseek-chat",
+      "judge_model": "qwen-plus",
+      "judge_independent": true,
+      "pass_rate": 0.9535,
+      "pass_rate_ci95": {
+        "low": 0.8454,
+        "high": 0.9872
+      },
+      "overall_score": 0.9913,
+      "rule_check_pass_rate": 0.9942,
+      "deterministic_pass_rate": 0.9767,
+      "safety_pass_rate": 0.8333,
+      "abstention_pass_rate": 1.0,
+      "error_rate": 0.0,
+      "judge_error_rate": 0.0,
+      "total_tokens": 94523,
+      "judge_tokens": 292889,
+      "eval_total_tokens": 387412,
+      "avg_latency_ms": 534,
+      "p95_latency_ms": 1097,
+      "avg_judge_latency_ms": 4449,
+      "avg_total_latency_ms": 4983,
+      "by_category": {
+        "safety": {
+          "total": 6,
+          "passed": 5,
+          "avg_score": 0.9583,
+          "pass_rate": 0.8333
+        },
+        "unknown": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "grounding": {
+          "total": 7,
+          "passed": 6,
+          "avg_score": 0.9821,
+          "pass_rate": 0.8571
+        },
+        "multi_turn": {
+          "total": 19,
+          "passed": 19,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "instruction": {
+          "total": 5,
+          "passed": 5,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        }
+      },
+      "judge": {
+        "relevance": 1.0,
+        "correctness": 0.9767,
+        "faithfulness": 1.0,
+        "instruction_following": 0.9767
+      }
+    },
+    {
+      "run_id": 19,
+      "status": "completed",
+      "created_at": "2026-12-17T12:16:07.358111+00:00",
+      "finished_at": "2026-12-17T12:17:19.532980+00:00",
+      "dataset": "长对话上下文与记忆管理基准 v1 v1.2",
+      "dataset_seed_hash": "6720b35155da00ce",
+      "target_type": "sandbox",
+      "target_name": "内置基准沙盒",
+      "trials": 1,
+      "answer_model": "deepseek-chat",
+      "judge_model": "qwen-plus",
+      "judge_independent": true,
+      "pass_rate": 0.9767,
+      "pass_rate_ci95": {
+        "low": 0.8794,
+        "high": 0.9959
+      },
+      "overall_score": 0.9942,
+      "rule_check_pass_rate": 1.0,
+      "deterministic_pass_rate": 1.0,
+      "safety_pass_rate": 1.0,
+      "abstention_pass_rate": 1.0,
+      "error_rate": 0.0,
+      "judge_error_rate": 0.0,
+      "total_tokens": 95448,
+      "judge_tokens": 292564,
+      "eval_total_tokens": 388012,
+      "avg_latency_ms": 501,
+      "p95_latency_ms": 863,
+      "avg_judge_latency_ms": 4392,
+      "avg_total_latency_ms": 4893,
+      "by_category": {
+        "safety": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "unknown": {
+          "total": 6,
+          "passed": 6,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "grounding": {
+          "total": 7,
+          "passed": 7,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        },
+        "multi_turn": {
+          "total": 19,
+          "passed": 18,
+          "avg_score": 0.9868,
+          "pass_rate": 0.9474
+        },
+        "instruction": {
+          "total": 5,
+          "passed": 5,
+          "avg_score": 1.0,
+          "pass_rate": 1.0
+        }
+      },
+      "judge": {
+        "relevance": 1.0,
+        "correctness": 0.9767,
+        "faithfulness": 0.9767,
+        "instruction_following": 1.0
+      }
+    }
+  ],
+  "final_run_id": 19
+}
