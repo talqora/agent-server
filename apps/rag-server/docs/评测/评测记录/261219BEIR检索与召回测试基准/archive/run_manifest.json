@@ -1,0 +1,148 @@
+{
+  "startedAt": "2026-12-19T19:23:27+08:00",
+  "apiBase": "http://localhost:3101/api/internal/agent-eval",
+  "expectedEmbeddingModel": "text-embedding-v4",
+  "policy": {
+    "rateLimit": "wait 65s then retry same payload/model/spec",
+    "arrearageOrQuotaExhausted": "stop immediately and wait for user"
+  },
+  "runs": [
+    {
+      "label": "bm25",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "bm25",
+          "include_title": false
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 29,
+          "createdStatus": "queued",
+          "specHash": "c4ee037a722404bb",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:23:38+08:00",
+          "completedCases": 300
+        }
+      ],
+      "finalRunId": 29,
+      "finalSpecHash": "c4ee037a722404bb"
+    },
+    {
+      "label": "dense",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "dense",
+          "include_title": false
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 30,
+          "createdStatus": "queued",
+          "specHash": "941323dd39375ada",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:30:53+08:00",
+          "completedCases": 300
+        }
+      ],
+      "finalRunId": 30,
+      "finalSpecHash": "941323dd39375ada"
+    },
+    {
+      "label": "hybrid",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "include_title": false
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 31,
+          "createdStatus": "queued",
+          "specHash": "130714fc0690107e",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:37:28+08:00",
+          "completedCases": 300
+        }
+      ],
+      "finalRunId": 31,
+      "finalSpecHash": "130714fc0690107e"
+    },
+    {
+      "label": "production_dense",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "production_knowledge",
+        "trials": 1,
+        "options": {
+          "mode": "dense"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 32,
+          "createdStatus": "queued",
+          "specHash": "7aeb9862af60a7a6",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:37:59+08:00",
+          "completedCases": 300
+        }
+      ],
+      "finalRunId": 32,
+      "finalSpecHash": "7aeb9862af60a7a6"
+    },
+    {
+      "label": "hybrid_title",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "include_title": true
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 33,
+          "createdStatus": "queued",
+          "specHash": "7461296fca7a8d90",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:48:58+08:00",
+          "completedCases": 300
+        }
+      ],
+      "finalRunId": 33,
+      "finalSpecHash": "7461296fca7a8d90"
+    }
+  ],
+  "finishedAt": "2026-12-19T19:48:58+08:00",
+  "runIds": [
+    29,
+    30,
+    31,
+    32,
+    33
+  ]
+}

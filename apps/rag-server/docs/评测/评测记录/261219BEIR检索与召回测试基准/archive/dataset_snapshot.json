@@ -1,0 +1,31 @@
+{
+  "dataset": "beir-scifact",
+  "version": "1.1",
+  "files": {
+    "dataset.yaml": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact/dataset.yaml",
+      "bytes": 926,
+      "sha256": "15a0a623a22cc632b0c456ce2ee4c73a3ec1bef693385204adce7c9e89c57683"
+    },
+    "cases.jsonl": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact/cases.jsonl",
+      "bytes": 328653,
+      "sha256": "2a3f55c468ce3faa1874d2f99d1af42e6ab595fb962a14580c9c1a7356a63d18"
+    },
+    "corpus.jsonl": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact/corpus.jsonl",
+      "bytes": 8165963,
+      "sha256": "94da5fc2d29467e40003258f16f719be5daab8a4a216e6c9a79d079c2505c1b9"
+    },
+    "qrels.tsv": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact/qrels.tsv",
+      "bytes": 5049,
+      "sha256": "5602d9f31c96d309a906692e1b722a9acfc4138c5d52e06d47bbb89a9c4ab7c3"
+    },
+    "LICENSE-NOTICE.md": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact/LICENSE-NOTICE.md",
+      "bytes": 703,
+      "sha256": "5ba16bf815aa562a9e413ae26c32c7a8d84f8b5aec7f6fe2616bf5a2691df611"
+    }
+  }
+}

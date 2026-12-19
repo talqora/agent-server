@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-19T19:49:47+08:00",
+  "expectedEmbeddingModel": "text-embedding-v4",
+  "runCount": 5,
+  "allCompleted": true,
+  "allEmbeddingModelMatch": true,
+  "runs": [
+    {
+      "label": "bm25",
+      "runId": 29,
+      "specHash": "c4ee037a722404bb",
+      "embeddingModel": "text-embedding-v4",
+      "embeddingDim": 1024,
+      "mode": "bm25",
+      "includeTitle": false,
+      "target": "sandbox_baseline",
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 29,
+          "createdStatus": "queued",
+          "specHash": "c4ee037a722404bb",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:23:38+08:00",
+          "completedCases": 300
+        }
+      ],
+      "status": "completed"
+    },
+    {
+      "label": "dense",
+      "runId": 30,
+      "specHash": "941323dd39375ada",
+      "embeddingModel": "text-embedding-v4",
+      "embeddingDim": 1024,
+      "mode": "dense",
+      "includeTitle": false,
+      "target": "sandbox_baseline",
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 30,
+          "createdStatus": "queued",
+          "specHash": "941323dd39375ada",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:30:53+08:00",
+          "completedCases": 300
+        }
+      ],
+      "status": "completed"
+    },
+    {
+      "label": "hybrid",
+      "runId": 31,
+      "specHash": "130714fc0690107e",
+      "embeddingModel": "text-embedding-v4",
+      "embeddingDim": 1024,
+      "mode": "hybrid",
+      "includeTitle": false,
+      "target": "sandbox_baseline",
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 31,
+          "createdStatus": "queued",
+          "specHash": "130714fc0690107e",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:37:28+08:00",
+          "completedCases": 300
+        }
+      ],
+      "status": "completed"
+    },
+    {
+      "label": "production_dense",
+      "runId": 32,
+      "specHash": "7aeb9862af60a7a6",
+      "embeddingModel": "text-embedding-v4",
+      "embeddingDim": 1024,
+      "mode": "dense",
+      "includeTitle": false,
+      "target": "production_knowledge",
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 32,
+          "createdStatus": "queued",
+          "specHash": "7aeb9862af60a7a6",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:37:59+08:00",
+          "completedCases": 300
+        }
+      ],
+      "status": "completed"
+    },
+    {
+      "label": "hybrid_title",
+      "runId": 33,
+      "specHash": "7461296fca7a8d90",
+      "embeddingModel": "text-embedding-v4",
+      "embeddingDim": 1024,
+      "mode": "hybrid",
+      "includeTitle": true,
+      "target": "sandbox_baseline",
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 33,
+          "createdStatus": "queued",
+          "specHash": "7461296fca7a8d90",
+          "embeddingModel": "text-embedding-v4",
+          "status": "completed",
+          "finishedAt": "2026-12-19T19:48:58+08:00",
+          "completedCases": 300
+        }
+      ],
+      "status": "completed"
+    }
+  ],
+  "retryOrInterrupt": []
+}

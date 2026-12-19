@@ -1,0 +1,315 @@
+{
+  "generatedAt": "2026-12-19T19:49:47+08:00",
+  "comparisons": [
+    {
+      "candidateLabel": "dense",
+      "baselineLabel": "bm25",
+      "candidateRunId": 30,
+      "baselineRunId": 29,
+      "candidateSpecHash": "941323dd39375ada",
+      "baselineSpecHash": "c4ee037a722404bb",
+      "apiResult": {
+        "candidateRunId": 30,
+        "baselineRunId": 29,
+        "candidateSpecHash": "941323dd39375ada",
+        "baselineSpecHash": "c4ee037a722404bb",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7137,
+          "baseline_mean": 0.614,
+          "paired": {
+            "delta_mean": 0.0996,
+            "ci95": {
+              "low": 0.0623,
+              "high": 0.1357
+            },
+            "p_value": 0.001,
+            "significant": true,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid",
+      "baselineLabel": "bm25",
+      "candidateRunId": 31,
+      "baselineRunId": 29,
+      "candidateSpecHash": "130714fc0690107e",
+      "baselineSpecHash": "c4ee037a722404bb",
+      "apiResult": {
+        "candidateRunId": 31,
+        "baselineRunId": 29,
+        "candidateSpecHash": "130714fc0690107e",
+        "baselineSpecHash": "c4ee037a722404bb",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7067,
+          "baseline_mean": 0.614,
+          "paired": {
+            "delta_mean": 0.0926,
+            "ci95": {
+              "low": 0.0691,
+              "high": 0.1158
+            },
+            "p_value": 0.001,
+            "significant": true,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid",
+      "baselineLabel": "dense",
+      "candidateRunId": 31,
+      "baselineRunId": 30,
+      "candidateSpecHash": "130714fc0690107e",
+      "baselineSpecHash": "941323dd39375ada",
+      "apiResult": {
+        "candidateRunId": 31,
+        "baselineRunId": 30,
+        "candidateSpecHash": "130714fc0690107e",
+        "baselineSpecHash": "941323dd39375ada",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7067,
+          "baseline_mean": 0.7137,
+          "paired": {
+            "delta_mean": -0.007,
+            "ci95": {
+              "low": -0.0317,
+              "high": 0.0169
+            },
+            "p_value": 0.5634,
+            "significant": false,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "production_dense",
+      "baselineLabel": "bm25",
+      "candidateRunId": 32,
+      "baselineRunId": 29,
+      "candidateSpecHash": "7aeb9862af60a7a6",
+      "baselineSpecHash": "c4ee037a722404bb",
+      "apiResult": {
+        "candidateRunId": 32,
+        "baselineRunId": 29,
+        "candidateSpecHash": "7aeb9862af60a7a6",
+        "baselineSpecHash": "c4ee037a722404bb",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7071,
+          "baseline_mean": 0.614,
+          "paired": {
+            "delta_mean": 0.0931,
+            "ci95": {
+              "low": 0.0545,
+              "high": 0.131
+            },
+            "p_value": 0.001,
+            "significant": true,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "production_dense",
+      "baselineLabel": "dense",
+      "candidateRunId": 32,
+      "baselineRunId": 30,
+      "candidateSpecHash": "7aeb9862af60a7a6",
+      "baselineSpecHash": "941323dd39375ada",
+      "apiResult": {
+        "candidateRunId": 32,
+        "baselineRunId": 30,
+        "candidateSpecHash": "7aeb9862af60a7a6",
+        "baselineSpecHash": "941323dd39375ada",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7071,
+          "baseline_mean": 0.7137,
+          "paired": {
+            "delta_mean": -0.0066,
+            "ci95": {
+              "low": -0.0174,
+              "high": 0.0012
+            },
+            "p_value": 0.1868,
+            "significant": false,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "production_dense",
+      "baselineLabel": "hybrid",
+      "candidateRunId": 32,
+      "baselineRunId": 31,
+      "candidateSpecHash": "7aeb9862af60a7a6",
+      "baselineSpecHash": "130714fc0690107e",
+      "apiResult": {
+        "candidateRunId": 32,
+        "baselineRunId": 31,
+        "candidateSpecHash": "7aeb9862af60a7a6",
+        "baselineSpecHash": "130714fc0690107e",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7071,
+          "baseline_mean": 0.7067,
+          "paired": {
+            "delta_mean": 0.0004,
+            "ci95": {
+              "low": -0.0252,
+              "high": 0.0262
+            },
+            "p_value": 0.979,
+            "significant": false,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid_title",
+      "baselineLabel": "bm25",
+      "candidateRunId": 33,
+      "baselineRunId": 29,
+      "candidateSpecHash": "7461296fca7a8d90",
+      "baselineSpecHash": "c4ee037a722404bb",
+      "apiResult": {
+        "candidateRunId": 33,
+        "baselineRunId": 29,
+        "candidateSpecHash": "7461296fca7a8d90",
+        "baselineSpecHash": "c4ee037a722404bb",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7286,
+          "baseline_mean": 0.614,
+          "paired": {
+            "delta_mean": 0.1146,
+            "ci95": {
+              "low": 0.0884,
+              "high": 0.1427
+            },
+            "p_value": 0.001,
+            "significant": true,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid_title",
+      "baselineLabel": "dense",
+      "candidateRunId": 33,
+      "baselineRunId": 30,
+      "candidateSpecHash": "7461296fca7a8d90",
+      "baselineSpecHash": "941323dd39375ada",
+      "apiResult": {
+        "candidateRunId": 33,
+        "baselineRunId": 30,
+        "candidateSpecHash": "7461296fca7a8d90",
+        "baselineSpecHash": "941323dd39375ada",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7286,
+          "baseline_mean": 0.7137,
+          "paired": {
+            "delta_mean": 0.015,
+            "ci95": {
+              "low": -0.0113,
+              "high": 0.0411
+            },
+            "p_value": 0.2587,
+            "significant": false,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid_title",
+      "baselineLabel": "hybrid",
+      "candidateRunId": 33,
+      "baselineRunId": 31,
+      "candidateSpecHash": "7461296fca7a8d90",
+      "baselineSpecHash": "130714fc0690107e",
+      "apiResult": {
+        "candidateRunId": 33,
+        "baselineRunId": 31,
+        "candidateSpecHash": "7461296fca7a8d90",
+        "baselineSpecHash": "130714fc0690107e",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7286,
+          "baseline_mean": 0.7067,
+          "paired": {
+            "delta_mean": 0.022,
+            "ci95": {
+              "low": 0.0055,
+              "high": 0.0396
+            },
+            "p_value": 0.013,
+            "significant": true,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    },
+    {
+      "candidateLabel": "hybrid_title",
+      "baselineLabel": "production_dense",
+      "candidateRunId": 33,
+      "baselineRunId": 32,
+      "candidateSpecHash": "7461296fca7a8d90",
+      "baselineSpecHash": "7aeb9862af60a7a6",
+      "apiResult": {
+        "candidateRunId": 33,
+        "baselineRunId": 32,
+        "candidateSpecHash": "7461296fca7a8d90",
+        "baselineSpecHash": "7aeb9862af60a7a6",
+        "comparison": {
+          "n": 300,
+          "primary_metric": "ndcg@10",
+          "candidate_mean": 0.7286,
+          "baseline_mean": 0.7071,
+          "paired": {
+            "delta_mean": 0.0215,
+            "ci95": {
+              "low": -0.0083,
+              "high": 0.05
+            },
+            "p_value": 0.1329,
+            "significant": false,
+            "n": 300
+          },
+          "comparable": true
+        }
+      }
+    }
+  ]
+}

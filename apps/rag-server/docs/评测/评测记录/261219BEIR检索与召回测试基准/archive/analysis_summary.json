@@ -1,0 +1,3224 @@
+{
+  "runs": {
+    "bm25": 29,
+    "dense": 30,
+    "hybrid": 31,
+    "production_dense": 32,
+    "hybrid_title": 33
+  },
+  "overall": {
+    "bm25": {
+      "runId": 29,
+      "specHash": "c4ee037a722404bb",
+      "target": {
+        "adapter": "sandbox_baseline",
+        "is_production": false,
+        "context_source": "retrieved",
+        "effective_adapter": "sandbox_baseline",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "version": "1.1",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "schema_version": "3.0"
+      },
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.614,
+      "primaryMetricCI95": {
+        "low": 0.5712,
+        "high": 0.6588
+      },
+      "passRate": 0.7633,
+      "passRateCI95": {
+        "low": 0.7121,
+        "high": 0.8079
+      },
+      "hit": {
+        "1": 0.4867,
+        "3": 0.66,
+        "5": 0.7333,
+        "10": 0.7633
+      },
+      "recall": {
+        "1": 0.4642,
+        "3": 0.6383,
+        "5": 0.7131,
+        "10": 0.7412
+      },
+      "precision": {
+        "1": 0.4867,
+        "3": 0.2244,
+        "5": 0.1533,
+        "10": 0.0807
+      },
+      "ndcg": {
+        "1": 0.4867,
+        "3": 0.5728,
+        "5": 0.6042,
+        "10": 0.614
+      },
+      "mrr": 0.5833,
+      "map": 0.5663,
+      "fullRecall": {
+        "1": 0.45,
+        "3": 0.62,
+        "5": 0.69,
+        "10": 0.72
+      },
+      "evidenceRecall": {
+        "1": 0.3371,
+        "3": 0.5418,
+        "5": 0.6037,
+        "10": 0.6687
+      },
+      "evidencePrecision": {
+        "1": 0.4867,
+        "3": 0.3278,
+        "5": 0.2353,
+        "10": 0.1393
+      },
+      "latency": {
+        "avg_latency_ms": 15,
+        "p50_latency_ms": 14,
+        "p95_latency_ms": 25,
+        "avg_total_latency_ms": 15,
+        "p95_total_latency_ms": 25,
+        "avg_retrieval_latency_ms": 15,
+        "p50_retrieval_latency_ms": 14,
+        "p95_retrieval_latency_ms": 25
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "chunks": 12281,
+        "build_ms": 786,
+        "chunk_size": 800,
+        "prepare_ms": 786,
+        "chunk_count": 12281,
+        "index_built": true,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "embedding_model": "text-embedding-v4"
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "dense": {
+      "runId": 30,
+      "specHash": "941323dd39375ada",
+      "target": {
+        "adapter": "sandbox_baseline",
+        "is_production": false,
+        "context_source": "retrieved",
+        "effective_adapter": "sandbox_baseline",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "version": "1.1",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "schema_version": "3.0"
+      },
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7137,
+      "primaryMetricCI95": {
+        "low": 0.67,
+        "high": 0.7561
+      },
+      "passRate": 0.8367,
+      "passRateCI95": {
+        "low": 0.7906,
+        "high": 0.8742
+      },
+      "hit": {
+        "1": 0.62,
+        "3": 0.73,
+        "5": 0.79,
+        "10": 0.8367
+      },
+      "recall": {
+        "1": 0.5883,
+        "3": 0.7097,
+        "5": 0.7741,
+        "10": 0.8216
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.1733,
+        "10": 0.0927
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6712,
+        "5": 0.697,
+        "10": 0.7137
+      },
+      "mrr": 0.6872,
+      "map": 0.6739,
+      "fullRecall": {
+        "1": 0.57,
+        "3": 0.6867,
+        "5": 0.75,
+        "10": 0.8
+      },
+      "evidenceRecall": {
+        "1": 0.4101,
+        "3": 0.6203,
+        "5": 0.6991,
+        "10": 0.7763
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.4433,
+        "5": 0.3247,
+        "10": 0.1927
+      },
+      "latency": {
+        "avg_latency_ms": 4683,
+        "p50_latency_ms": 4555,
+        "p95_latency_ms": 7810,
+        "avg_total_latency_ms": 4683,
+        "p95_total_latency_ms": 7810,
+        "avg_retrieval_latency_ms": 4683,
+        "p50_retrieval_latency_ms": 4555,
+        "p95_retrieval_latency_ms": 7810
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 6251,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 300,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "dense",
+        "cache": {
+          "hits": 11590,
+          "calls": 1229,
+          "misses": 691,
+          "tokens": 97122,
+          "embed_ms": 24093
+        },
+        "chunks": 12281,
+        "build_ms": 13359,
+        "chunk_size": 800,
+        "prepare_ms": 13361,
+        "chunk_count": 12281,
+        "index_built": true,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "embedding_model": "text-embedding-v4"
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "hybrid": {
+      "runId": 31,
+      "specHash": "130714fc0690107e",
+      "target": {
+        "adapter": "sandbox_baseline",
+        "is_production": false,
+        "context_source": "retrieved",
+        "effective_adapter": "sandbox_baseline",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "version": "1.1",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "schema_version": "3.0"
+      },
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7067,
+      "primaryMetricCI95": {
+        "low": 0.6637,
+        "high": 0.7469
+      },
+      "passRate": 0.8533,
+      "passRateCI95": {
+        "low": 0.8088,
+        "high": 0.8889
+      },
+      "hit": {
+        "1": 0.59,
+        "3": 0.7267,
+        "5": 0.7833,
+        "10": 0.8533
+      },
+      "recall": {
+        "1": 0.5665,
+        "3": 0.7102,
+        "5": 0.7637,
+        "10": 0.8294
+      },
+      "precision": {
+        "1": 0.59,
+        "3": 0.2555,
+        "5": 0.1673,
+        "10": 0.0917
+      },
+      "ndcg": {
+        "1": 0.59,
+        "3": 0.6619,
+        "5": 0.6833,
+        "10": 0.7067
+      },
+      "mrr": 0.6749,
+      "map": 0.6619,
+      "fullRecall": {
+        "1": 0.5533,
+        "3": 0.6933,
+        "5": 0.7467,
+        "10": 0.8067
+      },
+      "evidenceRecall": {
+        "1": 0.4108,
+        "3": 0.6084,
+        "5": 0.675,
+        "10": 0.7755
+      },
+      "evidencePrecision": {
+        "1": 0.59,
+        "3": 0.3911,
+        "5": 0.2847,
+        "10": 0.1827
+      },
+      "latency": {
+        "avg_latency_ms": 1290,
+        "p50_latency_ms": 1276,
+        "p95_latency_ms": 1549,
+        "avg_total_latency_ms": 1290,
+        "p95_total_latency_ms": 1549,
+        "avg_retrieval_latency_ms": 1290,
+        "p50_retrieval_latency_ms": 1276,
+        "p95_retrieval_latency_ms": 1549
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "chunks": 12281,
+        "build_ms": 2073,
+        "chunk_size": 800,
+        "prepare_ms": 2073,
+        "chunk_count": 12281,
+        "index_built": true,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "embedding_model": "text-embedding-v4"
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "production_dense": {
+      "runId": 32,
+      "specHash": "7aeb9862af60a7a6",
+      "target": {
+        "adapter": "production_knowledge",
+        "is_production": true,
+        "context_source": "retrieved",
+        "effective_adapter": "production_knowledge",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "version": "1.1",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "schema_version": "3.0"
+      },
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7071,
+      "primaryMetricCI95": {
+        "low": 0.6623,
+        "high": 0.7507
+      },
+      "passRate": 0.8267,
+      "passRateCI95": {
+        "low": 0.7798,
+        "high": 0.8653
+      },
+      "hit": {
+        "1": 0.62,
+        "3": 0.7233,
+        "5": 0.7867,
+        "10": 0.8267
+      },
+      "recall": {
+        "1": 0.5883,
+        "3": 0.7014,
+        "5": 0.7691,
+        "10": 0.8099
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2555,
+        "5": 0.172,
+        "10": 0.0913
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6657,
+        "5": 0.6926,
+        "10": 0.7071
+      },
+      "mrr": 0.6835,
+      "map": 0.6684,
+      "fullRecall": {
+        "1": 0.57,
+        "3": 0.6767,
+        "5": 0.7433,
+        "10": 0.7867
+      },
+      "evidenceRecall": {
+        "1": 0.4078,
+        "3": 0.6132,
+        "5": 0.6894,
+        "10": 0.7664
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.4356,
+        "5": 0.318,
+        "10": 0.189
+      },
+      "latency": {
+        "avg_latency_ms": 372,
+        "p50_latency_ms": 372,
+        "p95_latency_ms": 385,
+        "avg_total_latency_ms": 372,
+        "p95_total_latency_ms": 385,
+        "avg_retrieval_latency_ms": 372,
+        "p50_retrieval_latency_ms": 372,
+        "p95_retrieval_latency_ms": 385
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "kb_id": 37,
+        "pg_ms": 1696,
+        "chunks": 12281,
+        "reused": false,
+        "agent_id": 44,
+        "build_ms": 5366,
+        "milvus_ms": 1917,
+        "prepare_ms": 5376,
+        "embedding_dim": 1024,
+        "owner_user_id": 119,
+        "embed_total_ms": 819,
+        "embedding_model": "text-embedding-v4",
+        "index_fingerprint": "c6a8e89bab3fdaae"
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "hybrid_title": {
+      "runId": 33,
+      "specHash": "7461296fca7a8d90",
+      "target": {
+        "adapter": "sandbox_baseline",
+        "is_production": false,
+        "context_source": "retrieved",
+        "effective_adapter": "sandbox_baseline",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "version": "1.1",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "schema_version": "3.0"
+      },
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7286,
+      "primaryMetricCI95": {
+        "low": 0.6863,
+        "high": 0.77
+      },
+      "passRate": 0.87,
+      "passRateCI95": {
+        "low": 0.8272,
+        "high": 0.9034
+      },
+      "hit": {
+        "1": 0.62,
+        "3": 0.7433,
+        "5": 0.8167,
+        "10": 0.87
+      },
+      "recall": {
+        "1": 0.5965,
+        "3": 0.7249,
+        "5": 0.7945,
+        "10": 0.8477
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.174,
+        "10": 0.0933
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6804,
+        "5": 0.7096,
+        "10": 0.7286
+      },
+      "mrr": 0.6988,
+      "map": 0.6846,
+      "fullRecall": {
+        "1": 0.5833,
+        "3": 0.7067,
+        "5": 0.7733,
+        "10": 0.8267
+      },
+      "evidenceRecall": {
+        "1": 0.4172,
+        "3": 0.6373,
+        "5": 0.7017,
+        "10": 0.7931
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.4422,
+        "5": 0.3233,
+        "10": 0.1953
+      },
+      "latency": {
+        "avg_latency_ms": 1462,
+        "p50_latency_ms": 1467,
+        "p95_latency_ms": 1716,
+        "avg_total_latency_ms": 1462,
+        "p95_total_latency_ms": 1716,
+        "avg_retrieval_latency_ms": 1462,
+        "p50_retrieval_latency_ms": 1467,
+        "p95_retrieval_latency_ms": 1716
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 0,
+          "calls": 1229,
+          "misses": 12281,
+          "tokens": 2034782,
+          "embed_ms": 423608
+        },
+        "chunks": 12281,
+        "build_ms": 214512,
+        "chunk_size": 800,
+        "prepare_ms": 214512,
+        "chunk_count": 12281,
+        "index_built": true,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "embedding_model": "text-embedding-v4"
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    }
+  },
+  "slices": {
+    "bm25": {
+      "multi_gold": {
+        "n": 23,
+        "passed": 19,
+        "pass_rate": 0.8261,
+        "primary_metric_value": 0.4541,
+        "primary_metric_ci95": {
+          "low": 0.3253,
+          "high": 0.5933
+        },
+        "pass_rate_ci95": {
+          "low": 0.6286,
+          "high": 0.9302
+        },
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "retrieval": {
+          "hit": {
+            "1": 0.4783,
+            "3": 0.5652,
+            "5": 0.6957,
+            "10": 0.8261
+          },
+          "map": 0.3464,
+          "mrr": 0.5684,
+          "ndcg": {
+            "1": 0.4783,
+            "3": 0.3382,
+            "5": 0.4095,
+            "10": 0.4541
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.1848,
+            "3": 0.2826,
+            "5": 0.4312,
+            "10": 0.5377
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.4783,
+            "3": 0.2464,
+            "5": 0.2261,
+            "10": 0.1391
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.0435,
+            "5": 0.1304,
+            "10": 0.2609
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.114,
+            "3": 0.2243,
+            "5": 0.325,
+            "10": 0.4341
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.4783,
+            "3": 0.3333,
+            "5": 0.287,
+            "10": 0.213
+          },
+          "evidence_metrics_count": 23
+        }
+      },
+      "entity_abbr": {
+        "n": 111,
+        "passed": 89,
+        "pass_rate": 0.8018,
+        "primary_metric_value": 0.6457,
+        "primary_metric_ci95": {
+          "low": 0.5696,
+          "high": 0.7208
+        },
+        "pass_rate_ci95": {
+          "low": 0.7181,
+          "high": 0.8653
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.5315,
+            "3": 0.6667,
+            "5": 0.7748,
+            "10": 0.8018
+          },
+          "map": 0.5976,
+          "mrr": 0.6133,
+          "ndcg": {
+            "1": 0.5315,
+            "3": 0.5901,
+            "5": 0.6369,
+            "10": 0.6457
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5098,
+            "3": 0.6434,
+            "5": 0.753,
+            "10": 0.7778
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5315,
+            "3": 0.2252,
+            "5": 0.164,
+            "10": 0.0856
+          },
+          "full_recall": {
+            "1": 0.4955,
+            "3": 0.6306,
+            "5": 0.7297,
+            "10": 0.7568
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3838,
+            "3": 0.5465,
+            "5": 0.6493,
+            "10": 0.735
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.5315,
+            "3": 0.3393,
+            "5": 0.2486,
+            "10": 0.145
+          },
+          "evidence_metrics_count": 111
+        }
+      },
+      "negation_polarity": {
+        "n": 107,
+        "passed": 84,
+        "pass_rate": 0.785,
+        "primary_metric_value": 0.643,
+        "primary_metric_ci95": {
+          "low": 0.562,
+          "high": 0.7164
+        },
+        "pass_rate_ci95": {
+          "low": 0.6981,
+          "high": 0.8523
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.5234,
+            "3": 0.7103,
+            "5": 0.7664,
+            "10": 0.785
+          },
+          "map": 0.5972,
+          "mrr": 0.6125,
+          "ndcg": {
+            "1": 0.5234,
+            "3": 0.6132,
+            "5": 0.6349,
+            "10": 0.643
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5031,
+            "3": 0.6908,
+            "5": 0.7422,
+            "10": 0.7632
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5234,
+            "3": 0.243,
+            "5": 0.1607,
+            "10": 0.0841
+          },
+          "full_recall": {
+            "1": 0.4953,
+            "3": 0.6729,
+            "5": 0.7103,
+            "10": 0.7383
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3383,
+            "3": 0.5469,
+            "5": 0.6069,
+            "10": 0.668
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5234,
+            "3": 0.3551,
+            "5": 0.2561,
+            "10": 0.1551
+          },
+          "evidence_metrics_count": 107
+        }
+      }
+    },
+    "dense": {
+      "multi_gold": {
+        "n": 23,
+        "passed": 22,
+        "pass_rate": 0.9565,
+        "primary_metric_value": 0.6593,
+        "primary_metric_ci95": {
+          "low": 0.5256,
+          "high": 0.7848
+        },
+        "pass_rate_ci95": {
+          "low": 0.7901,
+          "high": 0.9923
+        },
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "retrieval": {
+          "hit": {
+            "1": 0.6522,
+            "3": 0.7391,
+            "5": 0.8696,
+            "10": 0.9565
+          },
+          "map": 0.5571,
+          "mrr": 0.7315,
+          "ndcg": {
+            "1": 0.6522,
+            "3": 0.5498,
+            "5": 0.6159,
+            "10": 0.6593
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2384,
+            "3": 0.4746,
+            "5": 0.6623,
+            "10": 0.7594
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6522,
+            "3": 0.4493,
+            "5": 0.3739,
+            "10": 0.213
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3478,
+            "10": 0.4783
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1592,
+            "3": 0.3209,
+            "5": 0.4746,
+            "10": 0.6326
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6522,
+            "3": 0.5217,
+            "5": 0.4783,
+            "10": 0.3739
+          },
+          "evidence_metrics_count": 23
+        }
+      },
+      "entity_abbr": {
+        "n": 111,
+        "passed": 89,
+        "pass_rate": 0.8018,
+        "primary_metric_value": 0.6799,
+        "primary_metric_ci95": {
+          "low": 0.6018,
+          "high": 0.7519
+        },
+        "pass_rate_ci95": {
+          "low": 0.7181,
+          "high": 0.8653
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6036,
+            "3": 0.6486,
+            "5": 0.7207,
+            "10": 0.8018
+          },
+          "map": 0.6425,
+          "mrr": 0.6521,
+          "ndcg": {
+            "1": 0.6036,
+            "3": 0.6207,
+            "5": 0.6551,
+            "10": 0.6799
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5758,
+            "3": 0.6351,
+            "5": 0.7177,
+            "10": 0.7898
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6036,
+            "3": 0.2282,
+            "5": 0.1586,
+            "10": 0.0874
+          },
+          "full_recall": {
+            "1": 0.5586,
+            "3": 0.6216,
+            "5": 0.7117,
+            "10": 0.7748
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4315,
+            "3": 0.5944,
+            "5": 0.6449,
+            "10": 0.7441
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.6036,
+            "3": 0.4114,
+            "5": 0.2811,
+            "10": 0.1649
+          },
+          "evidence_metrics_count": 111
+        }
+      },
+      "negation_polarity": {
+        "n": 107,
+        "passed": 86,
+        "pass_rate": 0.8037,
+        "primary_metric_value": 0.6809,
+        "primary_metric_ci95": {
+          "low": 0.6035,
+          "high": 0.7583
+        },
+        "pass_rate_ci95": {
+          "low": 0.7185,
+          "high": 0.8679
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6075,
+            "3": 0.6542,
+            "5": 0.757,
+            "10": 0.8037
+          },
+          "map": 0.6431,
+          "mrr": 0.6588,
+          "ndcg": {
+            "1": 0.6075,
+            "3": 0.6217,
+            "5": 0.6664,
+            "10": 0.6809
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5779,
+            "3": 0.6355,
+            "5": 0.7407,
+            "10": 0.7827
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6075,
+            "3": 0.2305,
+            "5": 0.1664,
+            "10": 0.0879
+          },
+          "full_recall": {
+            "1": 0.5607,
+            "3": 0.6168,
+            "5": 0.7196,
+            "10": 0.757
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3709,
+            "3": 0.5828,
+            "5": 0.6667,
+            "10": 0.7354
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.6075,
+            "3": 0.4548,
+            "5": 0.3383,
+            "10": 0.2019
+          },
+          "evidence_metrics_count": 107
+        }
+      }
+    },
+    "hybrid": {
+      "multi_gold": {
+        "n": 23,
+        "passed": 23,
+        "pass_rate": 1.0,
+        "primary_metric_value": 0.5604,
+        "primary_metric_ci95": {
+          "low": 0.4348,
+          "high": 0.6874
+        },
+        "pass_rate_ci95": {
+          "low": 0.8569,
+          "high": 1.0
+        },
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "retrieval": {
+          "hit": {
+            "1": 0.4783,
+            "3": 0.6522,
+            "5": 0.8261,
+            "10": 1.0
+          },
+          "map": 0.447,
+          "mrr": 0.617,
+          "ndcg": {
+            "1": 0.4783,
+            "3": 0.4584,
+            "5": 0.5067,
+            "10": 0.5604
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.1717,
+            "3": 0.4377,
+            "5": 0.5696,
+            "10": 0.6884
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.4783,
+            "3": 0.3913,
+            "5": 0.3043,
+            "10": 0.1826
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.2174,
+            "5": 0.3478,
+            "10": 0.3913
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1012,
+            "3": 0.2775,
+            "5": 0.4211,
+            "10": 0.6095
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.4783,
+            "3": 0.4348,
+            "5": 0.3913,
+            "10": 0.3304
+          },
+          "evidence_metrics_count": 23
+        }
+      },
+      "entity_abbr": {
+        "n": 111,
+        "passed": 93,
+        "pass_rate": 0.8378,
+        "primary_metric_value": 0.7041,
+        "primary_metric_ci95": {
+          "low": 0.6277,
+          "high": 0.773
+        },
+        "pass_rate_ci95": {
+          "low": 0.7582,
+          "high": 0.8949
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.5856,
+            "3": 0.7297,
+            "5": 0.7658,
+            "10": 0.8378
+          },
+          "map": 0.6631,
+          "mrr": 0.6726,
+          "ndcg": {
+            "1": 0.5856,
+            "3": 0.6645,
+            "5": 0.6823,
+            "10": 0.7041
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5638,
+            "3": 0.7162,
+            "5": 0.7598,
+            "10": 0.8183
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5856,
+            "3": 0.2552,
+            "5": 0.1658,
+            "10": 0.0901
+          },
+          "full_recall": {
+            "1": 0.5495,
+            "3": 0.7027,
+            "5": 0.7568,
+            "10": 0.8018
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4318,
+            "3": 0.6432,
+            "5": 0.6964,
+            "10": 0.7806
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.5856,
+            "3": 0.4084,
+            "5": 0.2721,
+            "10": 0.164
+          },
+          "evidence_metrics_count": 111
+        }
+      },
+      "negation_polarity": {
+        "n": 107,
+        "passed": 92,
+        "pass_rate": 0.8598,
+        "primary_metric_value": 0.6986,
+        "primary_metric_ci95": {
+          "low": 0.6245,
+          "high": 0.7682
+        },
+        "pass_rate_ci95": {
+          "low": 0.7815,
+          "high": 0.9132
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.5794,
+            "3": 0.6916,
+            "5": 0.7664,
+            "10": 0.8598
+          },
+          "map": 0.6512,
+          "mrr": 0.6622,
+          "ndcg": {
+            "1": 0.5794,
+            "3": 0.6381,
+            "5": 0.6695,
+            "10": 0.6986
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5592,
+            "3": 0.6745,
+            "5": 0.7492,
+            "10": 0.8318
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5794,
+            "3": 0.2399,
+            "5": 0.1645,
+            "10": 0.0925
+          },
+          "full_recall": {
+            "1": 0.5514,
+            "3": 0.6542,
+            "5": 0.729,
+            "10": 0.8037
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3734,
+            "3": 0.571,
+            "5": 0.6585,
+            "10": 0.7864
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5794,
+            "3": 0.4081,
+            "5": 0.3121,
+            "10": 0.2047
+          },
+          "evidence_metrics_count": 107
+        }
+      }
+    },
+    "production_dense": {
+      "multi_gold": {
+        "n": 23,
+        "passed": 22,
+        "pass_rate": 0.9565,
+        "primary_metric_value": 0.6424,
+        "primary_metric_ci95": {
+          "low": 0.5088,
+          "high": 0.7627
+        },
+        "pass_rate_ci95": {
+          "low": 0.7901,
+          "high": 0.9923
+        },
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "retrieval": {
+          "hit": {
+            "1": 0.6522,
+            "3": 0.7391,
+            "5": 0.8696,
+            "10": 0.9565
+          },
+          "map": 0.5354,
+          "mrr": 0.7315,
+          "ndcg": {
+            "1": 0.6522,
+            "3": 0.5329,
+            "5": 0.599,
+            "10": 0.6424
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2384,
+            "3": 0.4529,
+            "5": 0.6406,
+            "10": 0.7377
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6522,
+            "3": 0.4348,
+            "5": 0.3652,
+            "10": 0.2087
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1304,
+            "5": 0.3043,
+            "10": 0.4348
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1505,
+            "3": 0.3035,
+            "5": 0.4572,
+            "10": 0.6113
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6522,
+            "3": 0.5073,
+            "5": 0.4696,
+            "10": 0.3652
+          },
+          "evidence_metrics_count": 23
+        }
+      },
+      "entity_abbr": {
+        "n": 111,
+        "passed": 87,
+        "pass_rate": 0.7838,
+        "primary_metric_value": 0.6673,
+        "primary_metric_ci95": {
+          "low": 0.5896,
+          "high": 0.74
+        },
+        "pass_rate_ci95": {
+          "low": 0.6984,
+          "high": 0.8502
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6036,
+            "3": 0.6396,
+            "5": 0.7117,
+            "10": 0.7838
+          },
+          "map": 0.6318,
+          "mrr": 0.6459,
+          "ndcg": {
+            "1": 0.6036,
+            "3": 0.6116,
+            "5": 0.6455,
+            "10": 0.6673
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5758,
+            "3": 0.6216,
+            "5": 0.7042,
+            "10": 0.7673
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6036,
+            "3": 0.2222,
+            "5": 0.155,
+            "10": 0.0847
+          },
+          "full_recall": {
+            "1": 0.5586,
+            "3": 0.6036,
+            "5": 0.6937,
+            "10": 0.7477
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4252,
+            "3": 0.5818,
+            "5": 0.6278,
+            "10": 0.727
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.6036,
+            "3": 0.3964,
+            "5": 0.2703,
+            "10": 0.1595
+          },
+          "evidence_metrics_count": 111
+        }
+      },
+      "negation_polarity": {
+        "n": 107,
+        "passed": 85,
+        "pass_rate": 0.7944,
+        "primary_metric_value": 0.6805,
+        "primary_metric_ci95": {
+          "low": 0.6022,
+          "high": 0.76
+        },
+        "pass_rate_ci95": {
+          "low": 0.7083,
+          "high": 0.8601
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6168,
+            "3": 0.6542,
+            "5": 0.7477,
+            "10": 0.7944
+          },
+          "map": 0.6456,
+          "mrr": 0.6613,
+          "ndcg": {
+            "1": 0.6168,
+            "3": 0.6252,
+            "5": 0.6658,
+            "10": 0.6805
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5872,
+            "3": 0.6355,
+            "5": 0.7313,
+            "10": 0.7734
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6168,
+            "3": 0.2305,
+            "5": 0.1645,
+            "10": 0.0869
+          },
+          "full_recall": {
+            "1": 0.5701,
+            "3": 0.6168,
+            "5": 0.7103,
+            "10": 0.7477
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3756,
+            "3": 0.5828,
+            "5": 0.6621,
+            "10": 0.7308
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.6168,
+            "3": 0.4517,
+            "5": 0.3346,
+            "10": 0.2
+          },
+          "evidence_metrics_count": 107
+        }
+      }
+    },
+    "hybrid_title": {
+      "multi_gold": {
+        "n": 23,
+        "passed": 23,
+        "pass_rate": 1.0,
+        "primary_metric_value": 0.5752,
+        "primary_metric_ci95": {
+          "low": 0.4583,
+          "high": 0.6953
+        },
+        "pass_rate_ci95": {
+          "low": 0.8569,
+          "high": 1.0
+        },
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "retrieval": {
+          "hit": {
+            "1": 0.4783,
+            "3": 0.6522,
+            "5": 0.913,
+            "10": 1.0
+          },
+          "map": 0.4548,
+          "mrr": 0.6395,
+          "ndcg": {
+            "1": 0.4783,
+            "3": 0.4458,
+            "5": 0.5366,
+            "10": 0.5752
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.1717,
+            "3": 0.4123,
+            "5": 0.6239,
+            "10": 0.7087
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.4783,
+            "3": 0.3623,
+            "5": 0.3217,
+            "10": 0.1826
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3478,
+            "10": 0.4348
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1001,
+            "3": 0.2956,
+            "5": 0.4664,
+            "10": 0.6298
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.4783,
+            "3": 0.4638,
+            "5": 0.4609,
+            "10": 0.3522
+          },
+          "evidence_metrics_count": 23
+        }
+      },
+      "entity_abbr": {
+        "n": 111,
+        "passed": 95,
+        "pass_rate": 0.8559,
+        "primary_metric_value": 0.7311,
+        "primary_metric_ci95": {
+          "low": 0.6556,
+          "high": 0.7993
+        },
+        "pass_rate_ci95": {
+          "low": 0.7786,
+          "high": 0.9093
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6306,
+            "3": 0.7387,
+            "5": 0.8018,
+            "10": 0.8559
+          },
+          "map": 0.692,
+          "mrr": 0.7008,
+          "ndcg": {
+            "1": 0.6306,
+            "3": 0.6846,
+            "5": 0.71,
+            "10": 0.7311
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.6089,
+            "3": 0.7252,
+            "5": 0.7845,
+            "10": 0.8408
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6306,
+            "3": 0.2582,
+            "5": 0.1712,
+            "10": 0.0928
+          },
+          "full_recall": {
+            "1": 0.5946,
+            "3": 0.7117,
+            "5": 0.7658,
+            "10": 0.8288
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4511,
+            "3": 0.6413,
+            "5": 0.6923,
+            "10": 0.7998
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.6306,
+            "3": 0.4324,
+            "5": 0.2937,
+            "10": 0.1757
+          },
+          "evidence_metrics_count": 111
+        }
+      },
+      "negation_polarity": {
+        "n": 107,
+        "passed": 94,
+        "pass_rate": 0.8785,
+        "primary_metric_value": 0.7243,
+        "primary_metric_ci95": {
+          "low": 0.6533,
+          "high": 0.7889
+        },
+        "pass_rate_ci95": {
+          "low": 0.8032,
+          "high": 0.9276
+        },
+        "warning": null,
+        "retrieval": {
+          "hit": {
+            "1": 0.6075,
+            "3": 0.729,
+            "5": 0.8411,
+            "10": 0.8785
+          },
+          "map": 0.6775,
+          "mrr": 0.6937,
+          "ndcg": {
+            "1": 0.6075,
+            "3": 0.667,
+            "5": 0.7124,
+            "10": 0.7243
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5872,
+            "3": 0.7095,
+            "5": 0.817,
+            "10": 0.8474
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6075,
+            "3": 0.2492,
+            "5": 0.1776,
+            "10": 0.0935
+          },
+          "full_recall": {
+            "1": 0.5794,
+            "3": 0.6916,
+            "5": 0.785,
+            "10": 0.8131
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3745,
+            "3": 0.6251,
+            "5": 0.697,
+            "10": 0.797
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.6075,
+            "3": 0.4611,
+            "5": 0.3495,
+            "10": 0.215
+          },
+          "evidence_metrics_count": 107
+        }
+      }
+    }
+  },
+  "attribution": {
+    "bm25": {
+      "counts": {
+        "PASS": 229,
+        "F-RECALL": 58,
+        "F-RERANK": 13
+      },
+      "by_stage": {
+        "recall": 58,
+        "retrieval": 229,
+        "fusion_or_rerank": 13
+      },
+      "examples": {
+        "F-RECALL": [
+          "1",
+          "1049",
+          "1088",
+          "1099",
+          "1100"
+        ],
+        "F-RERANK": [
+          "1140",
+          "1179",
+          "1282",
+          "1368",
+          "324"
+        ]
+      }
+    },
+    "dense": {
+      "counts": {
+        "PASS": 251,
+        "F-RECALL": 35,
+        "F-RERANK": 14
+      },
+      "by_stage": {
+        "recall": 35,
+        "retrieval": 251,
+        "fusion_or_rerank": 14
+      },
+      "examples": {
+        "F-RECALL": [
+          "1",
+          "1175",
+          "1179",
+          "1191",
+          "1199"
+        ],
+        "F-RERANK": [
+          "1100",
+          "1110",
+          "1132",
+          "1180",
+          "1279"
+        ]
+      }
+    },
+    "hybrid": {
+      "counts": {
+        "PASS": 256,
+        "F-FUSION": 19,
+        "F-RECALL": 25
+      },
+      "by_stage": {
+        "recall": 25,
+        "retrieval": 256,
+        "fusion_or_rerank": 19
+      },
+      "examples": {
+        "F-FUSION": [
+          "1049",
+          "1100",
+          "1110",
+          "1179",
+          "1279"
+        ],
+        "F-RECALL": [
+          "1",
+          "1175",
+          "1191",
+          "1199",
+          "1213"
+        ]
+      }
+    },
+    "production_dense": {
+      "counts": {
+        "PASS": 248,
+        "F-RECALL": 52
+      },
+      "by_stage": {
+        "recall": 52,
+        "retrieval": 248
+      },
+      "examples": {
+        "F-RECALL": [
+          "1",
+          "1100",
+          "1110",
+          "1132",
+          "1175"
+        ]
+      }
+    },
+    "hybrid_title": {
+      "counts": {
+        "PASS": 261,
+        "F-FUSION": 13,
+        "F-RECALL": 26
+      },
+      "by_stage": {
+        "recall": 26,
+        "retrieval": 261,
+        "fusion_or_rerank": 13
+      },
+      "examples": {
+        "F-FUSION": [
+          "1179",
+          "1180",
+          "1278",
+          "1280",
+          "185"
+        ],
+        "F-RECALL": [
+          "1",
+          "1110",
+          "1175",
+          "1191",
+          "1199"
+        ]
+      }
+    }
+  },
+  "distinct_docs_top10": {
+    "bm25": {
+      "mean": 8.25,
+      "median": 8.0,
+      "min": 3,
+      "max": 10
+    },
+    "dense": {
+      "mean": 7.03,
+      "median": 7.0,
+      "min": 2,
+      "max": 10
+    },
+    "hybrid": {
+      "mean": 7.5,
+      "median": 8.0,
+      "min": 2,
+      "max": 10
+    },
+    "production_dense": {
+      "mean": 7.11,
+      "median": 7.0,
+      "min": 2,
+      "max": 10
+    },
+    "hybrid_title": {
+      "mean": 6.97,
+      "median": 7.0,
+      "min": 2,
+      "max": 10
+    }
+  },
+  "transitions": {
+    "bm25 vs dense": {
+      "gains": 12,
+      "losses": 34,
+      "gainExamples": [
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "baselineAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "baselineAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "baselineAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "213",
+          "question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+          "gold": [
+            "13625993"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "294",
+          "question": "Crossover hot spots are not found within gene promoters in Saccharomyces cerevisiae.",
+          "gold": [
+            "10874408"
+          ],
+          "baselineAttribution": "F-RECALL"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1088",
+          "question": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+          "gold": [
+            "37549932"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1099",
+          "question": "Statins decrease blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1140",
+          "question": "Taking 400mg of α-tocopheryl acetate helps to prevent prostate cancer.",
+          "gold": [
+            "12009265"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1194",
+          "question": "The arm density of TatAd complexes is due to structural rearrangements within Class1 TatAd complexes such as the 'charge zipper mechanism'.",
+          "gold": [
+            "11419230"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1196",
+          "question": "The availability of safe places to study is effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1197",
+          "question": "The availability of safe places to study is not effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1200",
+          "question": "The binding orientation of the ML-SA1 activator at hTRPML2 is different from the binding orientation of the ML-SA1 activator at hTRPML1.",
+          "gold": [
+            "3441524"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "bm25 vs hybrid": {
+      "gains": 1,
+      "losses": 28,
+      "gainExamples": [
+        {
+          "caseKey": "213",
+          "question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+          "gold": [
+            "13625993"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1088",
+          "question": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+          "gold": [
+            "37549932"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1099",
+          "question": "Statins decrease blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1140",
+          "question": "Taking 400mg of α-tocopheryl acetate helps to prevent prostate cancer.",
+          "gold": [
+            "12009265"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1194",
+          "question": "The arm density of TatAd complexes is due to structural rearrangements within Class1 TatAd complexes such as the 'charge zipper mechanism'.",
+          "gold": [
+            "11419230"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1196",
+          "question": "The availability of safe places to study is effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1197",
+          "question": "The availability of safe places to study is not effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1200",
+          "question": "The binding orientation of the ML-SA1 activator at hTRPML2 is different from the binding orientation of the ML-SA1 activator at hTRPML1.",
+          "gold": [
+            "3441524"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1221",
+          "question": "The genomic aberrations found in matasteses are very similar to those found in the primary tumor.",
+          "gold": [
+            "19736671"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "bm25 vs production_dense": {
+      "gains": 15,
+      "losses": 34,
+      "gainExamples": [
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "198",
+          "question": "CCL19 is absent within dLNs.",
+          "gold": [
+            "2177022"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "213",
+          "question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+          "gold": [
+            "13625993"
+          ],
+          "baselineAttribution": "F-RECALL"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1088",
+          "question": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+          "gold": [
+            "37549932"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1099",
+          "question": "Statins decrease blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1140",
+          "question": "Taking 400mg of α-tocopheryl acetate helps to prevent prostate cancer.",
+          "gold": [
+            "12009265"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1194",
+          "question": "The arm density of TatAd complexes is due to structural rearrangements within Class1 TatAd complexes such as the 'charge zipper mechanism'.",
+          "gold": [
+            "11419230"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1196",
+          "question": "The availability of safe places to study is effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1197",
+          "question": "The availability of safe places to study is not effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1200",
+          "question": "The binding orientation of the ML-SA1 activator at hTRPML2 is different from the binding orientation of the ML-SA1 activator at hTRPML1.",
+          "gold": [
+            "3441524"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "bm25 vs hybrid_title": {
+      "gains": 2,
+      "losses": 34,
+      "gainExamples": [
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "185",
+          "question": "Breast cancer development is determined exclusively by genetic factors.",
+          "gold": [
+            "18340282"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1088",
+          "question": "Silencing of Bcl2 is important for the maintenance and progression of tumors.",
+          "gold": [
+            "37549932"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1099",
+          "question": "Statins decrease blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1100",
+          "question": "Statins increase blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1140",
+          "question": "Taking 400mg of α-tocopheryl acetate helps to prevent prostate cancer.",
+          "gold": [
+            "12009265"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1194",
+          "question": "The arm density of TatAd complexes is due to structural rearrangements within Class1 TatAd complexes such as the 'charge zipper mechanism'.",
+          "gold": [
+            "11419230"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1196",
+          "question": "The availability of safe places to study is effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1197",
+          "question": "The availability of safe places to study is not effective at decreasing homelessness.",
+          "gold": [
+            "25649714"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "dense vs hybrid": {
+      "gains": 6,
+      "losses": 11,
+      "gainExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "1382",
+          "question": "aPKCz causes tumour enhancement by affecting glutamine metabolism.",
+          "gold": [
+            "17755060"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "239",
+          "question": "Cellular aging closely links to an older appearance.",
+          "gold": [
+            "14079881"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "431",
+          "question": "FoxO3a activation in neuronal death is mediated by reactive oxygen species (ROS).",
+          "gold": [
+            "28937856"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "800",
+          "question": "Modifying the epigenome in the brain affects the normal human aging process by affecting certain genes related to neurogenesis.",
+          "gold": [
+            "22543403"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "870",
+          "question": "Obesity decreases life quality.",
+          "gold": [
+            "195689316"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "294",
+          "question": "Crossover hot spots are not found within gene promoters in Saccharomyces cerevisiae.",
+          "gold": [
+            "10874408"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "303",
+          "question": "DMRT1 is a sex-determining gene that is epigenetically regulated by the MHM region.",
+          "gold": [
+            "4388470"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "dense vs production_dense": {
+      "gains": 3,
+      "losses": 0,
+      "gainExamples": [
+        {
+          "caseKey": "198",
+          "question": "CCL19 is absent within dLNs.",
+          "gold": [
+            "2177022"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "839",
+          "question": "Nanoparticles can be targeted against specific cell types by incorporating aptamers into lipid nanoparticles.",
+          "gold": [
+            "1469751"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "907",
+          "question": "PGE 2 promotes intestinal tumor growth by altering the expression of tumor suppressing and DNA repair genes.",
+          "gold": [
+            "6923961"
+          ],
+          "baselineAttribution": "F-RECALL"
+        }
+      ],
+      "lossExamples": []
+    },
+    "dense vs hybrid_title": {
+      "gains": 5,
+      "losses": 15,
+      "gainExamples": [
+        {
+          "caseKey": "185",
+          "question": "Breast cancer development is determined exclusively by genetic factors.",
+          "gold": [
+            "18340282"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "239",
+          "question": "Cellular aging closely links to an older appearance.",
+          "gold": [
+            "14079881"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "431",
+          "question": "FoxO3a activation in neuronal death is mediated by reactive oxygen species (ROS).",
+          "gold": [
+            "28937856"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "517",
+          "question": "High levels of copeptin decrease risk of diabetes.",
+          "gold": [
+            "15663829"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "870",
+          "question": "Obesity decreases life quality.",
+          "gold": [
+            "195689316"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1100",
+          "question": "Statins increase blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1279",
+          "question": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events.",
+          "gold": [
+            "11335781"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "candidateAttribution": "F-RERANK"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "213",
+          "question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+          "gold": [
+            "13625993"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    },
+    "hybrid vs production_dense": {
+      "gains": 14,
+      "losses": 6,
+      "gainExamples": [
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "198",
+          "question": "CCL19 is absent within dLNs.",
+          "gold": [
+            "2177022"
+          ],
+          "baselineAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "294",
+          "question": "Crossover hot spots are not found within gene promoters in Saccharomyces cerevisiae.",
+          "gold": [
+            "10874408"
+          ],
+          "baselineAttribution": "F-RECALL"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "1382",
+          "question": "aPKCz causes tumour enhancement by affecting glutamine metabolism.",
+          "gold": [
+            "17755060"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "239",
+          "question": "Cellular aging closely links to an older appearance.",
+          "gold": [
+            "14079881"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "431",
+          "question": "FoxO3a activation in neuronal death is mediated by reactive oxygen species (ROS).",
+          "gold": [
+            "28937856"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "800",
+          "question": "Modifying the epigenome in the brain affects the normal human aging process by affecting certain genes related to neurogenesis.",
+          "gold": [
+            "22543403"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "870",
+          "question": "Obesity decreases life quality.",
+          "gold": [
+            "195689316"
+          ],
+          "candidateAttribution": "F-FUSION"
+        }
+      ]
+    },
+    "hybrid vs hybrid_title": {
+      "gains": 3,
+      "losses": 8,
+      "gainExamples": [
+        {
+          "caseKey": "1180",
+          "question": "The PRR MDA5 is a sensor of RNA virus infection.",
+          "gold": [
+            "31272411"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "185",
+          "question": "Breast cancer development is determined exclusively by genetic factors.",
+          "gold": [
+            "18340282"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "517",
+          "question": "High levels of copeptin decrease risk of diabetes.",
+          "gold": [
+            "15663829"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1049",
+          "question": "Ribosomopathies have a low degree of cell and tissue specific pathology.",
+          "gold": [
+            "12486491"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "1100",
+          "question": "Statins increase blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "1279",
+          "question": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events.",
+          "gold": [
+            "11335781"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "1382",
+          "question": "aPKCz causes tumour enhancement by affecting glutamine metabolism.",
+          "gold": [
+            "17755060"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "213",
+          "question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+          "gold": [
+            "13625993"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "551",
+          "question": "ITAM phosphorylation prevents the transfer of the T cell receptor (TCR) signal from the echo-domain to the cytoplasmic tail of the T cell receptor (TCR).",
+          "gold": [
+            "33499189"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "800",
+          "question": "Modifying the epigenome in the brain affects the normal human aging process by affecting certain genes related to neurogenesis.",
+          "gold": [
+            "22543403"
+          ],
+          "candidateAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "956",
+          "question": "Pleiotropic coupling of GLP-1R to intracellular effectors promotes distinct profiles of cellular signaling.",
+          "gold": [
+            "12956194"
+          ],
+          "candidateAttribution": "F-FUSION"
+        }
+      ]
+    },
+    "production_dense vs hybrid_title": {
+      "gains": 5,
+      "losses": 18,
+      "gainExamples": [
+        {
+          "caseKey": "185",
+          "question": "Breast cancer development is determined exclusively by genetic factors.",
+          "gold": [
+            "18340282"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "239",
+          "question": "Cellular aging closely links to an older appearance.",
+          "gold": [
+            "14079881"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "431",
+          "question": "FoxO3a activation in neuronal death is mediated by reactive oxygen species (ROS).",
+          "gold": [
+            "28937856"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "517",
+          "question": "High levels of copeptin decrease risk of diabetes.",
+          "gold": [
+            "15663829"
+          ],
+          "baselineAttribution": "F-FUSION"
+        },
+        {
+          "caseKey": "870",
+          "question": "Obesity decreases life quality.",
+          "gold": [
+            "195689316"
+          ],
+          "baselineAttribution": "F-FUSION"
+        }
+      ],
+      "lossExamples": [
+        {
+          "caseKey": "1100",
+          "question": "Statins increase blood cholesterol.",
+          "gold": [
+            "7662206"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1132",
+          "question": "TCR/CD3 microdomains are a required to induce the immunologic synapse to activate T cells.",
+          "gold": [
+            "33499189",
+            "9283422"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1279",
+          "question": "The treatment of cancer patients with co-IR blockade precipitates adverse autoimmune events.",
+          "gold": [
+            "11335781"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "128",
+          "question": "Arterioles have a larger lumen diameter than venules.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1303",
+          "question": "Tirasemtiv has no effect on fast-twitch muscle.",
+          "gold": [
+            "12631697"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1362",
+          "question": "Venules have a larger lumen diameter than arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "1363",
+          "question": "Venules have a thinner or absent smooth layer compared to arterioles.",
+          "gold": [
+            "8290953"
+          ],
+          "candidateAttribution": "F-RECALL"
+        },
+        {
+          "caseKey": "198",
+          "question": "CCL19 is absent within dLNs.",
+          "gold": [
+            "2177022"
+          ],
+          "candidateAttribution": "F-RECALL"
+        }
+      ]
+    }
+  },
+  "all_runs_miss": {
+    "count": 33,
+    "cases": [
+      {
+        "caseKey": "1",
+        "question": "0-dimensional biomaterials show inductive properties.",
+        "gold": [
+          "31715818"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "1110",
+        "question": "Suboptimal nutrition is not predictive of chronic disease",
+        "gold": [
+          "13770184"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "1175",
+        "question": "The PPR MDA5 has two N-terminal CARD domains.",
+        "gold": [
+          "31272411"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "1179",
+        "question": "The PRR MDA5 has a central DExD/H RNA helices domain.",
+        "gold": [
+          "31272411"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "1191",
+        "question": "The amount of publicly available DNA data doubles every 10 years.",
+        "gold": [
+          "30655442"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "1199",
+        "question": "The benefits of colchicine were achieved with effective widespread use of secondary prevention strategies such as high-dose statins.",
+        "gold": [
+          "16760369"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "1213",
+        "question": "The deregulated and prolonged activation of monocytes has deleterious effects in inflammatory diseases.",
+        "gold": [
+          "14407673"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "1226",
+        "question": "The loss of the TET protein functions may have dire biological consequences, such as myeloid cancers.",
+        "gold": [
+          "13777138"
+        ],
+        "slices": [
+          "entity_abbr",
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "1278",
+        "question": "The treatment of cancer patients with co-IR blockade does not cause any adverse autoimmune events.",
+        "gold": [
+          "11335781"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "1280",
+        "question": "The ureABIEFGH gene cluster encodes urease maturation proteins : UreD/UreH, UreE, UreF, and UreG.",
+        "gold": [
+          "4387784"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "1281",
+        "question": "The ureABIEFGH gene cluster is induced by nickel (II) ion.",
+        "gold": [
+          "4387784"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "13",
+        "question": "5% of perinatal mortality is due to low birth weight.",
+        "gold": [
+          "1606628"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "1316",
+        "question": "Transferred UCB T cells acquire a memory-like phenotype in recipients.",
+        "gold": [
+          "27910499"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "132",
+        "question": "Aspirin inhibits the production of PGE2.",
+        "gold": [
+          "7975937"
+        ],
+        "slices": [
+          "entity_abbr",
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "1332",
+        "question": "Tumor necrosis factor alpha (TNF-α) and interleukin-1 (IL-1) are pro-inflammatory cytokines that inhibit IL-6 and IL-10.",
+        "gold": [
+          "5304891"
+        ],
+        "slices": [
+          "entity_abbr",
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "324",
+        "question": "Deleting Raptor reduces G-CSF levels.",
+        "gold": [
+          "2014909"
+        ],
+        "slices": [
+          "entity_abbr",
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "421",
+        "question": "Flexible molecules experience greater steric hindrance in the tumor microenviroment than rigid molecules.",
+        "gold": [
+          "11172205"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "437",
+        "question": "Functional consequences of genomic alterations due to Myelodysplastic syndrome (MDS) are poorly understood due to the lack of an animal model.",
+        "gold": [
+          "18399038"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "475",
+        "question": "Glycolysis is one of the primary glycometabolic pathways in cells.",
+        "gold": [
+          "18678095"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "502",
+        "question": "Healthcare delivery efficiency in crowded delivery centers is impaired by improving structural, logistical, and interpersonal elements.",
+        "gold": [
+          "13071728"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "508",
+        "question": "Hematopoietic Stem Cell purification reaches purity rate of up to 50%.",
+        "gold": [
+          "13980338"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "560",
+        "question": "Immune responses result in the development of inflammatory Th17 cells and anti-inflammatory iTregs.",
+        "gold": [
+          "40096222"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "715",
+        "question": "Low expression of miR7a does represses target genes and exerts a biological function in ovaries.",
+        "gold": [
+          "18421962"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "716",
+        "question": "Low expression of miR7a exerts a biological function in testis.",
+        "gold": [
+          "18421962"
+        ],
+        "slices": []
+      },
+      {
+        "caseKey": "775",
+        "question": "Mice defective for deoxyribonucleic acid (DNA) polymerase I (polI) reveal increased sensitivity to ionizing radiation (IR).",
+        "gold": [
+          "32275758"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "783",
+        "question": "Mice without IFN-γ or its receptor are resistant to EAM induced with α-MyHC/CFA.",
+        "gold": [
+          "40632104"
+        ],
+        "slices": [
+          "entity_abbr",
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "820",
+        "question": "N-terminal cleavage increases success identifying transcription start sites.",
+        "gold": [
+          "8646760"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "821",
+        "question": "N-terminal cleavage reduces success identifying transcription start sites.",
+        "gold": [
+          "8646760"
+        ],
+        "slices": [
+          "negation_polarity"
+        ]
+      },
+      {
+        "caseKey": "834",
+        "question": "NOX2-independent pathways can generate peroxynitrite by reacting with nitrogen intermediates.",
+        "gold": [
+          "5483793"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "887",
+        "question": "Only a minority of cells survive development after differentiation into stress-resistant spores.",
+        "gold": [
+          "18855191"
+        ],
+        "slices": []
+      }
+    ]
+  },
+  "overlap": {
+    "cases": 300,
+    "all_runs_hit": 213
+  }
+}

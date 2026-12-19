@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-19T20:06:57+08:00",
+  "gitHead": "64baf1a",
+  "gitStatusOfSources": "A  apps/rag-server/src/rag_server/modules/evals/cache.py\nM  apps/rag-server/src/rag_server/modules/evals/sandbox.py\nA  apps/rag-server/src/rag_server/modules/evals/spec.py\nA  apps/rag-server/src/rag_server/modules/evals/targets.py\nM  apps/rag-server/src/rag_server/modules/knowledge/retriever.py\nM  packages/agent-core/src/agent_core/llm.py",
+  "note": "仅归档评测沙盒逻辑（sandbox.py + 依赖 cache.py + 适配/参数片段）；项目仓库业务/生产代码不整仓归档，仅记录 sha256 指纹用于识别后续代码迭代。",
+  "sourceFiles": {
+    "src/rag_server/modules/evals/sandbox.py": {
+      "sha256": "a04f345c560cba91f2e0a44d596d0ccb903bb683267e08bf5b564340e492832b",
+      "snapshot": "sandbox_snapshot/sandbox.py"
+    },
+    "src/rag_server/modules/evals/cache.py": {
+      "sha256": "72ac0eb475432d750f271c1da5745b34a061068a0df5aa39ffc2d4ed330115d9",
+      "snapshot": "sandbox_snapshot/cache.py"
+    },
+    "src/rag_server/modules/evals/targets.py": {
+      "sha256": "aff13df68840b9faf91f7266e65a211a7b4870d7180d0d57535496fdca82cf22",
+      "snapshot": null
+    },
+    "src/rag_server/modules/evals/spec.py": {
+      "sha256": "73fbc57f338117e9748ae3ab53614e9a28b3ba3499ac6fe887af1fad5a8a17b3",
+      "snapshot": null
+    },
+    "src/rag_server/modules/knowledge/splitter.py": {
+      "sha256": "e65ff6fd057691e063c3d8195d28256b28e56f9ffccef636257aea14e703f937",
+      "snapshot": null
+    },
+    "packages/agent-core/src/agent_core/llm.py": {
+      "sha256": "1fea4dd6e2c50a12498b26b5ee28a6aae47725d80aec55653e63f7d8b2b2fef8",
+      "snapshot": null
+    },
+    "src/rag_server/modules/knowledge/retriever.py": {
+      "sha256": "17978fc2ed054367fed8781a572be452449f75f161d7b62cf665fcf6f0bd6951",
+      "snapshot": null
+    }
+  },
+  "snapshotFiles": {
+    "adapter_and_spec_excerpts.py": "0bc3738d739b52413a93179c7df4e8da247fbc9604b80ae256d647ff46e4dead",
+    "cache.py": "72ac0eb475432d750f271c1da5745b34a061068a0df5aa39ffc2d4ed330115d9",
+    "run_configs.json": "86efb68d8dbcc804e5cedb47793a1acd453b4b96d0bb30af2ce0fe2d43120b49",
+    "sandbox.py": "a04f345c560cba91f2e0a44d596d0ccb903bb683267e08bf5b564340e492832b"
+  },
+  "runIds": [
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "runSpecHashes": {
+    "bm25": "c4ee037a722404bb",
+    "dense": "941323dd39375ada",
+    "hybrid": "130714fc0690107e",
+    "production_dense": "7aeb9862af60a7a6",
+    "hybrid_title": "7461296fca7a8d90"
+  }
+}

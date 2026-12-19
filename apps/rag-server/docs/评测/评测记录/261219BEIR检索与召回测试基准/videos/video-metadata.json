@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-19",
+  "note": "视频为原始连续录屏，未裁剪/拼接/遮盖；本地监控/报告页消费真实 API 与 archive 数据（旧管理端未适配 v3 字段）。",
+  "videos": [
+    {
+      "file": "01-live-monitor-all-runs.webm",
+      "description": "实时监控页连续录屏（真实 API 轮询，从 Dense #30 运行中到 5 组全部完成并停留 5 秒）",
+      "coverage": "覆盖 Dense #30 运行→完成、Hybrid #31 创建→轮询→完成、Production Dense #32 创建→轮询→完成、Hybrid+Title #33 创建→标题向量嵌入→检索→完成；BM25 #29 与 Dense #30 创建发生在本录屏开始前（见 run_benchmark.log / manifest / 02-dashboard-running.png）",
+      "duration": "00:21:06.04",
+      "sizeBytes": 88179279,
+      "sha256": "d7295200976b528a37c4cbf6a96348b50c575b1f1b47905e1a7f982203c783ff",
+      "resolution": "1360x860（视频1）/ 1360x900（视频2）",
+      "format": "WebM (VP8)",
+      "recordedWith": "Playwright Chromium recordVideo + 真实页面（Chrome）"
+    },
+    {
+      "file": "02-report-overview-and-case-review.webm",
+      "description": "报告页连续浏览录屏（配置页→总览指标/切片/显著性→标题增益逐题证据链→全未命中失败证据链→归档/导出页）",
+      "coverage": "覆盖报告总览、逐题证据链、归档页查看过程；页面数据来自真实 archive/ 与 API；导出命令实际执行见 run_benchmark.log 与 archive/SHA256SUMS",
+      "duration": "00:00:35.64",
+      "sizeBytes": 3766331,
+      "sha256": "1662915a16e3c01d36a290df6b8867f00cfd4ab587ff9582f80af2838c17c730",
+      "resolution": "1360x860（视频1）/ 1360x900（视频2）",
+      "format": "WebM (VP8)",
+      "recordedWith": "Playwright Chromium recordVideo + 真实页面（Chrome）"
+    }
+  ]
+}

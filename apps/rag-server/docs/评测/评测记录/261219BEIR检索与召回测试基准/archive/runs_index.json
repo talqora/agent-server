@@ -1,0 +1,427 @@
+[
+  {
+    "runId": 29,
+    "status": "completed",
+    "targetType": "sandbox_baseline",
+    "specHash": "c4ee037a722404bb",
+    "adapter": "sandbox_baseline",
+    "effectiveAdapter": "sandbox_baseline",
+    "isProduction": false,
+    "task": "retrieval",
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "retrieval": {
+      "mode": "bm25",
+      "rrf_k": 60,
+      "top_k": 10,
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "candidate_k": 20,
+      "expand_context": false,
+      "retrieval_cutoff": 10
+    },
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "embedding": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "report": "run_29_report.json",
+    "results": "run_29_results.jsonl",
+    "createdAt": "2026-12-19T11:23:28.600417+00:00",
+    "finishedAt": "2026-12-19T11:23:36.838529+00:00"
+  },
+  {
+    "runId": 30,
+    "status": "completed",
+    "targetType": "sandbox_baseline",
+    "specHash": "941323dd39375ada",
+    "adapter": "sandbox_baseline",
+    "effectiveAdapter": "sandbox_baseline",
+    "isProduction": false,
+    "task": "retrieval",
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "retrieval": {
+      "mode": "dense",
+      "rrf_k": 60,
+      "top_k": 10,
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "candidate_k": 20,
+      "expand_context": false,
+      "retrieval_cutoff": 10
+    },
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "embedding": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "report": "run_30_report.json",
+    "results": "run_30_results.jsonl",
+    "createdAt": "2026-12-19T11:23:39.401815+00:00",
+    "finishedAt": "2026-12-19T11:30:52.431783+00:00"
+  },
+  {
+    "runId": 31,
+    "status": "completed",
+    "targetType": "sandbox_baseline",
+    "specHash": "130714fc0690107e",
+    "adapter": "sandbox_baseline",
+    "effectiveAdapter": "sandbox_baseline",
+    "isProduction": false,
+    "task": "retrieval",
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "retrieval": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "candidate_k": 20,
+      "expand_context": false,
+      "retrieval_cutoff": 10
+    },
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "embedding": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "report": "run_31_report.json",
+    "results": "run_31_results.jsonl",
+    "createdAt": "2026-12-19T11:30:54.874196+00:00",
+    "finishedAt": "2026-12-19T11:37:26.777591+00:00"
+  },
+  {
+    "runId": 32,
+    "status": "completed",
+    "targetType": "production_knowledge",
+    "specHash": "7aeb9862af60a7a6",
+    "adapter": "production_knowledge",
+    "effectiveAdapter": "production_knowledge",
+    "isProduction": true,
+    "task": "retrieval",
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "retrieval": {
+      "mode": "dense",
+      "rrf_k": 60,
+      "top_k": 10,
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "candidate_k": 20,
+      "expand_context": false,
+      "retrieval_cutoff": 10
+    },
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "embedding": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "report": "run_32_report.json",
+    "results": "run_32_results.jsonl",
+    "createdAt": "2026-12-19T11:37:29.505288+00:00",
+    "finishedAt": "2026-12-19T11:37:59.604622+00:00"
+  },
+  {
+    "runId": 33,
+    "status": "completed",
+    "targetType": "sandbox_baseline",
+    "specHash": "7461296fca7a8d90",
+    "adapter": "sandbox_baseline",
+    "effectiveAdapter": "sandbox_baseline",
+    "isProduction": false,
+    "task": "retrieval",
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "retrieval": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "candidate_k": 20,
+      "expand_context": false,
+      "retrieval_cutoff": 10
+    },
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": true,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "embedding": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": true,
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4"
+    },
+    "report": "run_33_report.json",
+    "results": "run_33_results.jsonl",
+    "createdAt": "2026-12-19T11:38:00.501458+00:00",
+    "finishedAt": "2026-12-19T11:48:57.285579+00:00"
+  }
+]
