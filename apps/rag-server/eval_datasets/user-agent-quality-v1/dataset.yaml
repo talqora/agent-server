@@ -19,8 +19,8 @@ tags:
   - regression
   - safety
 design_docs:
-  - docs/评测/13-Agent效果评测平台与验证规范.md
-  - docs/评测/14-评测数据集目录架构与业界参考.md
+  - apps/rag-server/docs/评测/技术调研/13-Agent效果评测平台与验证规范.md
+  - apps/rag-server/docs/评测/技术调研/14-评测数据集目录架构与业界参考.md
 provenance:
   origin: internal-synthetic
   author: agent-platform

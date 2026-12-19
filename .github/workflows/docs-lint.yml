@@ -1,0 +1,24 @@
+name: docs-lint
+
+on:
+  pull_request:
+    paths:
+      - 'apps/rag-server/docs/**'
+      - 'apps/rag-server/tools/check_docs.py'
+      - 'Makefile'
+  push:
+    paths:
+      - 'apps/rag-server/docs/**'
+      - 'apps/rag-server/tools/check_docs.py'
+      - 'Makefile'
+
+jobs:
+  docs-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 校验文档元数据、目录归类与相对链接
+        run: python apps/rag-server/tools/check_docs.py

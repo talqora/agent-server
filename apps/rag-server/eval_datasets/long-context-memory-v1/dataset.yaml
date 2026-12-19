@@ -34,13 +34,13 @@ tags:
   - checkpoints
   - memory-lifecycle
 design_docs:
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/00-总览与架构决策.md
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/02-上下文组装与预算设计.md
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/03-会话摘要设计.md
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/04-群级记忆模型与读取注入.md
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/05-LLM后台自主记忆管理设计.md
-  - apps/rag-server/docs/记忆/02-上下文与记忆管理方案/10-可观测性评测与验收.md
-  - docs/评测/14-评测数据集目录架构与业界参考.md
+  - apps/rag-server/docs/design/memory/00-总览与架构决策.md
+  - apps/rag-server/docs/design/memory/02-上下文组装与预算设计.md
+  - apps/rag-server/docs/design/memory/03-会话摘要设计.md
+  - apps/rag-server/docs/design/memory/04-群级记忆模型与读取注入.md
+  - apps/rag-server/docs/design/memory/05-LLM后台自主记忆管理设计.md
+  - apps/rag-server/docs/design/memory/10-可观测性评测与验收.md
+  - apps/rag-server/docs/评测/技术调研/14-评测数据集目录架构与业界参考.md
 provenance:
   origin: internal-synthetic
   author: evaluation

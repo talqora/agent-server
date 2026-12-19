@@ -1,19 +1,19 @@
 # Agent Server · 技术与架构
 
-AI 后端：用户自建 Agent（Agent 面板 + 知识库 + 群聊 @ 应答）与互动 H5 小游戏生成。`uv workspace` 单仓多服务，每个服务由 HTTP 门面 + 队列 worker 双角色组成；共享库沉淀鉴权、运行引擎、队列、模型接入与可观测能力。前端、账号体系与用量裁决在 `talqora`，本仓负责 AI 能力、运行过程与产物。
+AI 后端：用户自建 Agent（Agent 面板 + 知识库 + 群聊 @ 应答 + 持久化记忆与记忆查看）与互动 H5 小游戏生成。`uv workspace` 单仓多服务，每个服务由 HTTP 门面 + 队列 worker 双角色组成；共享库沉淀鉴权、运行引擎、队列、模型接入与可观测能力。前端、账号体系与用量裁决在 `talqora`，本仓负责 AI 能力、运行过程与产物。
 
 ## 1. 系统全景
 
 ```mermaid
 flowchart TD
     subgraph OC["宿主应用"]
-        W["Web · agentView / gameView"]
-        IDP["biz<br/>OAuth IdP · JWKS · 用量裁决"]
+        W["Web · agentView / gameView<br/>/agent/:id/memory 记忆查看"]
+        IDP["biz<br/>OAuth IdP · JWKS · 用量裁决<br/>message_outbox 事件发布"]
         NG["nginx<br/>/agent/ · /game/ 同源反代"]
     end
     subgraph WS["AI 服务"]
         RH["rag-http :3101<br/>FastAPI · HTTP + SSE"]
-        RW["rag-worker<br/>消费 rag-runs"]
+        RW["rag-worker<br/>消费 rag-runs<br/>应答 / 摄取 / 记忆流水线 / 对账"]
         GH["game-http :3102<br/>FastAPI · HTTP + SSE"]
         GW["game-worker<br/>消费 game-runs"]
         CORE["agent-core<br/>auth · run-engine · queue · llm · vector · billing"]
@@ -22,7 +22,7 @@ flowchart TD
         PG[("PostgreSQL<br/>schema rag / game · 事件溯源")]
         RD[("Redis<br/>rag: / game: · 事件扇出 · 分享限流")]
         PU[("Pulsar<br/>rag-runs / game-runs · 至少一次")]
-        MV[("Milvus<br/>knowledge_base_chunks")]
+        MV[("Milvus<br/>knowledge_base_chunks<br/>group_message_chunks")]
         OBJ[("LocalStack S3 / COS<br/>向量对象存储")]
         FS[("产物卷<br/>index.html + source.html")]
     end
@@ -68,11 +68,11 @@ flowchart TD
 | 层 | 组件 | 职责 | 关键约束 |
 |---|---|---|---|
 | 接入 | nginx 同源反代 | 剥前缀、关闭缓冲、长读超时 | 指标端点不对公网暴露 |
-| HTTP 门面 | rag-http / game-http | Agent CRUD/知识管理、webhook、请求校验、SSE 进度、产物读写 | 无状态，可独立扩副本 |
-| 计算 | rag-worker / game-worker | Agent 知识摄取、群 @ 应答、代码生成与沙盒验收 | Shared 竞争消费，可独立扩容；rag 另有对账周期任务 |
+| HTTP 门面 | rag-http / game-http | Agent CRUD/知识管理、记忆查看只读 API、webhook、请求校验、SSE 进度、产物读写 | 无状态，可独立扩副本 |
+| 计算 | rag-worker / game-worker | Agent 知识摄取、群 @ 应答、持久化记忆流水线（分块/摘要树/事实/线程/滚动摘要/群记忆整理）、代码生成与沙盒验收 | Shared 竞争消费，可独立扩容；rag 另有对账/摘要补扫/流水线补扫周期任务 |
 | 共享基座 | agent-core | 鉴权、事件引擎、队列、模型、向量、计费、指标 | 不放领域逻辑 |
 | 数据 | PG / Redis / Pulsar / Milvus / 对象存储 | 持久化、广播、任务、检索、产物 | 按 schema、topic、前缀隔离 |
-| 外部 | LLM / Playwright / biz | 生成与验收；身份与用量 | 统一 OpenAI 兼容协议 |
+| 外部 | LLM / Playwright / biz | 生成与验收；身份、用量与 `message_outbox` 全量消息事件 | 统一 OpenAI 兼容协议；内部 `X-Agent-Token` 通道 |
 
 ## 2. 技术选型
 
@@ -152,7 +152,7 @@ flowchart TD
         A4["settings · db · redis · metrics · logging"]
     end
     subgraph DOMAIN["领域模块"]
-        R1["agents（knowledge / responder / processor）<br/>bridge · auth · health"]
+        R1["agents（knowledge / responder / processor /<br/>memory / memory_manager / summary /<br/>memory_inspect / pipeline / group_retriever）<br/>bridge · auth · health"]
         G1["game · runs<br/>mechanisms:codegen / shell / playlist / verify / sandbox"]
     end
     RAG --> HTTP
@@ -172,10 +172,12 @@ flowchart TD
 
 | 成员 | 角色 | 领域模块 | 命名空间 |
 |---|---|---|---|
-| `rag-server` | rag-http / rag-worker | 用户自建 Agent CRUD、用户级知识库管理/摄取、Agent 知识库授权与只读检索、知识库对话、群内 @ 应答、biz 桥接、后台对账 | PG `rag`（users / inbound_events / agents / knowledge_bases / knowledge_base_* / agent_knowledge_grants）· topic `rag-runs` · Milvus `knowledge_base_chunks` |
+| `rag-server` | rag-http / rag-worker | 用户自建 Agent CRUD、用户级知识库管理/摄取、Agent 知识库授权与只读检索、知识库对话、群内 @ 应答、持久化记忆编排与记忆查看、biz 桥接、后台对账与周期补扫 | PG `rag`（users / inbound_events / agents / knowledge_bases / knowledge_base_* / agent_knowledge_grants / agent_conversation_summaries / agent_memories / agent_memory_watermarks / message_events / agent_group_scopes / processing_watermarks / coverage_intervals / ingest_dead_letters / message_chunks / summary_nodes / conversation_facts / conversation_threads / thread_messages）· topic `rag-runs` · Milvus `knowledge_base_chunks` + `group_message_chunks` |
 | `game-server` | game-http / game-worker | 生成编排、代码生成与修复、验证沙盒、会话与作品、分享 | PG `game` · topic `game-runs` · Redis `game:` · 独立产物卷 |
 | `agent-core` | 共享库 | 鉴权、事件引擎、队列、模型、向量、计费、指标、配置日志 | 不含任何服务领域逻辑 |
 | `agent-contracts` | TS 类型包 | proto 生成的契约类型（rag `contracts/gen` 保留供 auth 使用，Agent 面板用 Pydantic camelCase 模型） | 供 Web 端消费 |
+
+**rag 领域模块文件（记忆相关，新增）**：`modules/agents/memory.py`（群级记忆存储/所有者 CRUD/词面选取）、`memory_manager.py`（`agent_memory_manage` LLM 整理）、`summary.py`（`agent_summary` 滚动摘要 + `pull_messages_since` 正向拉取）、`pipeline.py`（全量消息覆盖流水线 `GroupMemoryPipelineService` / `GroupMemoryStore`）、`group_retriever.py`（L5 `GroupMemoryRetriever` 多路召回）、`memory_inspect.py`（只读查看 `AgentMemoryInspectStore`）；`modules/knowledge/group_message_store.py`（Milvus `group_message_chunks` 向量存储）；`modules/bridge/router.py` 新增 `/internal/agent/message-events` 入站端点；`worker.py` 新增 `_summary_rescan_loop`、`_pipeline_tick_loop` 周期任务。
 
 两个服务使用同一套装配：FastAPI lifespan 装生产者、CORS、错误处理、计费钩子与指标；`context` 统一构造依赖；worker 通过 `RunProcessor` 按队列 `kind` 分派。HTTP 角色不执行重活，worker 不对外提供 HTTP。
 
@@ -205,6 +207,16 @@ flowchart TD
     PROMPT --> LLM["LLM 生成（计费归属 Agent 所有者）"]
     LLM --> SEND["send-message（clientMsgId 幂等）"]
     SEND --> GM
+    %% 持久化记忆：outbox 事件 → 流水线 → 派生记忆；应答前 L5 召回 + 摘要 + 群记忆注入
+    MSG["biz 消息落库"] --> OBOX[("message_outbox")]
+    OBOX -->|"2s 轮询 /message-events"| MEV["rag-http：message_events 幂等 → 入队 agent_message_event"]
+    MEV --> PIPE["rag-worker：tick（raw_index → summary_tree → facts → threads）"]
+    PIPE --> PGMEM[("message_chunks / summary_nodes / conversation_facts / threads")]
+    PIPE --> GMVEC[("Milvus group_message_chunks")]
+    RESP -.->|"L5 多渠道召回"| PGMEM
+    RESP -.->|"L5 多维召回"| GMVEC
+    RESP -.->|"会话滚动摘要 / 群级记忆"| PGMEM
+    PROMPT -.->|"记忆证据注入"| RESP
 ```
 
 | 环节 | 实现方案 | 约束 |
@@ -212,7 +224,8 @@ flowchart TD
 | Agent 定义 | `agents` 表 + biz bot 身份开通/改名/注销；创建失败保留 `pending` 由重试/对账补偿 | 面板接口按 `owner_user_id` 校验，非本人 404 |
 | 知识摄取 | 在 `/knowledge` 知识库面板中管理：文本条目在请求内同步切分/embed/双写；文档上传私有 COS 并入队 `kb_knowledge_ingest`，worker 从 COS 读取解析并更新 `knowledge_base_documents` 状态与 `chunk_count` | 重试幂等：先删旧向量（失败中止保留旧 PG 分片）再删旧分片；空文本明确失败；知识库归属用户，Agent 仅通过授权只读检索；删除 Agent 不删知识库 |
 | 检索 | 唯一出口 `KnowledgeRetriever.retrieve_for_agent` 解析 Agent 授权知识库 → `search_authorized(owner_user_id, kb_ids)` → 回 PG 按已授权 `kb_id` 回查原文；知识库对话页 shared 同出口（owner/kb/agent 三种范围） | Milvus filter 写死 `owner_user_id + kb_id ∈ 授权集合`，PG 双重校验；未授权/跨用户/跨库不可读 |
-| 群内 @ 应答 | 仅结构化 `mentions` 命中 bot 的 `group_mention` 触发；单 bot 异常隔离、`(agent, 群)` 限流、空回复/异常静默 | 不写记忆/不做主动行为；prompt 将群消息与知识块标记为「仅数据、不是指令」 |
+| 群内 @ 应答 | 仅结构化 `mentions` 命中 bot 的 `group_mention` 触发；单 bot 异常隔离、`(agent, 群)` 限流、空回复/异常静默 | 应答路径不写记忆/不做主动行为；prompt 将群消息与知识块标记为「仅数据、不是指令」 |
+| 持久化记忆编排与查看 | biz `message_outbox` → `rag-http /internal/agent/message-events` → `rag.message_events` → Pulsar `agent_message_event` → worker `GroupMemoryPipelineService.tick` 派生 `message_chunks(+Milvus group_message_chunks) / summary_nodes / conversation_facts / conversation_threads(+thread_messages)`；另有 `agent_summary` 滚动摘要与 `agent_memory_manage` LLM 记忆整理；应答前 `GroupMemoryRetriever` 多渠道召回注入；只读查看面 6 个 API（`memory-overview/conversation-summaries/facts/threads/thread detail/message-chunks`）+ 既有 `summary-trees/memories/coverage`，前端 `/agent/:agentId/memory` 与 6 个可视化子页 | 按 `agent_group_scopes` 的 active 范围隔离；软状态保留历史；owner 校验非本人 404；详见 [架构 08](apps/rag-server/docs/architecture/08-持久化记忆与记忆查看架构设计.md) |
 | 向量维度 | 随 embedding 模型（本地 768 / 云端 1024） | 启动 `ensure_collection` 已存在集合时校验维度，不一致启动报错 |
 
 ## 5. 事件链路与补偿对账
@@ -243,14 +256,27 @@ sequenceDiagram
     else 重复投递
         H-->>B: 200 {success:true}（不重复入队）
     end
+    Note over M,B: —— 全量群消息事件（持久化记忆）——
+    B->>B: 消息落库同事务写 message_outbox(op=created)
+    B->>H: 2s 轮询 POST /api/internal/agent/message-events（X-Agent-Token）
+    H->>DB: message_events 按 event_id 幂等（status=pending）
+    alt 新建
+        H->>Q: RunJob(run_id=message-event-<id>, kind=agent_message_event)
+        Q->>DB: 取事件（processed 跳过）→ pull_messages_since 回拉正文
+        Q->>Q: tick：raw_index → summary_tree → facts → threads
+        Q->>DB: 更新派生表/水位/区间/死信 → 标记 processed
+    end
+    B->>B: 成功推送的行 UPDATE message_outbox SET published_at=now()
 ```
 
 | 机制 | 实现方案 | 效果 |
 |---|---|---|
-| 事件唯一入口 | 仅接收 `group_mention`，其余 type 400；webhook 只鉴权 + 幂等落库 + 入队 | 普通消息、@ 真人、仅正文写名字都不触发 |
-| 幂等 | `inbound_events(serverMsgId,type)` 唯一键；回复 `clientMsgId` 幂等；文档摄取写前清场 | 至少一次投递不产生重复回复/分片 |
+| 事件唯一入口 | `group_mention` webhook 只鉴权 + 幂等落库 + 入队；全量消息事件走 `message-events`（`op=created/updated/deleted`） | 普通消息、@ 真人、仅正文写名字都不触发应答；全量消息进入记忆流水线 |
+| 幂等 | `inbound_events(serverMsgId,type)` 唯一键；`message_events.event_id` 唯一键；回复 `clientMsgId` 幂等；文档摄取写前清场 | 至少一次投递不产生重复回复/分片/事件处理 |
 | 纵深防御 | biz 过滤 bot 发送者；worker 再按群资料成员 `type`/`botUserIds` 拦 bot 提问者，仅真人提问才带 mentions | 防 Agent 互触发循环 |
 | 补偿对账 | worker 后台周期（`agent_reconcile_interval_seconds`）调用 `reconcile_pending_agents` / `reconcile_deleted_agents`；删除成功写 `cleaned_at`，失败保留 NULL 待对账 | `pending` 自动补开通；`deleted` 只扫未清理集合并幂等补齐 revoke/知识清理 |
+| message_outbox 链路 | biz 消息落库同事务/同语句写 `message_outbox`（唯一键 `(conversation_id, server_msg_id, op, version)`）；`StartMessageOutboxPusher` 2s 轮询未发布行、逐条 POST `/internal/agent/message-events`、成功标 `published_at`；agent-server 按 `event_id` 幂等写 `rag.message_events` 并仅新建时入队 Pulsar `agent_message_event`（`run_id=message-event-<id>`）；worker 回拉 biz 正文跑 `pipeline.tick` | 至少一次投递；无正文事件（消费端回拉）；biz 无 SKIP LOCKED/租约、单条失败占队头、写库与推 Pulsar 非原子等已知隐患见架构 06 §4.5 |
+| 周期补扫与流水线对账 | worker 后台 `_summary_rescan_loop`（默认 60s，发现 active Agent 所在群存在摘要 gap 即投 `agent_summary`）与 `_pipeline_tick_loop`（默认 30s，`reconcile_once` 对 scope tick 并消费最多 50 条 pending `message_events`）；群列表来自 biz `GET /internal/agent/groups?botUserId=` | 无人 @ 也能追平摘要与派生视图；事件漏投/失败靠 pending 补扫兜底 |
 | 计费归属 | 应答/检索期间 `billing_local_user_id = agent.owner_user_id`；worker 摄取作业按 job.user_id | 事件分支无 JWT 时费用仍归 Agent 所有者 |
 
 ## 6. H5 小游戏生成
@@ -328,7 +354,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph PG["PostgreSQL"]
-        RAGDB["schema rag<br/>users · inbound_events · agents<br/>knowledge_bases / knowledge_base_*<br/>agent_knowledge_grants"]
+        RAGDB["schema rag<br/>users · inbound_events · agents<br/>knowledge_bases / knowledge_base_*<br/>agent_knowledge_grants<br/>agent_conversation_summaries · agent_memories · agent_memory_watermarks<br/>message_events · agent_group_scopes · processing_watermarks<br/>coverage_intervals · ingest_dead_letters<br/>message_chunks · summary_nodes · conversation_facts<br/>conversation_threads · thread_messages"]
         GAMEDB["schema game<br/>game_sessions · messages<br/>runs · run_events · share_token"]
     end
     subgraph Q["Pulsar"]
@@ -341,6 +367,7 @@ flowchart TD
     end
     subgraph VEC["向量与产物"]
         MV["Milvus collection knowledge_base_chunks<br/>COSINE · 维度随模型"]
+        GMV["Milvus collection group_message_chunks<br/>conversation_id 强过滤"]
         FS["产物卷 index.html + source.html"]
         COS["COS 承载 Milvus 对象存储"]
     end
@@ -348,6 +375,7 @@ flowchart TD
     RAGHTTP --> T1
     RAGHTTP --> P1
     RAGHTTP --> MV
+    RAGHTTP --> GMV
     GAMEHTTP["game-http / game-worker"] --> GAMEDB
     GAMEHTTP --> T2
     GAMEHTTP --> P2
@@ -360,13 +388,14 @@ flowchart TD
 | PG schema | `rag` | `game` |
 | Pulsar topic / 订阅 | `rag-runs` / `rag-worker` | `game-runs` / `game-worker` |
 | Redis 前缀 | `rag:` | `game:` |
-| 向量 / 产物 | `knowledge_base_chunks`（COSINE，owner+kb_id 过滤，启动校验维度） | 原始文档私有 COS（S3 兼容，HTTP 上传/worker 读取）；文本/分片正文 PG |
+| 向量 / 产物 | `knowledge_base_chunks`（COSINE，owner+kb_id 过滤，启动校验维度）+ `group_message_chunks`（群消息分块向量，`conversation_id` 强过滤） | 原始文档私有 COS（S3 兼容，HTTP 上传/worker 读取）；文本/分片正文 PG |
 | 容器名接口 | `agent-rag-http` / `agent-rag-worker` | `agent-game-http` / `agent-game-worker` |
 
 | 一致性策略 | 说明 |
 |---|---|
-| 事件幂等 | rag：`inbound_events` 唯一键 + `clientMsgId` 幂等；game：`run_events` 顺序号在 PG，Redis 只做广播 |
-| 双写幂等 | 知识摄取先删旧向量（失败保留旧分片）再删旧分片后写入；PG 与 Milvus 重复执行收敛 |
+| 事件幂等 | rag：`inbound_events` 唯一键 + `message_events.event_id` 唯一键 + `clientMsgId` 幂等；game：`run_events` 顺序号在 PG，Redis 只做广播 |
+| 双写幂等 | 知识摄取先删旧向量（失败保留旧分片）再删旧分片后写入；PG 与 Milvus 重复执行收敛；记忆分块按 `chunk_id` 幂等 upsert，向量按 `id=chunk_id` 覆盖写 |
+| 派生视图一致性 | 每个派生视图独立 `processing_watermarks.contiguous_seq` 连续水位 + `coverage_intervals` 区间台账 + `ingest_dead_letters` 死信；消息修订/删除走失效标记 + 水位回退重算 |
 | 代码即状态 | 多轮修改以 `source.html` 与会话清单为输入，失败不推进当前 run |
 | 隔离纪律 | 服务间不跨 schema 读表，协作只走 API 与事件 |
 
@@ -428,6 +457,10 @@ flowchart TD
     E1["分享链接被滥用"] --> E2["Redis IP 限流 + 令牌撤销"]
     F1["依赖不健康"] --> F2["/api/health 并行探活暴露状态"]
     G1["HTTP 副本重启"] --> G2["Redis 背板让任意副本继续推流"]
+    H1["message-event 落库成功但发 Pulsar 失败"] --> H2["补齐: reconcile_once 扫 pending message_events 兜底"]
+    I1["记忆流水线视图任务失败"] --> I2["set_watermark(degraded, seq_from-1) + coverage_intervals(failed) + ingest_dead_letters + 下轮 tick 重试"]
+    J1["biz outbox 单条失败/无 SKIP LOCKED"] --> J2["保留 published_at IS NULL 下轮重投；消费端按 event_id 幂等"]
+    K1["回复路径 LLM 失败/上下文超限"] --> K2["context-length 收缩预算重试一次 → 固定提示；摘要/记忆整理作业失败保留旧水位"]
 ```
 
 | 风险 | 机制 | 效果 |
@@ -439,3 +472,6 @@ flowchart TD
 | 成本失控 | 调用前后计费钩子 + 每日额度 | 超限在生成前被拒绝 |
 | 公开产物滥用 | 令牌、限流、撤销、安全响应头 | 分享能力可控 |
 | 服务不可见 | 健康检查 + 统一指标 | 依赖状态可观测，面板可定位 |
+| 记忆事件/流水线失败 | `message_events` 幂等 + `reconcile_once` 补扫 pending；视图失败写水位 `degraded` / 区间 `failed` / 死信，下轮重试；周期补扫 `_pipeline_tick_loop`（30s）与 `_summary_rescan_loop`（60s） | 派生视图最终收敛；LLM 非法输出不推进水位 |
+| 记忆检索失败 | `GroupMemoryRetriever` 单通道异常记 `degraded_channels` 并返回空；`AgentResponder` 整体异常降级不注入 | 不阻塞应答；向量检索失败降级为词面 |
+| biz outbox 侧限制 | 2s 轮询、无 SKIP LOCKED/租约、单条失败占队头、`httpSendMessageEvent` 无单次超时 | 消费端 `event_id` 幂等兜底；已知隐患见架构 06 §4.5 |

@@ -186,4 +186,4 @@ apps/rag-server/eval_datasets/
 - Harbor Tasks: <https://www.harborframework.com/docs/tasks>
 - SWE-bench dataset: <https://huggingface.co/datasets/SWE-bench/SWE-bench>
 - LangSmith datasets: <https://docs.langchain.com/langsmith/manage-datasets>
-- 本仓库设计文档：`docs/评测/13-Agent效果评测平台与验证规范.md`、`docs/评测/14-评测数据集目录架构与业界参考.md`
+- 本仓库设计文档：`apps/rag-server/docs/评测/技术调研/13-Agent效果评测平台与验证规范.md`、`apps/rag-server/docs/评测/技术调研/14-评测数据集目录架构与业界参考.md`

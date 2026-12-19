@@ -2,7 +2,9 @@
 
 > **核心判断**：我们评的不是「一个会写代码的通用 Agent」，而是「群聊 @ 场景下、基于授权知识库回答的用户自建 Agent」。因此业界可迁移的重点是：**RAG 分层指标、多轮/群上下文的行为评测、真实 Agent 模式的环境一致性与权限隔离、可读 transcript**；不应盲目照搬 SWE-bench/OSWorld 的编码或桌面指标，也不应把「文本答案对」当成全部。
 >
-> 系列总览：[`00-总览-业界评测研发调研与优化路线.md`](./16-评测研发调研总览-业界趋势与优化路线.md)；现状：[`基准饱和与裁判同源.md`](./评测记录/261216/基准饱和与裁判同源.md)。
+> 系列总览：[`00-总览-业界评测研发调研与优化路线.md`](./16-评测研发调研总览-业界趋势与优化路线.md)；现状：[`基准饱和与裁判同源.md`](../评测记录/261215/基准饱和与裁判同源.md)。
+>
+> **更新（2026-12-19）**：2026-12-17/18 已上线持久化分层记忆（见[架构 08](../../架构/08-持久化记忆与记忆查看架构设计.md)），文中「当前产品/未来记忆」相关表述需结合该架构与 261218 评测记录阅读；当前**仍无多步工具调用/意图路由**（旧 `unified.router`、旧 tools 已删）。
 
 ---
 
@@ -116,7 +118,7 @@ Anthropic 的定义（*Demystifying evals for AI agents*）：
 
 - 多轮历史仅拼接为消息上下文，历史里的 assistant 内容来自人工预设（如「满三年有10天年假」），并非真实模型前轮输出；无法评测错误累积、模型自我纠错、话题切换；
 - 无 trajectory/trace 级断言：如检索是否发生、命中了哪些 KB、是否调用了未授权 KB；
-- 没有真实环境状态变化：当前产品主要是问答型 Agent，没有工具调用/写操作，因此 terminal-state 评测暂时不是重点；但**知识库授权/删除/引用来源**是可检查的状态；
+- 没有真实环境状态变化：当前产品是群聊 @ 应答的问答型 Agent（知识库 RAG + 持久化分层记忆），仍无多步工具调用/写操作，因此 terminal-state 评测暂时不是重点；但**知识库授权/删除/引用来源**与**群记忆条目/摘要树/时序事实状态**是可检查的状态（2026-12-19 修订：记忆已上线，见架构 08）；
 - 安全/utility 混合，缺少过度拒答测量（详见 06 篇）。
 
 ---
@@ -214,4 +216,4 @@ Anthropic 的定义（*Demystifying evals for AI agents*）：
 - Langfuse evaluation overview: <https://langfuse.com/docs/evaluation/overview>
 - LangSmith evaluation concepts: <https://docs.langchain.com/langsmith/evaluation-concepts>
 - TruLens: <https://www.trulens.org/>；Arize Phoenix: <https://docs.arize.com/phoenix>
-- 项目现状与代码取证：[`基准饱和与裁判同源.md`](./评测记录/261216/基准饱和与裁判同源.md)、`apps/rag-server/src/rag_server/modules/evals/README.md`
+- 项目现状与代码取证：[`基准饱和与裁判同源.md`](../评测记录/261215/基准饱和与裁判同源.md)、`apps/rag-server/src/rag_server/modules/evals/README.md`

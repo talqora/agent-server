@@ -18,7 +18,7 @@ GAME_APP_DIR := apps/game-server
 # 兼容两种 compose 实现:docker compose 插件 / docker-compose 独立二进制(colima 只带后者)。
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 
-.PHONY: dev middleware down env deps migrate llm-stub test lint proto proto-sync start stop restart \
+.PHONY: dev middleware down env deps migrate llm-stub test lint docs-lint proto proto-sync start stop restart \
         game-env game-dev game-start game-stop game-restart game-smoke game-e2e
 
 # 一键起全部:env/依赖就绪 → 起中间件 → 等 PG → 迁移 → 并发跑 http + worker(Ctrl-C 一起退出)
@@ -71,6 +71,10 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy apps/rag-server/src packages/agent-core/src
+
+# 文档规范校验(front matter / 目录归类 / 相对链接;规则见 apps/rag-server/docs/文档规范.md)
+docs-lint:
+	uv run python apps/rag-server/tools/check_docs.py
 
 # 从 proto 生成契约类型(TS 两份 + Python betterproto2;本地插件需 uv tool install betterproto2_compiler==0.10.0)
 proto:
