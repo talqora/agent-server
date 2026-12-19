@@ -1,7 +1,9 @@
+# ruff: noqa: RUF002, RUF003
 """worker 进程入口:无 HTTP,只消费 Pulsar 队列(rag-runs).
 
 - 与 HTTP 进程共享同一份核心上下文(DB/Milvus/LLM/biz 客户端);
-- 消费 job kind:agent_event(群 @ 应答)、kb_knowledge_ingest(知识库文档摄取)与 agent_eval(评测);
+- 消费 job kind:agent_event(群 @ 应答)、kb_knowledge_ingest(知识库文档摄取)、
+  agent_summary / agent_memory_manage / agent_message_event；评测任务由独立 rag-eval-worker 消费 eval 队列;
 - 后台周期对账:补偿 pending 开通与 deleted 清理(启动立即跑一次,之后按间隔);
 - 优雅退出:收到 SIGTERM/SIGINT → 停止拉新消息 → 处理完手头消息 → 停止对账 → 关闭退出.
 """
@@ -27,7 +29,6 @@ from rag_server.modules.agents.processor import RunProcessor
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.service import AgentService
 from rag_server.modules.agents.summary import SummaryService, SummaryStore, list_summary_targets
-from rag_server.modules.evals.repository import EvalRepository
 from rag_server.settings import get_settings
 
 logger = logging.getLogger("rag_server.worker")
@@ -241,16 +242,7 @@ async def _run() -> None:
     setup_logging("rag-worker", settings.log_level)
 
     ctx = await build_core(settings)
-    # 评测在后台任务执行,worker 重启会丢任务:启动时把遗留 queued/running 的 run 标 failed,
-    # 避免管理页永久显示「进行中」.
-    try:
-        stale = await EvalRepository(ctx.session_factory).fail_interrupted_runs(
-            "worker 重启导致评测中断,请重新发起"
-        )
-        if stale:
-            logger.warning("已将 %d 个中断的评测运行标记为 failed", stale)
-    except Exception:
-        logger.exception("清理中断评测运行失败(忽略,继续启动)")
+    # 评测任务已迁移到独立 rag-eval-worker；此处仅消费生产 rag-runs。
     job_producer = RunJobProducer(settings.pulsar_url, settings.pulsar_topic)
     await job_producer.start()
     processor = RunProcessor(ctx, producer=job_producer)

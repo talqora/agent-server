@@ -171,7 +171,20 @@ class EvalRepository:
                         ),
                         relevant_doc_ids=list(item.get("relevant_doc_ids") or []),
                         relevant_doc_scores=dict(item.get("relevant_doc_scores") or {}),
-                        meta=dict(item.get("metadata") or {}),
+                        meta={
+                            **dict(item.get("metadata") or {}),
+                            **{
+                                key: item[key]
+                                for key in (
+                                    "slices",
+                                    "expected_behavior",
+                                    "auth_scope",
+                                    "gold_docs",
+                                    "gold_evidence",
+                                )
+                                if key in item
+                            },
+                        },
                     )
                 )
             await session.commit()
@@ -253,6 +266,7 @@ class EvalRepository:
                     "knowledgeCount": int(row.knowledge_count or 0),
                 }
                 for row in rows.all()
+                if not str(row.name).startswith("__eval_agent__:")
             ]
 
     # ── 运行 ──
@@ -269,6 +283,7 @@ class EvalRepository:
         trials: int,
         total_cases: int,
         config: dict[str, Any],
+        eval_spec: dict[str, Any] | None = None,
     ) -> AgentEvalRun:
         async with self._sf() as session:
             row = AgentEvalRun(
@@ -283,6 +298,7 @@ class EvalRepository:
                 total_cases=total_cases,
                 completed_cases=0,
                 config=config,
+                eval_spec=eval_spec or {},
                 metrics={},
             )
             session.add(row)

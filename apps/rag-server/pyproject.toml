@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 rag-http = "rag_server.main:run"
 rag-worker = "rag_server.worker:run"
+rag-eval-worker = "rag_server.eval_worker:run"
 
 [tool.uv.sources]
 agent-core = { workspace = true }

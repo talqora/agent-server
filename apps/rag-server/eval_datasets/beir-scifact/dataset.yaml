@@ -1,7 +1,7 @@
-schema_version: '2.0'
+schema_version: '3.0'
 slug: beir-scifact
 name: BEIR SciFact
-version: '1.0'
+version: '1.1'
 status: capability
 builtin: false
 language: en
@@ -15,6 +15,7 @@ tags:
 - external
 - beir
 - retrieval
+- v3
 design_docs:
 - docs/评测/评测记录/261216/最终开发方案-数据模型与RAG评测适配.md
 provenance:
@@ -29,10 +30,21 @@ retrieval:
   - 3
   - 5
   - 10
-  pass_k: 10
+  retrieval_cutoff: 10
 corpus: corpus.jsonl
 qrels: qrels.tsv
 cases:
   files:
   - cases.jsonl
   count: 300
+primary_metric: ndcg@10
+slices:
+- entity_abbr
+- negation_polarity
+- multi_gold
+target_kinds:
+- sandbox_baseline
+- production_knowledge
+quality:
+  min_cases: 100
+  min_slice_cases: 20

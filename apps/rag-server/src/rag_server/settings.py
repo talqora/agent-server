@@ -1,3 +1,4 @@
+# ruff: noqa: RUF003
 """rag-server 配置:公共项(agent-core BaseServiceSettings)+ 本服务专属项。
 
 命名空间约定(多服务纪律,见 docs/架构设计/01 §6.3):
@@ -232,19 +233,26 @@ class Settings(BaseServiceSettings):
     l5_deep_search_score_threshold: float = 0.05
     l5_deep_search_max_chunks: int = 500
 
-    # ── Agent 效果评测平台(异步 worker 执行)──
+    # ── Agent 效果评测平台(独立评测队列/worker 执行)──
     # 可选:评测数据集根目录(默认自动定位 apps/rag-server/eval_datasets,含 manifest/JSONL/fixtures)
     eval_datasets_dir: str = ""
+    # 独立评测队列 topic/subscription（与生产 rag-runs 隔离）
+    eval_pulsar_topic: str = "rag-eval-runs"
+    eval_pulsar_subscription: str = "rag-eval-worker"
+    # 评测 Embedding 持久化缓存目录（SQLite；空=storage/eval_cache）
+    eval_vector_cache_dir: str = ""
     # 单次评测同时处理的案例数(控制 LLM 并发与成本)
     eval_case_concurrency: int = 3
     # 沙盒语料 embedding 并发(每请求 10 条;大 corpus 评测加速;缺省 8)
     eval_embed_concurrency: int = 8
     # 被测回答的采样温度:评测默认 0 降低随机噪声(日常采样/多样性与生产温度差异见 docs/评测/13)
     eval_answer_temperature: float = 0.0
-    # 可选独立裁判模型;为空时复用主 LLM(记录 judge_model 供结果追溯)
+    # 可选独立裁判模型;为空时复用主 LLM(记录 judge_model 与 judge_independent 供结果追溯/警示)
     eval_judge_base_url: str = ""
     eval_judge_api_key: str = ""
     eval_judge_model: str = ""
+    # 是否要求独立裁判（true 时同源裁判会显式标 warning/不用于发布门禁；默认关闭，记录即可）
+    eval_require_independent_judge: bool = False
 
 
 @lru_cache

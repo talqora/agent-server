@@ -211,6 +211,8 @@ class KnowledgeBaseChunk(Base):
     content: Mapped[str] = mapped_column(Text)
     token_count: Mapped[int] = mapped_column(Integer)
     vector_id: Mapped[str] = mapped_column(String(64))
+    # 稳定外部文档标识(评测语料映射/引用); 普通用户知识可留空
+    doc_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -381,7 +383,7 @@ class AgentEvalRun(Base):
     )
     dataset_name: Mapped[str] = mapped_column(String(120))
     dataset_version: Mapped[str] = mapped_column(String(32), default="1.0")
-    target_type: Mapped[str] = mapped_column(String(16), default="sandbox")
+    target_type: Mapped[str] = mapped_column(String(32), default="sandbox")
     target_agent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     target_agent_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
     status: Mapped[str] = mapped_column(String(16), default="queued", server_default=text("'queued'"))
@@ -389,6 +391,7 @@ class AgentEvalRun(Base):
     total_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     completed_cases: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    eval_spec: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -429,6 +432,9 @@ class AgentEvalResult(Base):
     deterministic_checks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
     judge_scores: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    trace: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    contexts_by_source: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    slices: Mapped[list[str]] = mapped_column(JSONB, default=list)
     case_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     error_msg: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

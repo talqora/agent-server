@@ -38,6 +38,15 @@ def get_producer(request: Request) -> RunJobProducer:
 ProducerDep = Annotated[RunJobProducer, Depends(get_producer)]
 
 
+def get_eval_producer(request: Request) -> RunJobProducer:
+    """独立评测队列生产者(评测与生产任务队列隔离)。"""
+    producer: RunJobProducer = request.app.state.eval_producer
+    return producer
+
+
+EvalProducerDep = Annotated[RunJobProducer, Depends(get_eval_producer)]
+
+
 # 【RAG-05】给每个请求开一个数据库会话,请求结束后自动关闭归还连接。
 #
 # 【执行流程】async with 打开 session_factory 造的会话并把 session yield 给处理函数;

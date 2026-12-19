@@ -172,14 +172,11 @@ class LlmClient:
         await self._report_usage(prompt, completion)
         return cast(ChatCompletionMessage, resp.choices[0].message)
 
-    async def embed(self, input: str | list[str]) -> list[list[float]]:
-        """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。
-
-        超过厂商批量上限(embed_batch_limit,如 DashScope 10 条)时自动子分批
-        顺序调用,并按响应 index 保序合并,调用方无需感知厂商差异。
-        """
+    async def embed_with_usage(self, input: str | list[str]) -> tuple[list[list[float]], int]:
+        """批量 embedding 并返回 (vectors, prompt_tokens 合计);供评测/成本口径使用."""
         batch = [input] if isinstance(input, str) else input
         vectors: list[list[float]] = []
+        total_prompt = 0
         await self._ensure_quota()
         for start in range(0, len(batch), self._embed_batch_limit):
             sub = batch[start : start + self._embed_batch_limit]
@@ -188,8 +185,18 @@ class LlmClient:
             prompt, _ = self._usage_of(resp)
             if prompt == 0 and getattr(resp, "usage", None) is not None:
                 prompt = int(getattr(resp.usage, "total_tokens", 0) or 0)
+            total_prompt += prompt
             await self._report_usage(prompt, 0)
             vectors.extend([list(d.embedding) for d in sorted(resp.data, key=lambda d: d.index)])
+        return vectors, total_prompt
+
+    async def embed(self, input: str | list[str]) -> list[list[float]]:
+        """批量 embedding;单字符串自动包成列表(走 embed 独立端点)。
+
+        超过厂商批量上限(embed_batch_limit,如 DashScope 10 条)时自动子分批
+        顺序调用,并按响应 index 保序合并,调用方无需感知厂商差异。
+        """
+        vectors, _ = await self.embed_with_usage(input)
         return vectors
 
     async def close(self) -> None:

@@ -341,11 +341,15 @@ def create_app() -> FastAPI:
         ctx = await build_core(settings)
         producer = RunJobProducer(settings.pulsar_url, settings.pulsar_topic)
         await producer.start()
+        eval_producer = RunJobProducer(settings.pulsar_url, settings.eval_pulsar_topic)
+        await eval_producer.start()
         app.state.ctx = ctx
         app.state.producer = producer
+        app.state.eval_producer = eval_producer
         try:
             yield
         finally:
+            await eval_producer.close()
             await producer.close()
             await close_core(ctx)
 

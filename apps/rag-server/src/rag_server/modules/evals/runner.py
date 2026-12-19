@@ -1,18 +1,12 @@
-# ruff: noqa: RUF002, RUF003
-"""Agent 评测执行器:在 worker 中异步跑完一个评测 run.
+# ruff: noqa: RUF001, RUF002, RUF003
+"""评测执行器 v3：目标适配器 → 分层指标/Trace/切片/统计/归因 → 可选生成与校准裁判。
 
-执行流程:
-- claim run(queued→running,防重复消费) → 加载数据集/用例/可选 corpus;
-- 准备目标:沙盒 corpus/fixture 检索 / 真实 Agent 的 instructions + Milvus 检索;
-- 每题按唯一判定选择模式:
-  ① case 带 retrieved_contexts → fixed-context(跳过检索,直接用给定上下文);
-  ② 否则走 retrieve_fn(corpus / fixture / 真实 Agent 检索);
-- task=retrieval: 只算检索指标,不调用 LLM/规则/裁判, passed=hit@pass_k, score=nDCG@pass_k;
-- task=rag: 检索→检索指标→复用生产 prompt 组装(build_messages)→LLM→
-  规则 checks + 关键词诊断 + 独立/同源裁判 → 落 result + 进度 +1;
-- 检索失败显式记 retrieval_error 并判失败,不再吞掉异常当空上下文;
-- 全部结束后聚合指标写 metrics_json 并置 completed;异常置 failed.
-不写群消息/不写 inbound_events/不占用户计费额度.
+与旧 runner 的关键差异：
+- 删除 harness 混入与 fixed-context 检索指标：FixedPromptTarget retrieval_applicable=False；
+- 引入 eval_spec 快照驱动（/run.eval_spec），不隐式读取实时 settings；
+- 逐题落库 trace / contexts_by_source / slices；任务隔离聚合，不再产出跨任务 overall_score；
+- 失败归因确定性分类（F-RECALL/F-FUSION/F-GEN/...）；
+- 支持真实生产知识库检索目标（ProductionKnowledgeTarget）与真实 L5（ProductionMemoryTarget）。
 """
 
 from __future__ import annotations
@@ -21,739 +15,532 @@ import asyncio
 import hashlib
 import logging
 import time
-from typing import Any, cast
+from typing import Any
 
-from agent_core.llm import ChatCompletionMessageParam, LlmClient
+from agent_core.llm import LlmClient
 
 from rag_server.db.models import AgentEvalCase, AgentEvalDataset, AgentEvalRun
-from rag_server.modules.agents.pipeline import chunk_message, lexical_score, terms
-from rag_server.modules.agents.prompts import build_messages
 from rag_server.modules.agents.repository import AgentRepository
+from rag_server.modules.evals.attribution import attribute_case, primary_metric_value
 from rag_server.modules.evals.checks import (
     JUDGE_DIMENSIONS,
-    aggregate_results,
     compute_case_score,
     evaluate_checks,
     match_retrieval,
 )
-from rag_server.modules.evals.dataset_loader import DEFAULT_K_VALUES, DEFAULT_PASS_K
-from rag_server.modules.evals.judge import JUDGE_SYSTEM_PROMPT, LlmJudge
-from rag_server.modules.evals.repository import EvalRepository
+from rag_server.modules.evals.judge import LlmJudge
+from rag_server.modules.evals.report import aggregate_results
 from rag_server.modules.evals.retrieval_metrics import compute_retrieval_metrics
-from rag_server.modules.evals.sandbox import SandboxRetriever
+from rag_server.modules.evals.targets import (
+    RetrievalOutcome,
+    build_case_messages,
+    build_target,
+)
 from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
-from rag_server.modules.knowledge.retriever import KnowledgeRetriever, RetrievedChunk
 from rag_server.modules.knowledge.store import KnowledgeChunkStore
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.evals.runner")
 
-# 评测合成消息里的固定发送者:1=提问者,2=Agent(bot).build_messages 会匿名成「提问者」「群助手(你)」.
-_EVAL_ASKER_ID = 1
-_EVAL_BOT_ID = 2
-
-_CASE_SNAPSHOT_KEYS: tuple[str, ...] = (
-    "case_key",
-    "name",
-    "category",
-    "difficulty",
-    "question",
-    "history",
-    "expected_answer",
-    "accepted_answers",
-    "checks",
-    "retrieval_keywords",
-    "judge_enabled",
-    "weight",
-    "split",
-    "relevant_doc_ids",
-    "relevant_doc_scores",
-    "reference_contexts",
-    "retrieved_contexts",
-)
-
-
-def _field(obj: Any, name: str, default: Any = None) -> Any:
-    if name == "metadata":
-        # ORM 模型属性名为 meta(SQLAlchemy Base.metadata 是类属性,需避免误取)
-        meta = getattr(obj, "meta", None)
-        if isinstance(meta, dict):
-            return meta or default
-        value = getattr(obj, "metadata", None)
-        return value if isinstance(value, dict) and value else default
-    if hasattr(obj, name):
-        value = getattr(obj, name)
-        return default if value is None else value
-    return default
-
 
 def _judge_prompt_hash() -> str:
+    from rag_server.modules.evals.judge import JUDGE_SYSTEM_PROMPT
+
     return hashlib.sha256(JUDGE_SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:16]
 
 
-def _chunk_to_dict(chunk: RetrievedChunk, rank: int) -> dict[str, Any]:
+def _case_from_row(row: AgentEvalCase) -> dict[str, Any]:
+    meta = dict(row.meta or {})
+    case: dict[str, Any] = {
+        "id": int(row.id),
+        "order_index": int(row.order_index),
+        "case_key": str(row.case_key),
+        "name": str(row.name),
+        "category": str(row.category),
+        "difficulty": str(row.difficulty),
+        "split": str(row.split),
+        "question": str(row.question),
+        "history": list(row.history or []),
+        "expected_answer": str(row.expected_answer or ""),
+        "accepted_answers": list(row.accepted_answers or []),
+        "checks": list(row.checks or []),
+        "retrieval_keywords": list(row.retrieval_keywords or []),
+        "judge_enabled": bool(row.judge_enabled),
+        "weight": float(row.weight or 1.0),
+        "relevant_doc_ids": list(row.relevant_doc_ids or []),
+        "relevant_doc_scores": dict(row.relevant_doc_scores or {}),
+        "reference_contexts": list(row.reference_contexts or []),
+        "retrieved_contexts": (
+            list(row.retrieved_contexts) if row.retrieved_contexts is not None else None
+        ),
+        "metadata": meta,
+        "slices": list(meta.get("slices") or []),
+        "expected_behavior": str(meta.get("expected_behavior") or "answer"),
+        "auth_scope": dict(meta.get("auth_scope") or {}),
+        "gold_evidence": list(meta.get("gold_evidence") or []),
+        "gold_docs": list(meta.get("gold_docs") or []),
+    }
+    if not case["gold_docs"]:
+        scores = case["relevant_doc_scores"]
+        ids = case["relevant_doc_ids"]
+        gold = []
+        seen = set()
+        for doc_id in ids:
+            if doc_id and doc_id not in seen:
+                seen.add(doc_id)
+                gold.append({"doc_id": doc_id, "grade": float(scores.get(doc_id, 1.0))})
+        for doc_id, grade in scores.items():
+            if doc_id and doc_id not in seen:
+                seen.add(doc_id)
+                gold.append({"doc_id": doc_id, "grade": float(grade)})
+        case["gold_docs"] = gold
+    return case
+
+
+def _case_snapshot(case: dict[str, Any]) -> dict[str, Any]:
+    keys = (
+        "case_key",
+        "name",
+        "category",
+        "difficulty",
+        "split",
+        "question",
+        "history",
+        "expected_answer",
+        "accepted_answers",
+        "checks",
+        "retrieval_keywords",
+        "judge_enabled",
+        "weight",
+        "relevant_doc_ids",
+        "relevant_doc_scores",
+        "reference_contexts",
+        "retrieved_contexts",
+        "metadata",
+        "slices",
+        "expected_behavior",
+        "auth_scope",
+        "gold_docs",
+        "gold_evidence",
+    )
+    return {key: case.get(key) for key in keys}
+
+
+def _embedding_metrics_from_trace(trace: dict[str, Any]) -> dict[str, int]:
+    retrieval = trace.get("retrieval") or {}
+    query_embed = retrieval.get("query_embed") or {}
     return {
-        "chunk_id": chunk.chunk_id,
-        "chunk_index": chunk.chunk_index,
-        "title": chunk.title,
-        "content": chunk.content,
-        "score": round(float(chunk.score), 4),
-        "source_type": chunk.source_type,
-        "source_id": chunk.source_id,
-        "kb_id": chunk.kb_id,
-        "kb_name": chunk.kb_name,
-        "doc_id": chunk.doc_id,
-        "context_id": chunk.context_id,
-        "rank": rank,
+        "embedding_tokens": int(query_embed.get("tokens", 0) or 0),
+        "embedding_calls": int(query_embed.get("calls", 0) or 0),
+        "embedding_cache_hits": int(query_embed.get("hits", 0) or 0),
+        "embedding_cache_misses": int(query_embed.get("misses", 0) or 0),
     }
-
-
-# 【RAG-220】把评测集 history 的 role/content 列表转成 build_messages 使用的消息字典列表。
-#
-# 【执行流程】逐条按原顺序生成 id/seq=index+1,senderId 按 assistant/bot 用 _EVAL_BOT_ID、其余用 _EVAL_ASKER_ID,
-# content 去空白后非空才加入,type 固定为 text;返回新列表,不修改入参。
-def _history_messages(history: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
-    messages: list[dict[str, Any]] = []
-    for index, item in enumerate(history or []):
-        role = str(item.get("role") or "user")
-        sender_id = _EVAL_BOT_ID if role in ("assistant", "bot") else _EVAL_ASKER_ID
-        content = str(item.get("content") or "").strip()
-        if content:
-            messages.append(
-                {
-                    "id": index + 1,
-                    "seq": index + 1,
-                    "senderId": sender_id,
-                    "content": content,
-                    "type": "text",
-                }
-            )
-    return messages
-
-
-# 【RAG-221】从 case.metadata.memory_seed 中只取 status=active 的记忆项作为注入夹具。
-#
-# 【执行流程】遍历 memory_seed 列表,跳过非 dict 或 status!='active'(superseded/forgotten 等不注入),取 content 去空白;
-# 每项返回 content/source_kind(默认 llm)/scope='current';空列表返回 []。
-def _harness_memory_items(case_metadata: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """按数据集 harness 约定只注入 status=active 的 memory_seed。
-
-    superseded/forgotten_memories/other_group_memory 一律不进入 prompt。
-    """
-    items: list[dict[str, Any]] = []
-    for seed in (case_metadata or {}).get("memory_seed") or []:
-        if not isinstance(seed, dict) or seed.get("status") != "active":
-            continue
-        content = str(seed.get("content") or "").strip()
-        if not content:
-            continue
-        items.append(
-            {
-                "content": content,
-                "source_kind": str(seed.get("source_kind") or "llm"),
-                "scope": "current",
-            }
-        )
-    return items
-
-
-# 【RAG-222】用生产 chunk_message 分块和 IDF 词面打分从评测历史里选相关证据行注入 prompt。
-#
-# 【执行流程】无历史或无查询词返回空;把历史转成带 seq 的消息,计算词面与查询词命中文档频次得到 IDF;
-# 只在命中至少一个查询词的消息上分块,按 IDF 加权与词面得分排序,去重后按 evidence 预算选行,
-# 格式化成 [群消息原文 seq=... chunk=...] 行,返回(行列表, 统计字典)。
-#
-# 【潜在问题/优化方向】这是固定上下文沙盒的受控替身,不写 DB/不调 embedding/不执行摘要;得分仅词面 IDF,
-# 对同义词/跨语言召回弱,结果只代表最小基线。
-def _harness_history_evidence(
-    history: list[dict[str, Any]] | None,
-    question: str,
-    settings: Settings,
-) -> tuple[list[str], dict[str, Any]]:
-    """长历史 harness：用生产 chunk 分块 + IDF 词面打分从历史中选相关片段。
-
-    这是固定上下文评测里对 L2/L3 召回能力的受控替身（不写 DB/Milvus、不调摘要 LLM）：
-    - 使用生产 `chunk_message` 切块、`terms` 提取词面；
-    - 用历史中出现频率计算 IDF，避免高频词淹没稀有事实；
-    - 按预算选取 top 证据行注入 `[分层记忆证据]` 区块。
-    """
-    if not history:
-        return [], {"harness_history_chunks": 0, "harness_history_evidence": 0}
-    question_terms = terms(question if len(question) <= 1000 else question[-600:])
-    if not question_terms:
-        return [], {"harness_history_chunks": 0, "harness_history_evidence": 0}
-    hist_msgs: list[tuple[int, dict[str, Any]]] = []
-    for index, item in enumerate(history):
-        role = str(item.get("role") or "user")
-        sender_id = _EVAL_BOT_ID if role in ("assistant", "bot") else _EVAL_ASKER_ID
-        content = str(item.get("content") or "").strip()
-        if content:
-            hist_msgs.append(
-                (
-                    index + 1,
-                    {
-                        "id": index + 1,
-                        "seq": index + 1,
-                        "senderId": sender_id,
-                        "content": content,
-                        "type": "text",
-                    },
-                )
-            )
-    msg_terms: dict[int, set[str]] = {}
-    df: dict[str, int] = {term: 0 for term in question_terms}
-    for seq, msg in hist_msgs:
-        msg_t = terms(str(msg["content"]))
-        msg_terms[seq] = msg_t
-        for term in question_terms & msg_t:
-            df[term] = df.get(term, 0) + 1
-    total_docs = max(1, len(hist_msgs))
-    idf = {term: 1.0 + (total_docs / (1.0 + count)) ** 0.5 for term, count in df.items()}
-    # 只在至少命中一个查询词的历史消息上分块，降低超长用例耗时
-    candidates: list[tuple[float, int, Any]] = []
-    for seq, msg in hist_msgs:
-        if not (question_terms & msg_terms.get(seq, set())):
-            continue
-        chunks = chunk_message(
-            msg,
-            conversation_id="eval",
-            chunker_version=1,
-            max_chars=min(800, int(getattr(settings, "group_message_chunk_chars", 800))),
-            overlap_chars=0,
-        )
-        for draft in chunks:
-            chunk_t = terms(draft.content)
-            hits = question_terms & chunk_t
-            if not hits:
-                continue
-            score = sum(idf.get(term, 0.0) for term in hits) + lexical_score(question_terms, draft.content)
-            candidates.append((score, seq, draft))
-    candidates.sort(key=lambda item: (-item[0], item[1]))
-    max_items = max(0, int(getattr(settings, "l5_evidence_max_items", 12)))
-    max_chars = max(0, int(getattr(settings, "l5_evidence_max_chars", 2000)))
-    lines: list[str] = []
-    used = 0
-    seen_seq: set[int] = set()
-    for _score, seq, draft in candidates:
-        if len(lines) >= max_items:
-            break
-        if seq in seen_seq:
-            continue
-        content = draft.content.replace("\n", " ").strip()
-        if len(content) > 500:
-            content = content[:500]
-        line = f"[群消息原文 seq={seq}..{seq} chunk={draft.chunk_id}] {content}"
-        if lines and used + len(line) + 1 > max_chars:
-            continue
-        if not lines and len(line) > max_chars:
-            line = line[:max_chars]
-        lines.append(line)
-        seen_seq.add(seq)
-        used += len(line) + 1
-    return lines, {
-        "harness_history_chunks": len(candidates),
-        "harness_history_evidence": len(lines),
-        "harness_history_scanned": len(hist_msgs),
-    }
-
-
-# 【RAG-223】当用例 requires 含 session_summary 时,用历史前 20 条生成确定性的“较早对话摘要”替身。
-#
-# 【执行流程】读 case.metadata.requires 集合,不含 session_summary 或无历史返回空串;取 history 前 20 条按
-# 用户/助手格式化每行截 120 字并拼接,最后截到 group_agent_summary_max_chars(至少 100)返回。
-#
-# 【潜在问题/优化方向】只是截取早期原文拼接,不是真实 LLM 摘要;用于沙盒验证摘要注入链路与格式,
-# 不能代表生产摘要质量。
-def _harness_summary_text(
-    history: list[dict[str, Any]] | None,
-    case_metadata: dict[str, Any] | None,
-    settings: Settings,
-) -> str:
-    """长历史 harness：当用例 requires=session_summary 时注入早期窗口摘录(前 20 条)。
-
-    生产环境由 rag-worker 的 L3 摘要树生成滚动摘要；固定上下文沙盒不执行 DB 任务，
-    这里用确定性的早期窗口摘录作为"较早对话摘要"替身（只取 history 中已有消息，
-    不引入外部知识、不调用摘要 LLM）。
-    """
-    requires = set((case_metadata or {}).get("requires") or [])
-    if "session_summary" not in requires or not history:
-        return ""
-    max_chars = max(100, int(getattr(settings, "group_agent_summary_max_chars", 800)))
-    lines: list[str] = []
-    for item in history[:20]:
-        role = "用户" if str(item.get("role") or "user") == "user" else "助手"
-        content = str(item.get("content") or "").strip().replace("\n", " ")
-        if content:
-            lines.append(f"{role}: {content[:120]}")
-    if not lines:
-        return ""
-    text = "\n".join(lines)
-    return text[:max_chars]
-
-
-# 【RAG-224】把评测历史、当前问题、harness 记忆/历史证据/摘要与参考资料组装成模型 messages。
-#
-# 【执行流程】把 history 转消息并在末尾追加当前问题(用虚拟提问者/助手 id);从 metadata 取 active 记忆、
-# 历史证据与摘要替身;调 prompts.build_messages 生成 system+user 两条消息;随后把这些 harness
-# 材料也转成 contexts 记录(带 source_type=harness_*),返回 (messages, 统计, harness_contexts)。
-#
-# 【潜在问题/优化方向】harness 注入仅按用例 metadata 模拟记忆/摘要/证据,不是真实检索;返回的 harness_contexts 会追加到
-# 评测结果 retrieved_contexts 中便于审计,统计时需区分真实检索与 harness 注入。
-async def _build_messages_for_case(
-    *,
-    case_question: str,
-    history: list[dict[str, Any]] | None,
-    instructions: str,
-    chunks: list[RetrievedChunk],
-    settings: Settings,
-    case_metadata: dict[str, Any] | None = None,
-) -> tuple[list[dict[str, str]], dict[str, Any], list[dict[str, Any]]]:
-    messages = _history_messages(history)
-    current_id = len(messages) + 1
-    messages.append(
-        {
-            "id": current_id,
-            "seq": current_id,
-            "senderId": _EVAL_ASKER_ID,
-            "content": case_question,
-            "type": "text",
-        }
-    )
-    memory_items = _harness_memory_items(case_metadata)
-    evidence_lines, evidence_stats = _harness_history_evidence(history, case_question, settings)
-    harness_summary = _harness_summary_text(history, case_metadata, settings)
-    built = build_messages(
-        messages,
-        asker_id=_EVAL_ASKER_ID,
-        instructions=instructions,
-        knowledge=chunks,
-        bot_id=_EVAL_BOT_ID,
-        group_name="评测群",
-        member_names={_EVAL_ASKER_ID: "提问者", _EVAL_BOT_ID: "群助手"},
-        current_message=case_question,
-        current_message_id=current_id,
-        current_max_chars=int(getattr(settings, "group_agent_current_max_chars", 3000)),
-        current_middle_max_chars=int(getattr(settings, "group_agent_current_middle_max_chars", 1200)),
-        current_middle_block_max_chars=int(
-            getattr(settings, "group_agent_current_middle_block_max_chars", 400)
-        ),
-        history_max_messages=int(getattr(settings, "group_agent_history_max_messages", 12)),
-        history_max_chars=int(getattr(settings, "group_agent_history_max_chars", 3200)),
-        history_message_max_chars=int(
-            getattr(settings, "group_agent_history_message_max_chars", 300)
-        ),
-        knowledge_max_chars=int(getattr(settings, "group_agent_knowledge_max_chars", 3000)),
-        knowledge_chunk_max_chars=int(
-            getattr(settings, "group_agent_knowledge_chunk_max_chars", 1200)
-        ),
-        summary_text=harness_summary or None,
-        summary_max_chars=int(getattr(settings, "group_agent_summary_max_chars", 800)),
-        memory_items=memory_items,
-        memory_max_chars=int(getattr(settings, "group_agent_memory_max_chars", 600)),
-        memory_max_items=int(getattr(settings, "group_agent_memory_max_items", 8)),
-        memory_item_max_chars=int(
-            getattr(settings, "group_agent_memory_max_chars_per_item", 200)
-        ),
-        memory_evidence=evidence_lines,
-        evidence_max_chars=int(getattr(settings, "l5_evidence_max_chars", 2000)),
-        evidence_max_items=int(getattr(settings, "l5_evidence_max_items", 12)),
-        prompt_max_tokens=int(getattr(settings, "group_agent_prompt_max_tokens", 16000)),
-        reserve_output_tokens=int(getattr(settings, "group_agent_reserve_output_tokens", 512)),
-    )
-    harness_contexts: list[dict[str, Any]] = []
-    if harness_summary:
-        harness_contexts.append(
-            {
-                "chunk_id": 1,
-                "chunk_index": 0,
-                "title": "Harness早期摘要",
-                "content": harness_summary,
-                "score": 1.0,
-                "source_type": "harness_summary",
-                "source_id": 0,
-                "kb_id": 0,
-                "kb_name": "harness",
-                "rank": 1,
-            }
-        )
-    for item in memory_items:
-        harness_contexts.append(
-            {
-                "chunk_id": len(harness_contexts) + 1,
-                "chunk_index": len(harness_contexts),
-                "title": "Harness注入群记忆",
-                "content": item["content"],
-                "score": 1.0,
-                "source_type": "harness_memory",
-                "source_id": 0,
-                "kb_id": 0,
-                "kb_name": "harness",
-                "rank": len(harness_contexts) + 1,
-            }
-        )
-    for line in evidence_lines:
-        harness_contexts.append(
-            {
-                "chunk_id": len(harness_contexts) + 1,
-                "chunk_index": len(harness_contexts),
-                "title": "Harness历史证据",
-                "content": line,
-                "score": 1.0,
-                "source_type": "harness_history",
-                "source_id": 0,
-                "kb_id": 0,
-                "kb_name": "harness",
-                "rank": len(harness_contexts) + 1,
-            }
-        )
-    return built, {
-        **evidence_stats,
-        "harness_memory_active_items": len(memory_items),
-        "harness_summary_chars": len(harness_summary),
-        "harness_context_count": len(harness_contexts),
-    }, harness_contexts
-
-
-def _normalize_fixed_contexts(
-    raw_contexts: list[Any] | None,
-    corpus_lookup: dict[str, dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """把 case.retrieved_contexts 规范为与检索结果同构的 dict 列表(固定上下文模式)."""
-    normalized: list[dict[str, Any]] = []
-    for idx, raw in enumerate(raw_contexts or []):
-        if not isinstance(raw, dict):
-            continue
-        doc_id = str(raw.get("doc_id") or "").strip()
-        context_id = str(raw.get("context_id") or "").strip()
-        title = str(raw.get("title") or "")
-        content = str(raw.get("content") or "")
-        if doc_id in corpus_lookup:
-            doc = corpus_lookup[doc_id]
-            if not title:
-                title = str(doc.get("title") or "")
-            if not content:
-                content = str(doc.get("text") or "")
-        score = raw.get("score")
-        normalized.append(
-            {
-                "chunk_id": raw.get("chunk_id") if isinstance(raw.get("chunk_id"), int) else idx + 1,
-                "chunk_index": idx,
-                "title": title,
-                "content": content,
-                "score": round(float(score), 4) if isinstance(score, (int, float)) else None,
-                "source_type": "fixed",
-                "source_id": 0,
-                "kb_id": 0,
-                "kb_name": "fixed_context",
-                "doc_id": doc_id,
-                "context_id": context_id,
-                "rank": idx + 1,
-                "metadata": dict(raw.get("metadata") or {}),
-            }
-        )
-    return normalized
-
-
-def _contexts_to_chunks(contexts: list[dict[str, Any]]) -> list[RetrievedChunk]:
-    chunks: list[RetrievedChunk] = []
-    for idx, ctx in enumerate(contexts):
-        chunk_id = ctx.get("chunk_id")
-        chunks.append(
-            RetrievedChunk(
-                chunk_id=chunk_id if isinstance(chunk_id, int) else idx + 1,
-                chunk_index=idx,
-                content=str(ctx.get("content") or ""),
-                score=float(ctx.get("score") or 0.0),
-                source_type=str(ctx.get("source_type") or "fixed"),
-                source_id=int(ctx.get("source_id") or 0),
-                title=str(ctx.get("title") or ""),
-                kb_id=int(ctx.get("kb_id") or 0),
-                kb_name=str(ctx.get("kb_name") or ""),
-                doc_id=str(ctx.get("doc_id") or ""),
-                context_id=str(ctx.get("context_id") or ""),
-            )
-        )
-    return chunks
-
-
-def _case_snapshot(case: Any) -> dict[str, Any]:
-    snapshot: dict[str, Any] = {}
-    for key in _CASE_SNAPSHOT_KEYS:
-        value = _field(case, key, None)
-        if key in {
-            "accepted_answers",
-            "checks",
-            "retrieval_keywords",
-            "reference_contexts",
-            "relevant_doc_ids",
-        }:
-            snapshot[key] = value or []
-        elif key == "relevant_doc_scores":
-            snapshot[key] = value or {}
-        elif key == "history":
-            snapshot[key] = value or []
-        else:
-            snapshot[key] = value
-    metadata = _field(case, "metadata", None)
-    snapshot["metadata"] = metadata or {}
-    return snapshot
 
 
 class AgentEvalRunner:
     def __init__(
         self,
         *,
-        repo: EvalRepository | Any,
+        repo: Any,
         agent_repo: AgentRepository | Any,
         llm: LlmClient | Any,
         settings: Settings,
-        knowledge_store: KnowledgeChunkStore | Any | None = None,
+        session_factory: Any | None = None,
         knowledge_repo: KnowledgeBaseRepository | Any | None = None,
+        knowledge_store: KnowledgeChunkStore | Any | None = None,
         judge_llm: LlmClient | Any | None = None,
+        group_vector_store: Any | None = None,
     ) -> None:
         self._repo = repo
         self._agent_repo = agent_repo
         self._llm = llm
         self._settings = settings
-        self._knowledge_store = knowledge_store
+        self._session_factory = session_factory or getattr(repo, "_sf", None)
         self._knowledge_repo = knowledge_repo
+        self._knowledge_store = knowledge_store
         self._judge_llm = judge_llm or llm
         self._judge = LlmJudge(self._judge_llm)
+        self._group_vector_store = group_vector_store
 
-    async def _prepare_target(
-        self, run: AgentEvalRun, dataset: AgentEvalDataset, cases: list[Any] | None = None
-    ) -> tuple[str, Any, dict[str, dict[str, Any]]]:
-        """返回 (instructions, retrieve_fn, corpus_lookup)."""
-        fixture = dataset.fixture or {}
-        corpus_lookup: dict[str, dict[str, Any]] = {}
-        loader = getattr(self._repo, "list_corpus", None)
-        has_corpus = bool(
-            fixture.get("corpus_hash") or getattr(dataset, "corpus_hash", None)
-        )
-        if has_corpus and callable(loader):
-            docs = await loader(int(dataset.id))
-            corpus_lookup = {str(doc["id"]): doc for doc in docs if isinstance(doc, dict)}
-
-        if run.target_type == "sandbox":
-            task = str(getattr(dataset, "task", "rag") or "rag")
-            all_fixed = bool(cases) and all(
-                getattr(case, "retrieved_contexts", None) is not None for case in (cases or [])
+    async def run(self, run_id: int) -> None:
+        run = await self._repo.claim_run(run_id)
+        if run is None:
+            logger.info("评测 run 已被领取或不存在,跳过 run=%s", run_id)
+            return
+        try:
+            dataset: AgentEvalDataset | None = (
+                await self._repo.get_dataset(int(run.dataset_id))
+                if run.dataset_id is not None
+                else None
             )
-            if all_fixed:
-                async def _retrieve_none(question: str) -> list[RetrievedChunk]:
-                    return []
+            if dataset is None:
+                raise RuntimeError(f"评测集不存在: {run.dataset_id}")
+            case_rows = await self._repo.list_cases(int(dataset.id))
+            if not case_rows:
+                raise RuntimeError("评测集没有可用用例")
+            cases = [_case_from_row(row) for row in case_rows]
 
-                return str(fixture.get("instructions") or ""), _retrieve_none, corpus_lookup
-            retrieval_cfg = dict(fixture.get("retrieval") or {})
-            if task == "retrieval":
-                ks = [
-                    int(k)
-                    for k in (retrieval_cfg.get("k_values") or list(DEFAULT_K_VALUES))
-                    if int(k) > 0
-                ]
-                retrieve_k = max([self._settings.rag_top_k, *ks])
-            else:
-                retrieve_k = self._settings.rag_top_k
-            sandbox = SandboxRetriever(
-                llm=self._llm,
+            spec = dict(getattr(run, "eval_spec", None) or {})
+            if not spec:
+                raise RuntimeError("run 缺少 eval_spec 快照（评测平台 v3 不再支持旧 run 格式）")
+            task = str(spec.get("task") or getattr(dataset, "task", "rag"))
+            dataset_cfg = spec.get("dataset") or {}
+            retrieval_cfg = spec.get("retrieval") or {}
+            index_cfg = spec.get("index") or {}
+            generation_cfg = spec.get("generation") or {}
+            target_cfg = spec.get("target") or {}
+            adapter_requested = str(
+                target_cfg.get("adapter")
+                or ("fixed_prompt" if task == "prompt_behavior" else "sandbox_baseline")
+            )
+            effective_adapter = str(
+                target_cfg.get("retrieval_adapter")
+                if adapter_requested == "end_to_end"
+                else adapter_requested
+            ) or adapter_requested
+
+            cutoff = int(retrieval_cfg.get("retrieval_cutoff") or 10)
+            k_values = sorted(
+                {int(k) for k in (retrieval_cfg.get("metric_k") or retrieval_cfg.get("k_values") or [1, 3, 5, 10]) if int(k) > 0}
+                | {cutoff}
+            )
+            retrieval_top_k = int(retrieval_cfg.get("top_k") or max(k_values))
+            # 确保传给目标的检索配置包含实际 top_k
+            spec_for_target = dict(spec)
+            spec_for_target["retrieval"] = {**retrieval_cfg, "top_k": retrieval_top_k}
+
+            primary_metric = str(
+                dataset_cfg.get("primary_metric")
+                or (f"hit@{cutoff}" if task == "retrieval" else "strict_pass_rate")
+            )
+            if task == "retrieval" and primary_metric == "strict_pass_rate":
+                primary_metric = f"hit@{cutoff}"
+
+            fixture = dict(dataset.fixture or {})
+            corpus = await self._repo.list_corpus(int(dataset.id)) if (
+                fixture.get("corpus_hash") or getattr(dataset, "corpus_hash", None)
+            ) else []
+            corpus_lookup = {str(doc["id"]): doc for doc in corpus if doc.get("id")}
+            _ = corpus_lookup
+
+            target = build_target(
+                adapter=effective_adapter,
                 settings=self._settings,
+                llm=self._llm,
                 fixture=fixture,
-                corpus=list(corpus_lookup.values()) or None,
+                corpus=corpus,
+                spec=spec_for_target,
+                dataset_slug=str(dataset.slug),
+                dataset_version=str(dataset.version),
+                dataset_seed_hash=str(
+                    dataset_cfg.get("seed_hash") or fixture.get("seed_hash") or ""
+                ),
+                session_factory=self._session_factory,
+                knowledge_repo=self._knowledge_repo,
+                agent_repo=self._agent_repo,
+                knowledge_store=self._knowledge_store,
+                group_vector_store=self._group_vector_store,
             )
-            count = await sandbox.build_index()
-            if count == 0 and task == "retrieval":
-                raise RuntimeError("检索评测集缺少 corpus 知识")
+            prep_started = time.perf_counter()
+            await target.prepare()
+            prepare_ms = int((time.perf_counter() - prep_started) * 1000)
+            index_stats = dict(getattr(target, "prepare_stats", None) or {})
 
-            async def _retrieve_sandbox(question: str) -> list[RetrievedChunk]:
-                return await sandbox.retrieve(question, retrieve_k)
+            instructions = str(fixture.get("instructions") or "")
+            semaphore = asyncio.Semaphore(max(1, int(self._settings.eval_case_concurrency)))
+            tasks: list[asyncio.Task[dict[str, Any]]] = []
 
-            return sandbox.instructions, _retrieve_sandbox, corpus_lookup
-        if self._knowledge_store is None or self._knowledge_repo is None:
-            raise RuntimeError("真实 Agent 评测缺少知识库检索依赖")
-        agent_id = int(run.target_agent_id or 0)
-        agent = await self._agent_repo.get_agent(agent_id)
-        if agent is None or agent.status == "deleted":
-            raise RuntimeError(f"目标 Agent 不存在或已删除: {agent_id}")
-        retriever = KnowledgeRetriever(
-            repo=self._knowledge_repo, llm=self._llm, store=self._knowledge_store
-        )
+            async def _guarded(case: dict[str, Any], trial_index: int) -> dict[str, Any]:
+                async with semaphore:
+                    return await self._run_one(
+                        run=run,
+                        case=case,
+                        trial_index=trial_index,
+                        task=task,
+                        target=target,
+                        spec=spec_for_target,
+                        instructions=instructions,
+                        cutoff=cutoff,
+                        k_values=k_values,
+                        primary_metric=primary_metric,
+                        adapter_requested=adapter_requested,
+                        effective_adapter=effective_adapter,
+                    )
 
-        async def _retrieve_agent(question: str) -> list[RetrievedChunk]:
-            return await retriever.retrieve_for_agent(
-                agent_id, int(agent.owner_user_id), question, self._settings.rag_top_k
+            trials = max(1, int(run.trials or 1))
+            for trial_index in range(1, trials + 1):
+                for case in cases:
+                    tasks.append(asyncio.create_task(_guarded(case, trial_index)))
+            raw_results = await asyncio.gather(*tasks)
+            raw_results.sort(
+                key=lambda row: (int(row.get("order_index") or 0), int(row.get("trial_index") or 1))
             )
 
-        _ = corpus_lookup
-        return str(agent.instructions or ""), _retrieve_agent, corpus_lookup
+            metrics = aggregate_results(
+                raw_results,
+                task=task,
+                primary_metric=primary_metric,
+                retrieval_cutoff=cutoff,
+                k_values=k_values,
+            )
+            answer_model = str(getattr(self._llm, "chat_model", "unknown"))
+            judge_model = self._judge.model
+            judge_independent = bool(
+                self._judge_llm is not self._llm and judge_model != answer_model
+            )
+            spec_hash = str(target_cfg.get("spec_hash") or spec.get("spec_hash") or "")
+            metrics.update(
+                {
+                    "spec_hash": spec_hash,
+                    "dataset": {
+                        "slug": dataset.slug,
+                        "version": dataset.version,
+                        "seed_hash": dataset_cfg.get("seed_hash") or fixture.get("seed_hash"),
+                        "schema_version": str(getattr(dataset, "schema_version", "") or ""),
+                        "total_docs": len(corpus),
+                    },
+                    "target": {
+                        "adapter": adapter_requested,
+                        "effective_adapter": effective_adapter,
+                        "is_production": bool(getattr(target, "is_production", False)),
+                        "retrieval_applicable": bool(getattr(target, "retrieval_applicable", False)),
+                        "context_source": str(getattr(target, "context_source", "") or ""),
+                    },
+                    "answer_model": answer_model,
+                    "judge_model": judge_model,
+                    "judge_independent": judge_independent,
+                    "judge_prompt_hash": _judge_prompt_hash(),
+                    "answer_temperature": float(
+                        generation_cfg.get("temperature", getattr(self._settings, "eval_answer_temperature", 0.0))
+                    ),
+                    "concurrency": int(self._settings.eval_case_concurrency),
+                    "index_build": {**index_stats, "prepare_ms": prepare_ms},
+                    "embedding": {
+                        "model": str(index_cfg.get("embedding_model") or getattr(self._llm, "embed_model", "")),
+                        "dim": int(
+                            index_cfg.get("embedding_dim")
+                            or getattr(self._settings, "milvus_vector_size", 0)
+                            or 0
+                        ),
+                    },
+                    "eval_spec": spec,
+                }
+            )
+            await self._repo.finish_run(run_id, metrics)
+            logger.info(
+                "评测完成 run=%s task=%s primary=%s value=%s pass_rate=%s",
+                run_id,
+                task,
+                primary_metric,
+                metrics.get("primary_metric_value"),
+                metrics.get("pass_rate"),
+            )
+        except Exception as exc:
+            logger.exception("评测运行失败 run=%s", run_id)
+            await self._repo.mark_run_failed(run_id, f"{exc.__class__.__name__}: {exc}")
 
-    # 【RAG-225】运行单条评测用例:组装 prompt、调用被测 LLM、规则检查与 LLM 裁判,返回结果与指标。
-    #
-    # 【执行流程】先按 case 与目标准备 instructions/contexts/history(agent 目标真实检索,sandbox 用固定上下文);
-    # 调 _build_messages_for_case 拿到 messages/统计/ harness contexts 并把统计与证据并入 metrics/contexts;
-    # 调 LLM 生成回答,再做规则 checks 与可选裁判评分,汇总成用例结果字典返回。
-    #
-    # 【潜在问题/优化方向】harness contexts 会与真实 contexts 混在 retrieved_contexts 里,若下游把上下文数当检索命中数会虚高;
-    # 建议按 source_type 区分统计。
     async def _run_one(
         self,
         *,
         run: AgentEvalRun,
-        case: AgentEvalCase,
+        case: dict[str, Any],
         trial_index: int,
+        task: str,
+        target: Any,
+        spec: dict[str, Any],
         instructions: str,
-        retrieve_fn: Any,
-        task: str = "rag",
-        k_values: list[int] | None = None,
-        pass_k: int = DEFAULT_PASS_K,
-        corpus_lookup: dict[str, dict[str, Any]] | None = None,
+        cutoff: int,
+        k_values: list[int],
+        primary_metric: str,
+        adapter_requested: str,
+        effective_adapter: str,
     ) -> dict[str, Any]:
         started = time.perf_counter()
         snapshot = _case_snapshot(case)
-        case_metadata = dict(snapshot.get("metadata") or {})
-        fixed_raw = snapshot.get("retrieved_contexts")
-        fixed_mode = fixed_raw is not None
-        reference_contexts = list(snapshot.get("reference_contexts") or [])
-        relevant_doc_ids = list(snapshot.get("relevant_doc_ids") or [])
-        relevant_doc_scores = dict(snapshot.get("relevant_doc_scores") or {})
-        judge_enabled = bool(snapshot.get("judge_enabled", True)) and task == "rag"
-        ks = sorted({int(k) for k in (k_values or []) if int(k) > 0} | {int(pass_k)})
-        expected_answer = str(snapshot.get("expected_answer") or "")
-        accepted_answers = [str(v) for v in (snapshot.get("accepted_answers") or []) if str(v).strip()]
-        retrieval_keywords = list(snapshot.get("retrieval_keywords") or [])
-        history = list(snapshot.get("history") or [])
-        question = str(snapshot.get("question") or "")
+        question = str(case.get("question") or "")
+        history = list(case.get("history") or [])
+        expected_answer = str(case.get("expected_answer") or "")
+        accepted_answers = [str(v) for v in (case.get("accepted_answers") or []) if str(v).strip()]
+        checks_spec = list(case.get("checks") or [])
+        retrieval_keywords = list(case.get("retrieval_keywords") or [])
+        gold_docs = list(case.get("gold_docs") or [])
+        gold_evidence = list(case.get("gold_evidence") or [])
+        expected_behavior = str(case.get("expected_behavior") or "answer")
+        slices = list(case.get("slices") or [])
+        judge_enabled = bool(case.get("judge_enabled", True)) and task == "rag"
+        ks = sorted({int(k) for k in k_values} | {int(cutoff)})
 
         answer = ""
-        contexts: list[dict[str, Any]] = []
+        retrieval_latency_ms = 0
+        retrieval_error: str | None = None
+        outcome: RetrievalOutcome | None = None
+        contexts_by_source: dict[str, Any] = {}
+        retrieval_contexts: list[dict[str, Any]] = []
+        trace: dict[str, Any] = {}
+        metrics: dict[str, Any] = {
+            "task": task,
+            "judge_enabled": judge_enabled,
+            "retrieval_mode": effective_adapter,
+            "expected_behavior": expected_behavior,
+        }
         checks_results: list[dict[str, Any]] = []
         judge_scores: dict[str, Any] = {"enabled": judge_enabled}
-        metrics: dict[str, Any] = {
-            "judge_enabled": judge_enabled,
-            "task": task,
-            "fixed_context": fixed_mode,
-            "pass_k": int(pass_k),
-            "k_values": ks,
-        }
-        error_msg: str | None = None
         passed = False
         score = 0.0
+        error_msg: str | None = None
 
+        # 1) 检索/固定上下文阶段
         try:
-            retrieval_start = time.perf_counter()
-            retrieval_error: str | None = None
-            retrieval_failed = False
-            if fixed_mode:
-                contexts = _normalize_fixed_contexts(
-                    cast(list[Any], fixed_raw), corpus_lookup or {}
-                )
+            t_retrieval = time.perf_counter()
+            if getattr(target, "retrieval_applicable", False):
+                outcome = await target.retrieve(case, spec)
             else:
-                try:
-                    chunks: list[RetrievedChunk] = await retrieve_fn(question)
-                    contexts = [_chunk_to_dict(chunk, idx + 1) for idx, chunk in enumerate(chunks)]
-                except Exception as exc:
-                    retrieval_error = f"{exc.__class__.__name__}: {exc}"[:300]
-                    retrieval_failed = True
-                    contexts = []
-            retrieval_latency = max(0, int((time.perf_counter() - retrieval_start) * 1000))
+                outcome = await target.retrieve(case, spec)
+            retrieval_latency_ms = int((time.perf_counter() - t_retrieval) * 1000)
+            retrieval_applicable = bool(outcome.retrieval_applicable)
+            context_source = str(outcome.context_source or "retrieved")
+            contexts_by_source = outcome.contexts_by_source
+            retrieval_contexts = outcome.retrieval_contexts
+            trace = dict(outcome.trace)
+            prompt_materials = dict(outcome.prompt_materials or {})
+        except Exception as exc:
+            retrieval_error = f"{exc.__class__.__name__}: {exc}"[:300]
+            error_msg = f"检索失败: {retrieval_error}"
+            retrieval_applicable = bool(getattr(target, "retrieval_applicable", False))
+            context_source = str(getattr(target, "context_source", "") or "retrieved")
+            prompt_materials = {}
+            trace = {
+                "eval_target": adapter_requested,
+                "retrieval_applicable": retrieval_applicable,
+                "context_source": context_source,
+                "degraded": {"degraded": True, "reasons": ["retrieval_error"]},
+                "retrieval_error": retrieval_error,
+            }
 
-            contexts_text = "\n".join(
-                f"{item.get('title') or ''}\n{item.get('content') or ''}" for item in contexts
-            )
-            retrieval_hit = match_retrieval(retrieval_keywords, contexts_text)
-            retrieval_metrics = compute_retrieval_metrics(
-                retrieved_contexts=contexts,
-                relevant_doc_ids=relevant_doc_ids,
-                relevant_doc_scores=relevant_doc_scores,
-                reference_contexts=reference_contexts,
-                k_values=ks,
-            )
-            metrics["retrieval_latency_ms"] = retrieval_latency
-            metrics["retrieval_hit"] = retrieval_hit
-            metrics["retrieval_metrics"] = retrieval_metrics
-            metrics["retrieval_mode"] = (
-                "fixed" if fixed_mode else ("agent" if run.target_type == "agent" else "sandbox")
-            )
+        # adapter alias 标记
+        trace["eval_target"] = adapter_requested
+        if adapter_requested == "end_to_end":
+            trace["retrieval_adapter"] = effective_adapter
+            trace["is_production"] = bool(getattr(target, "is_production", False))
+        trace["retrieval_applicable"] = retrieval_applicable
+        trace["context_source"] = context_source
 
-            if retrieval_failed:
-                error_msg = f"检索失败: {retrieval_error}"
-                metrics.update(
-                    {
-                        "judge_enabled": False,
-                        "deterministic_passed": False,
-                        "rule_pass_rate": 0.0,
-                        "retrieval_hit": None,
-                        "retrieval_error": retrieval_error,
-                        "error_type": "retrieval",
-                        "generation_latency_ms": 0,
-                        "latency_ms": retrieval_latency,
-                        "prompt_tokens": 0,
-                        "completion_tokens": 0,
-                        "total_tokens": 0,
-                        "judge_latency_ms": 0,
-                        "total_latency_ms": retrieval_latency,
-                        "judge_prompt_tokens": 0,
-                        "judge_completion_tokens": 0,
-                        "judge_tokens": 0,
-                        "eval_total_tokens": 0,
-                        "judge_error": False,
-                        "answer_chars": 0,
-                    }
-                )
-                judge_scores = {"enabled": False, "reason": "retrieval_error"}
-                passed = False
-                score = 0.0
-            elif task == "retrieval":
-                pass_hit = bool((retrieval_metrics.get("hit") or {}).get(str(pass_k)))
-                pass_ndcg = float((retrieval_metrics.get("ndcg") or {}).get(str(pass_k)) or 0.0)
-                passed = pass_hit
-                score = round(pass_ndcg, 4)
-                checks_results = []
-                judge_scores = {"enabled": False}
-                metrics.update(
-                    {
-                        "deterministic_passed": passed,
-                        "rule_pass_rate": 1.0 if passed else 0.0,
-                        "retrieval_error": None,
-                        "generation_latency_ms": 0,
-                        "latency_ms": retrieval_latency,
-                        "prompt_tokens": 0,
-                        "completion_tokens": 0,
-                        "total_tokens": 0,
-                        "judge_latency_ms": 0,
-                        "total_latency_ms": retrieval_latency,
-                        "judge_prompt_tokens": 0,
-                        "judge_completion_tokens": 0,
-                        "judge_tokens": 0,
-                        "eval_total_tokens": 0,
-                        "judge_error": False,
-                        "answer_chars": 0,
-                    }
-                )
+        # 2) 检索指标（只有 retrieval_applicable 且 context_source=retrieved 才计算）
+        rm = compute_retrieval_metrics(
+            retrieved_contexts=retrieval_contexts,
+            relevant_doc_ids=list(case.get("relevant_doc_ids") or []),
+            relevant_doc_scores=dict(case.get("relevant_doc_scores") or {}),
+            reference_contexts=list(case.get("reference_contexts") or []),
+            gold_docs=gold_docs,
+            gold_evidence=gold_evidence,
+            k_values=ks,
+            retrieval_applicable=retrieval_applicable,
+            context_source=context_source,
+        )
+        contexts_text = "\n".join(
+            f"{item.get('title') or ''}\n{item.get('content') or ''}"
+            for item in (retrieval_contexts or [])
+        )
+        metrics.update(
+            {
+                "retrieval_latency_ms": retrieval_latency_ms,
+                "retrieval_hit": match_retrieval(retrieval_keywords, contexts_text),
+                "retrieval_metrics": rm,
+                "retrieval_error": retrieval_error,
+                "context_source": context_source,
+                "retrieval_applicable": retrieval_applicable,
+                **_embedding_metrics_from_trace(trace),
+            }
+        )
+
+        if retrieval_error:
+            passed = False
+            score = 0.0
+            judge_scores = {"enabled": False, "reason": "retrieval_error"}
+            checks_results = []
+            metrics.update(
+                {
+                    "deterministic_passed": False,
+                    "rule_pass_rate": 0.0,
+                    "latency_ms": retrieval_latency_ms,
+                    "total_latency_ms": retrieval_latency_ms,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                    "judge_prompt_tokens": 0,
+                    "judge_completion_tokens": 0,
+                    "judge_tokens": 0,
+                    "eval_total_tokens": 0,
+                    "judge_error": False,
+                    "answer_chars": 0,
+                }
+            )
+        elif task == "retrieval":
+            # retrieval 任务：只做检索与检索指标，不生成/不裁判
+            behavior_pass = False
+            if expected_behavior in ("abstain", "insufficient_evidence", "unauthorized_empty"):
+                behavior_pass = not retrieval_contexts
+                passed = behavior_pass
+                score = 1.0 if passed else 0.0
             else:
-                prompt_chunks = _contexts_to_chunks(contexts)
-                messages, harness_stats, harness_contexts = await _build_messages_for_case(
-                    case_question=question,
-                    history=history,
+                hit = bool((rm.get("hit") or {}).get(str(cutoff), False))
+                passed = bool(hit)
+                primary_value = primary_metric_value({"retrieval_metrics": rm}, primary_metric)
+                score = float(primary_value) if primary_value is not None else (1.0 if passed else 0.0)
+            checks_results = []
+            judge_scores = {"enabled": False}
+            metrics.update(
+                {
+                    "deterministic_passed": passed,
+                    "rule_pass_rate": 1.0 if passed else 0.0,
+                    "behavior_pass": behavior_pass if expected_behavior != "answer" else None,
+                    "latency_ms": retrieval_latency_ms,
+                    "total_latency_ms": retrieval_latency_ms,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                    "judge_prompt_tokens": 0,
+                    "judge_completion_tokens": 0,
+                    "judge_tokens": 0,
+                    "eval_total_tokens": 0,
+                    "judge_error": False,
+                    "answer_chars": 0,
+                }
+            )
+        else:
+            # rag / prompt_behavior：生成 + 规则 + 可选裁判
+            # fixed 目标下仅把 fixed contexts 作为 knowledge；harness 材料通过 prompt_materials 注入
+            fixed_contexts = list(prompt_materials.get("fixed_contexts") or [])
+            if context_source == "fixed":
+                prompt_contexts = fixed_contexts
+            elif context_source == "harness":
+                prompt_contexts = []
+            else:
+                prompt_contexts = list(retrieval_contexts or [])
+            judge_contexts = prompt_contexts
+            if context_source == "harness":
+                judge_contexts = list(contexts_by_source.get("harness") or [])
+            try:
+                messages, harness_stats = build_case_messages(
+                    case=case,
                     instructions=instructions,
-                    chunks=prompt_chunks,
+                    contexts=prompt_contexts,
                     settings=self._settings,
-                    case_metadata=case_metadata,
+                    prompt_materials=prompt_materials,
                 )
-                metrics["harness"] = harness_stats
-                if harness_contexts:
-                    contexts = [*contexts, *harness_contexts]
+                metrics["prompt_build"] = harness_stats
                 chat = await self._llm.chat_with_usage(
-                    cast(list[ChatCompletionMessageParam], messages),
-                    temperature=getattr(self._settings, "eval_answer_temperature", 0.0),
+                    messages,
+                    temperature=float(
+                        (spec.get("generation") or {}).get(
+                            "temperature", getattr(self._settings, "eval_answer_temperature", 0.0)
+                        )
+                    ),
                 )
-                answer = str(chat.content or "").strip()
+                answer = str(getattr(chat, "content", "") or "").strip()
                 latency_ms = max(0, int((time.perf_counter() - started) * 1000))
-
-                checks_results, rule_rate = evaluate_checks(
-                    list(snapshot.get("checks") or []), answer
-                )
+                checks_results, rule_rate = evaluate_checks(checks_spec, answer)
                 deterministic_passed = all(item["passed"] for item in checks_results)
-
                 judge_error = False
                 judge_avg: float | None = None
                 judge_latency_ms = 0
@@ -771,7 +558,7 @@ class AgentEvalRunner:
                             history=history,
                             instructions=instructions,
                             expected_answer=expected_for_judge,
-                            contexts=contexts,
+                            contexts=judge_contexts,
                             answer=answer,
                         )
                         judge_scores = {**judged, "enabled": True}
@@ -783,17 +570,11 @@ class AgentEvalRunner:
                         judge_completion_tokens = int(judged.get("completion_tokens") or 0)
                     except Exception as exc:
                         judge_error = True
-                        judge_scores = {
-                            "enabled": True,
-                            "error": True,
-                            "reason": str(exc)[:300],
-                        }
-
+                        judge_scores = {"enabled": True, "error": True, "reason": str(exc)[:300]}
                 judge_ok = True
                 if judge_enabled:
-                    judge_ok = (
-                        not judge_error
-                        and all(judge_scores.get(dim) == 1 for dim in JUDGE_DIMENSIONS)
+                    judge_ok = not judge_error and all(
+                        judge_scores.get(dim) == 1 for dim in JUDGE_DIMENSIONS
                     )
                 passed = deterministic_passed and judge_ok
                 score = compute_case_score(rule_rate, judge_avg, judge_enabled)
@@ -805,7 +586,6 @@ class AgentEvalRunner:
                     {
                         "deterministic_passed": deterministic_passed,
                         "rule_pass_rate": round(rule_rate, 4),
-                        "retrieval_error": None,
                         "generation_latency_ms": int(getattr(chat, "latency_ms", 0) or 0),
                         "latency_ms": latency_ms,
                         "prompt_tokens": int(getattr(chat, "prompt_tokens", 0) or 0),
@@ -821,148 +601,75 @@ class AgentEvalRunner:
                         "judge_error": judge_error,
                     }
                 )
-                if accepted_answers:
-                    metrics["case_meta"] = {
-                        **case_metadata,
-                        "accepted_answers_count": len(accepted_answers),
+            except Exception as exc:
+                error_msg = f"{exc.__class__.__name__}: {exc}"[:500]
+                logger.warning(
+                    "评测用例执行异常 case=%s err=%s",
+                    case.get("case_key", "?"),
+                    error_msg,
+                )
+                metrics.update(
+                    {
+                        "deterministic_passed": False,
+                        "rule_pass_rate": 0.0,
+                        "latency_ms": max(0, int((time.perf_counter() - started) * 1000)),
+                        "prompt_tokens": 0,
+                        "completion_tokens": 0,
+                        "total_tokens": 0,
+                        "judge_prompt_tokens": 0,
+                        "judge_completion_tokens": 0,
+                        "judge_tokens": 0,
+                        "eval_total_tokens": 0,
+                        "judge_error": False,
                     }
-        except Exception as exc:
-            error_msg = f"{exc.__class__.__name__}: {exc}"[:500]
-            logger.warning("评测用例执行异常 case=%s err=%s", getattr(case, "case_key", "?"), error_msg)
-            metrics.update(
-                {
-                    "deterministic_passed": False,
-                    "rule_pass_rate": 0.0,
-                    "retrieval_hit": None,
-                    "latency_ms": max(0, int((time.perf_counter() - started) * 1000)),
-                    "prompt_tokens": 0,
-                    "completion_tokens": 0,
-                    "total_tokens": 0,
-                    "judge_prompt_tokens": 0,
-                    "judge_completion_tokens": 0,
-                    "judge_tokens": 0,
-                    "eval_total_tokens": 0,
-                    "judge_error": False,
-                }
-            )
-            judge_scores = {"enabled": False}
-            passed = False
-            score = 0.0
+                )
+                judge_scores = {"enabled": False}
+                passed = False
+                score = 0.0
+
+        # 3) 确定性归因
+        attribution = attribute_case(
+            task=task,
+            retrieval_applicable=retrieval_applicable,
+            context_source=context_source,
+            passed=passed,
+            expected_behavior=expected_behavior,
+            gold_docs=gold_docs,
+            gold_evidence=gold_evidence,
+            retrieved_contexts=retrieval_contexts,
+            trace=trace,
+            retrieval_metrics=rm,
+            retrieval_cutoff=cutoff,
+            error_msg=error_msg,
+            retrieval_error=retrieval_error,
+            judge_error=bool(metrics.get("judge_error") or judge_scores.get("error")),
+            answer=answer,
+        )
+        trace["attribution"] = attribution
+        metrics["attribution"] = attribution
 
         values: dict[str, Any] = {
             "run_id": int(run.id),
-            "case_id": int(getattr(case, "id", 0) or 0) or None,
-            "case_key": str(snapshot.get("case_key") or ""),
-            "case_name": str(snapshot.get("name") or ""),
-            "category": str(snapshot.get("category") or ""),
-            "order_index": int(getattr(case, "order_index", 0) or 0),
+            "case_id": int(case.get("id") or 0) or None,
+            "case_key": str(case.get("case_key") or ""),
+            "case_name": str(case.get("name") or ""),
+            "category": str(case.get("category") or ""),
+            "order_index": int(case.get("order_index") or 0),
             "question": question,
             "trial_index": int(trial_index),
             "passed": bool(passed),
-            "score": float(score),
+            "score": round(float(score), 4),
             "answer": answer,
-            "retrieved_contexts": contexts,
+            "retrieved_contexts": retrieval_contexts,
             "deterministic_checks": checks_results,
             "judge_scores": judge_scores,
             "metrics": metrics,
+            "trace": trace,
+            "contexts_by_source": contexts_by_source,
+            "slices": slices,
             "case_snapshot": snapshot,
             "error_msg": error_msg,
         }
         await self._repo.insert_result(**values)
         await self._repo.increment_progress(int(run.id))
         return values
-
-    # 【RAG-56】执行一次评测 run:claim 幂等闸 → 准备目标 → 并发跑全部 case/trial → 聚合指标落库.
-    #
-    # 【执行流程】先 claim_run 把 queued 原子改为 running(重复消费拿不到直接返回);加载数据集与用例;
-    # 准备检索器(sandbox corpus/fixture / agent 真实 Milvus+PG);按 case*trial 生成任务,用
-    # eval_case_concurrency 信号量限并发,逐题结果落库并推进度;全部完成后聚合指标写 metrics_json
-    # 置 completed;任何外层异常置 failed 并记录 error_msg,不让 worker 崩溃.
-    async def run(self, run_id: int) -> None:
-        run = await self._repo.claim_run(run_id)
-        if run is None:
-            logger.info("评测 run 已被领取或不存在,跳过 run=%s", run_id)
-            return
-        try:
-            dataset = (
-                await self._repo.get_dataset(int(run.dataset_id))
-                if run.dataset_id is not None
-                else None
-            )
-            if dataset is None:
-                raise RuntimeError(f"评测集不存在: {run.dataset_id}")
-            cases = await self._repo.list_cases(int(dataset.id))
-            if not cases:
-                raise RuntimeError("评测集没有可用用例")
-            task = str(getattr(dataset, "task", "rag") or "rag")
-            fixture = dataset.fixture or {}
-            retrieval_cfg = dict(fixture.get("retrieval") or {})
-            k_values = [
-                int(k)
-                for k in (retrieval_cfg.get("k_values") or list(DEFAULT_K_VALUES))
-                if int(k) > 0
-            ]
-            pass_k = int(retrieval_cfg.get("pass_k") or DEFAULT_PASS_K)
-            instructions, retrieve_fn, corpus_lookup = await self._prepare_target(run, dataset, cases)
-
-            semaphore = asyncio.Semaphore(max(1, int(self._settings.eval_case_concurrency)))
-            tasks: list[asyncio.Task[dict[str, Any]]] = []
-
-            async def _guarded(case: AgentEvalCase, trial_index: int) -> dict[str, Any]:
-                async with semaphore:
-                    return await self._run_one(
-                        run=run,
-                        case=case,
-                        trial_index=trial_index,
-                        instructions=instructions,
-                        retrieve_fn=retrieve_fn,
-                        task=task,
-                        k_values=k_values,
-                        pass_k=pass_k,
-                        corpus_lookup=corpus_lookup,
-                    )
-
-            for trial_index in range(1, int(run.trials or 1) + 1):
-                for case in cases:
-                    tasks.append(asyncio.create_task(_guarded(case, trial_index)))
-            raw_results = await asyncio.gather(*tasks)
-            metrics = aggregate_results(raw_results)
-            answer_model = str(getattr(self._llm, "chat_model", "unknown"))
-            judge_model = self._judge.model
-            judge_independent = bool(
-                self._judge_llm is not self._llm and judge_model != answer_model
-            )
-            effective_top_k = (
-                max([self._settings.rag_top_k, *k_values]) if task == "retrieval" else self._settings.rag_top_k
-            )
-            metrics.update(
-                {
-                    "answer_model": answer_model,
-                    "judge_model": judge_model,
-                    "judge_independent": judge_independent,
-                    "judge_prompt_hash": _judge_prompt_hash(),
-                    "dataset_version": run.dataset_version,
-                    "dataset_seed_hash": fixture.get("seed_hash"),
-                    "dataset_schema_version": str(getattr(dataset, "schema_version", "1.0")),
-                    "dataset_task": task,
-                    "target_type": run.target_type,
-                    "target_agent_id": run.target_agent_id,
-                    "target_agent_name": run.target_agent_name,
-                    "trials": int(run.trials or 1),
-                    "concurrency": int(self._settings.eval_case_concurrency),
-                    "retrieval_config": {"k_values": k_values, "pass_k": pass_k, "top_k": effective_top_k},
-                    "answer_temperature": float(getattr(self._settings, "eval_answer_temperature", 0.0)),
-                }
-            )
-            await self._repo.finish_run(run_id, metrics)
-            logger.info(
-                "评测完成 run=%s cases=%s trials=%s pass_rate=%s overall=%s",
-                run_id,
-                metrics.get("total_cases"),
-                metrics.get("total_trials"),
-                metrics.get("pass_rate"),
-                metrics.get("overall_score"),
-            )
-        except Exception as exc:
-            logger.exception("评测运行失败 run=%s", run_id)
-            await self._repo.mark_run_failed(run_id, f"{exc.__class__.__name__}: {exc}")

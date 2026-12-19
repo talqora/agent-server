@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -87,22 +88,44 @@ class KnowledgeRetriever:
         top_k: int,
         *,
         expand_context: bool = False,
+        trace_out: dict[str, Any] | None = None,
     ) -> list[RetrievedChunk]:
         """在当前用户自己的知识库范围内检索;非本人/未授权 KB 自动被过滤.
 
         expand_context=True 时对命中文档做相邻分片扩展(例如属性表被切碎成多行 chunk 时,
         命中描述片段也能带出后面的默认值表格分片),并在扩展候选上做轻量词面重排。
+        trace_out 非空时原地写入分阶段耗时/候选数/授权范围等诊断(不含正文)。
         """
         text = query.strip()
         if not text or top_k <= 0 or not kb_ids:
             return []
+        trace = trace_out if trace_out is not None else {}
+        t_start = time.perf_counter()
         allowed = await self._repo.list_owned_kb_ids(owner_user_id, kb_ids)
+        trace["auth"] = {"owner_user_id": int(owner_user_id), "kb_ids": list(allowed), "authorized_kb_ids": list(allowed)}
         if not allowed:
+            trace["timings_ms"] = {"total": int((time.perf_counter() - t_start) * 1000)}
+            trace["candidates"] = 0
+            trace["hydrated"] = 0
             return []
-        vector = (await self._llm.embed([text]))[0]
+        t_embed = time.perf_counter()
+        embed_out = self._llm.embed([text])
+        embed_result = await embed_out if hasattr(embed_out, "__await__") else embed_out
+        vector = embed_result[0]
+        embed_ms = int((time.perf_counter() - t_embed) * 1000)
+        t_search = time.perf_counter()
         hits = await self._store.search_authorized(owner_user_id, allowed, vector, top_k)
+        search_ms = int((time.perf_counter() - t_search) * 1000)
         if not hits:
+            trace["timings_ms"] = {
+                "embed": embed_ms,
+                "search": search_ms,
+                "total": int((time.perf_counter() - t_start) * 1000),
+            }
+            trace["candidates"] = 0
+            trace["hydrated"] = 0
             return []
+        t_pg = time.perf_counter()
         allowed_set = set(allowed)
         chunk_ids = [h.chunk_id for h in hits]
         rows = await self._repo.get_chunks_by_ids(kb_ids=allowed, chunk_ids=chunk_ids)
@@ -119,8 +142,10 @@ class KnowledgeRetriever:
                 for source_id, title in mapping.items():
                     titles[(source_type, source_id)] = title
         kb_names = await self._repo.get_kb_names(allowed)
+        pg_ms = int((time.perf_counter() - t_pg) * 1000)
 
         def _to_chunk(row: Any, score: float) -> RetrievedChunk:
+            doc_id = str(getattr(row, "doc_id", "") or "")
             return RetrievedChunk(
                 chunk_id=int(row.id),
                 chunk_index=int(row.chunk_index),
@@ -131,17 +156,37 @@ class KnowledgeRetriever:
                 title=titles.get((row.source_type, int(row.source_id)), ""),
                 kb_id=int(row.kb_id),
                 kb_name=kb_names.get(int(row.kb_id), ""),
+                doc_id=doc_id,
+                context_id=f"{doc_id}#{int(row.chunk_index)}" if doc_id else "",
             )
 
         results: list[RetrievedChunk] = []
+        dropped = 0
         for hit in hits:
             if hit.owner_user_id != int(owner_user_id) or hit.kb_id not in allowed_set:
+                dropped += 1
                 continue
             row = by_id.get(hit.chunk_id)
             if row is None or int(row.kb_id) != hit.kb_id:
+                dropped += 1
                 continue
             results.append(_to_chunk(row, hit.score))
         results.sort(key=lambda item: item.score, reverse=True)
+        trace["timings_ms"] = {
+            "embed": embed_ms,
+            "search": search_ms,
+            "pg": pg_ms,
+            "total": int((time.perf_counter() - t_start) * 1000),
+        }
+        trace["candidates"] = len(hits)
+        trace["hydrated"] = len(results)
+        trace["dropped_by_hydrate_guard"] = dropped
+        trace["top_scores"] = [round(float(h.score), 4) for h in hits[: min(10, len(hits))]]
+        trace["filter"] = {
+            "owner_user_id": int(owner_user_id),
+            "allowed_kb_ids": list(allowed),
+            "applied": True,
+        }
 
         if expand_context and results:
             query_terms = _lexical_terms(text)
@@ -197,13 +242,25 @@ class KnowledgeRetriever:
         top_k: int,
         *,
         expand_context: bool = False,
+        trace_out: dict[str, Any] | None = None,
     ) -> list[RetrievedChunk]:
         """按 Agent 的显式授权知识库检索;无授权返回空,不访问 Milvus/LLM."""
         kb_ids = await self._repo.get_agent_authorized_kb_ids(
             agent_id=agent_id, owner_user_id=owner_user_id
         )
+        if trace_out is not None:
+            trace_out["auth"] = {
+                "agent_id": int(agent_id),
+                "owner_user_id": int(owner_user_id),
+                "kb_ids": list(kb_ids),
+            }
         if not kb_ids:
             return []
         return await self.retrieve(
-            owner_user_id, kb_ids, query, top_k, expand_context=expand_context
+            owner_user_id,
+            kb_ids,
+            query,
+            top_k,
+            expand_context=expand_context,
+            trace_out=trace_out,
         )

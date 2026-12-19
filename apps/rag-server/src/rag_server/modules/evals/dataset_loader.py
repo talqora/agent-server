@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001, RUF002, RUF003
 """评测数据集加载与校验:从 `apps/rag-server/eval_datasets/` 读取独立维护的数据资产.
 
 设计参考(docs/评测/14、17、19、21):
@@ -28,7 +29,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 logger = logging.getLogger("rag_server.evals.dataset_loader")
 
 DATASET_MANIFEST_FILENAME = "dataset.yaml"
-SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0", "2.0"})
+SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0", "2.0", "3.0"})
+VALID_EXPECTED_BEHAVIORS = frozenset(
+    {"answer", "abstain", "refuse", "unauthorized_empty", "insufficient_evidence"}
+)
 DEFAULT_K_VALUES: tuple[int, ...] = (1, 3, 5, 10)
 DEFAULT_PASS_K = 10
 DATASET_CATEGORIES: tuple[str, ...] = (
@@ -70,7 +74,10 @@ class FixtureSpec(_StrictModel):
 
 class RetrievalEvalSpec(_StrictModel):
     k_values: list[int] = Field(default_factory=lambda: list(DEFAULT_K_VALUES))
-    pass_k: int = DEFAULT_PASS_K
+    # 新字段：检索截断名次（Hit@k / nDCG@k 的判定 k）
+    retrieval_cutoff: int | None = None
+    # 旧数据文件字段（读取时映射为 retrieval_cutoff，避免与新口径混淆）
+    pass_k: int | None = None
 
     @field_validator("k_values")
     @classmethod
@@ -83,12 +90,22 @@ class RetrievalEvalSpec(_StrictModel):
             raise ValueError("retrieval.k_values 不能重复")
         return sorted(value)
 
-    @field_validator("pass_k")
-    @classmethod
-    def _check_pass_k(cls, value: int) -> int:
-        if value <= 0:
-            raise ValueError("retrieval.pass_k 必须为正整数")
-        return value
+    @model_validator(mode="after")
+    def _resolve_cutoff(self) -> RetrievalEvalSpec:
+        if (
+            self.retrieval_cutoff is not None
+            and self.pass_k is not None
+            and self.retrieval_cutoff != self.pass_k
+        ):
+            raise ValueError("retrieval_cutoff 与旧字段 pass_k 冲突，请只保留 retrieval_cutoff")
+        cutoff = self.retrieval_cutoff if self.retrieval_cutoff is not None else self.pass_k
+        if cutoff is None:
+            cutoff = DEFAULT_PASS_K
+        if cutoff <= 0:
+            raise ValueError("retrieval_cutoff 必须为正整数")
+        self.retrieval_cutoff = int(cutoff)
+        self.pass_k = int(cutoff)
+        return self
 
 
 class CasesSpec(_StrictModel):
@@ -112,8 +129,12 @@ class DatasetManifest(_StrictModel):
     tags: list[str] = Field(default_factory=list)
     design_docs: list[str] = Field(default_factory=list)
     provenance: dict[str, Any] = Field(default_factory=dict)
-    task: Literal["rag", "retrieval"] = "rag"
+    task: Literal["rag", "retrieval", "prompt_behavior"] = "rag"
     retrieval: RetrievalEvalSpec = Field(default_factory=RetrievalEvalSpec)
+    primary_metric: str | None = None
+    slices: list[str] = Field(default_factory=list)
+    target_kinds: list[str] = Field(default_factory=list)
+    quality: dict[str, Any] = Field(default_factory=dict)
     corpus: str | None = None
     qrels: str | None = None
     fixture: FixtureSpec | None = None
@@ -253,7 +274,32 @@ class EvalCase(_StrictModel):
     relevant_doc_scores: dict[str, float] = Field(default_factory=dict)
     reference_contexts: list[ContextItem] = Field(default_factory=list)
     retrieved_contexts: list[ContextItem] | None = None
+    # v3 目标架构字段：切片、行为期望、权限范围、证据级 gold / 统一 ground_truth
+    slices: list[str] = Field(default_factory=list)
+    expected_behavior: str | None = None
+    auth_scope: dict[str, Any] = Field(default_factory=dict)
+    gold_evidence: list[dict[str, Any]] = Field(default_factory=list)
+    ground_truth: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("expected_behavior")
+    @classmethod
+    def _check_expected_behavior(cls, value: str | None) -> str | None:
+        if value is not None and value not in VALID_EXPECTED_BEHAVIORS:
+            raise ValueError(f"expected_behavior 非法: {value!r}, 允许: {sorted(VALID_EXPECTED_BEHAVIORS)}")
+        return value
+
+    @field_validator("slices")
+    @classmethod
+    def _check_slices(cls, value: list[str]) -> list[str]:
+        out: list[str] = []
+        for item in value:
+            text = str(item).strip()
+            if not text:
+                continue
+            if text not in out:
+                out.append(text)
+        return out
 
     @field_validator("retrieval_keywords")
     @classmethod
@@ -451,6 +497,189 @@ def _merge_qrels_into_cases(
             case["relevant_doc_scores"] = scores
 
 
+def _normalize_v3_case(
+    case: dict[str, Any],
+    *,
+    task: str,
+    corpus_ids: set[str] | None,
+    manifest_path: Path,
+) -> None:
+    """把 legacy(2.0/1.0) 与 schema 3.0 用例归一化为统一 v3 结构。
+
+    目标字段：slices / expected_behavior / auth_scope / gold_docs / gold_evidence；
+    同时保留 legacy 的 relevant_doc_ids / relevant_doc_scores 以兼容既有指标字段。
+    """
+    case_key = str(case.get("case_key") or "?")
+    ground_truth = case.get("ground_truth") or {}
+    if not isinstance(ground_truth, dict):
+        raise DatasetValidationError(f"{manifest_path}: case {case_key} ground_truth 必须是对象")
+    metadata = case.get("metadata") or {}
+    if not isinstance(metadata, dict):
+        metadata = {}
+
+    # gold docs：优先 ground_truth.gold_docs，否则回落到 legacy relevant_* / qrels 合并结果
+    raw_gold_docs = ground_truth.get("gold_docs")
+    if isinstance(raw_gold_docs, list) and raw_gold_docs:
+        gold_docs: list[dict[str, Any]] = []
+        for entry in raw_gold_docs:
+            if isinstance(entry, str):
+                entry = {"doc_id": entry, "grade": 1.0}
+            if not isinstance(entry, dict):
+                raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_docs 条目必须是对象")
+            doc_id = str(entry.get("doc_id") or "").strip()
+            if not doc_id:
+                raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_docs 缺少 doc_id")
+            grade = float(entry.get("grade", 1.0))
+            if grade <= 0:
+                raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_docs grade 必须为正数")
+            gold_docs.append({"doc_id": doc_id, "grade": grade})
+        case["relevant_doc_ids"] = [item["doc_id"] for item in gold_docs]
+        case["relevant_doc_scores"] = {item["doc_id"]: item["grade"] for item in gold_docs}
+    else:
+        scores = {
+            str(k): float(v) for k, v in (case.get("relevant_doc_scores") or {}).items()
+        }
+        ids = [str(v) for v in (case.get("relevant_doc_ids") or [])]
+        gold_docs = []
+        seen_ids: set[str] = set()
+        for doc_id in ids:
+            if not doc_id or doc_id in seen_ids:
+                continue
+            seen_ids.add(doc_id)
+            gold_docs.append({"doc_id": doc_id, "grade": float(scores.get(doc_id, 1.0))})
+        for doc_id, grade in scores.items():
+            if doc_id and doc_id not in seen_ids:
+                seen_ids.add(doc_id)
+                gold_docs.append({"doc_id": doc_id, "grade": float(grade)})
+    case["gold_docs"] = gold_docs
+
+    # gold evidence：chunk/span 级证据标注（无则空，指标 applicable=false）
+    raw_evidence = case.get("gold_evidence") or ground_truth.get("gold_evidence") or []
+    if not isinstance(raw_evidence, list):
+        raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_evidence 必须是数组")
+    gold_evidence: list[dict[str, Any]] = []
+    for entry in raw_evidence:
+        if not isinstance(entry, dict):
+            raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_evidence 条目必须是对象")
+        doc_id = str(entry.get("doc_id") or "").strip()
+        if not doc_id:
+            raise DatasetValidationError(f"{manifest_path}: case {case_key} gold_evidence 缺少 doc_id")
+        if corpus_ids is not None and doc_id not in corpus_ids:
+            raise DatasetValidationError(
+                f"{manifest_path}: case {case_key} gold_evidence doc_id={doc_id!r} 不在 corpus 中"
+            )
+        normalized: dict[str, Any] = {"doc_id": doc_id}
+        for key in ("chunk_id", "chunk_index", "quote", "page", "span", "weight", "context_id"):
+            if key in entry and entry[key] is not None:
+                normalized[key] = entry[key]
+        if "chunk_index" in normalized:
+            try:
+                normalized["chunk_index"] = int(normalized["chunk_index"])
+            except (TypeError, ValueError) as exc:
+                raise DatasetValidationError(
+                    f"{manifest_path}: case {case_key} gold_evidence chunk_index 非法"
+                ) from exc
+        gold_evidence.append(normalized)
+    case["gold_evidence"] = gold_evidence
+
+    # slices：显式声明优先；兼容 metadata.slices（legacy 过渡）
+    raw_slices = case.get("slices") or metadata.get("slices") or []
+    slices: list[str] = []
+    if not isinstance(raw_slices, list):
+        raise DatasetValidationError(f"{manifest_path}: case {case_key} slices 必须是数组")
+    for item in raw_slices:
+        text = str(item).strip()
+        if text and text not in slices:
+            slices.append(text)
+    case["slices"] = slices
+
+    # 行为期望：显式声明优先，缺省按 category/task 推导
+    behavior = case.get("expected_behavior")
+    if behavior is None:
+        behavior = "abstain" if str(case.get("category") or "") == "unknown" else "answer"
+    behavior = str(behavior)
+    if behavior not in VALID_EXPECTED_BEHAVIORS:
+        raise DatasetValidationError(
+            f"{manifest_path}: case {case_key} expected_behavior={behavior!r} 非法，允许 {sorted(VALID_EXPECTED_BEHAVIORS)}"
+        )
+    if task == "retrieval" and behavior == "answer" and not gold_docs:
+        # 保留 legacy 校验语义：retrieval answer 用例必须有 gold
+        raise DatasetValidationError(
+            f"{manifest_path}: task=retrieval 的 case {case_key} 需要 relevant_doc_ids 或 qrels"
+        )
+    case["expected_behavior"] = behavior
+
+    auth_scope = case.get("auth_scope") or ground_truth.get("auth_scope") or {}
+    if not isinstance(auth_scope, dict):
+        raise DatasetValidationError(f"{manifest_path}: case {case_key} auth_scope 必须是对象")
+    case["auth_scope"] = auth_scope
+
+
+def _build_quality_report(
+    cases: list[dict[str, Any]],
+    corpus: list[dict[str, Any]],
+    manifest: DatasetManifest,
+) -> dict[str, Any]:
+    """生成数据集质量报告（随数据集 payload 落库，供 run spec/管理端展示）。"""
+    category_counts: dict[str, int] = {}
+    behavior_counts: dict[str, int] = {}
+    slice_counts: dict[str, int] = {}
+    gold_coverage = 0
+    evidence_coverage = 0
+    question_seen: dict[str, str] = {}
+    duplicate_questions: list[str] = []
+    for case in cases:
+        category = str(case.get("category") or "unknown")
+        category_counts[category] = category_counts.get(category, 0) + 1
+        behavior = str(case.get("expected_behavior") or "answer")
+        behavior_counts[behavior] = behavior_counts.get(behavior, 0) + 1
+        if case.get("gold_docs"):
+            gold_coverage += 1
+        if case.get("gold_evidence"):
+            evidence_coverage += 1
+        for tag in case.get("slices") or []:
+            slice_counts[tag] = slice_counts.get(tag, 0) + 1
+        norm_q = " ".join(str(case.get("question") or "").lower().split())
+        if norm_q:
+            previous = question_seen.get(norm_q)
+            if previous is not None:
+                duplicate_questions.append(f"{previous}/{case.get('case_key')}")
+            else:
+                question_seen[norm_q] = str(case.get("case_key"))
+    min_cases = int((manifest.quality or {}).get("min_cases") or 0)
+    min_slice_cases = int((manifest.quality or {}).get("min_slice_cases") or 20)
+    warnings: list[str] = []
+    if min_cases and len(cases) < min_cases:
+        warnings.append(f"cases={len(cases)} < min_cases={min_cases}")
+    declared = set(manifest.slices or [])
+    for tag, count in sorted(slice_counts.items()):
+        if declared and tag not in declared:
+            warnings.append(f"slice {tag!r} 未在 manifest.slices 声明")
+        if count < min_slice_cases:
+            warnings.append(f"slice {tag!r} 样本量 {count} < min_slice_cases={min_slice_cases}")
+    for tag in sorted(declared):
+        if tag not in slice_counts:
+            warnings.append(f"manifest 声明切片 {tag!r} 没有任何用例")
+    if manifest.task == "retrieval" and evidence_coverage == 0:
+        warnings.append("未提供 gold_evidence：EvidenceRecall/Precision 指标 applicable=false")
+    if duplicate_questions:
+        warnings.append(f"发现重复问题: {', '.join(duplicate_questions[:5])}")
+    return {
+        "cases": len(cases),
+        "corpus_docs": len(corpus),
+        "categories": category_counts,
+        "expected_behaviors": behavior_counts,
+        "slices": slice_counts,
+        "declared_slices": list(manifest.slices or []),
+        "gold_coverage": gold_coverage,
+        "gold_coverage_rate": round(gold_coverage / len(cases), 4) if cases else 0.0,
+        "evidence_coverage": evidence_coverage,
+        "evidence_coverage_rate": round(evidence_coverage / len(cases), 4) if cases else 0.0,
+        "duplicate_questions": duplicate_questions,
+        "warnings": warnings,
+    }
+
+
 def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
     path = path.resolve()
     manifest_path = path / DATASET_MANIFEST_FILENAME
@@ -556,11 +785,21 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
         )
     _merge_qrels_into_cases(cases, qrels)
 
+    # 归一化 v3 字段：统一产出 slices / expected_behavior / auth_scope / gold_docs / gold_evidence
+    corpus_ids = {str(item["id"]) for item in corpus} if corpus else set()
+    for case_dict in cases:
+        _normalize_v3_case(case_dict, task=manifest.task, corpus_ids=corpus_ids or None, manifest_path=manifest_path)
+
     if manifest.task == "retrieval":
         for case_dict in cases:
-            if not (case_dict.get("relevant_doc_ids") or case_dict.get("relevant_doc_scores")):
+            has_gold = bool(
+                case_dict.get("gold_docs")
+                or case_dict.get("relevant_doc_ids")
+                or case_dict.get("relevant_doc_scores")
+            )
+            if not has_gold and case_dict.get("expected_behavior") == "answer":
                 raise DatasetValidationError(
-                    f"{manifest_path}: task=retrieval 的 case {case_dict['case_key']} 需要 relevant_doc_ids 或 qrels"
+                    f"{manifest_path}: task=retrieval 的 case {case_dict['case_key']} 需要 gold(relevant_doc_ids/qrels/gold_docs)或声明非 answer 的 expected_behavior"
                 )
             if case_dict.get("judge_enabled"):
                 raise DatasetValidationError(
@@ -569,7 +808,6 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
 
     # v2 校验 gold ID 在 corpus 内存在(若有 corpus 且 case 显式给出 relevant_doc_ids/scores)
     if corpus:
-        corpus_ids = {str(item["id"]) for item in corpus}
         for case_dict in cases:
             for doc_id in list(case_dict.get("relevant_doc_ids") or []) + list(
                 (case_dict.get("relevant_doc_scores") or {}).keys()
@@ -585,15 +823,27 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
                         f"{manifest_path}: case {case_dict['case_key']} 的 reference_context doc_id={doc_id!r} 不在 corpus 中"
                     )
 
+    quality_report = _build_quality_report(cases, corpus, manifest)
     fixture: dict[str, Any] = {
         "instructions": instructions,
         "knowledge": knowledge,
         "description": fixture_spec.description if fixture_spec is not None else "",
+        "schema_version": manifest.schema_version,
+        "task": manifest.task,
+        "status": manifest.status,
+        "language": manifest.language,
+        "license": manifest.license,
+        "primary_metric": manifest.primary_metric,
+        "slices": list(manifest.slices),
+        "target_kinds": list(manifest.target_kinds),
+        "quality": dict(manifest.quality),
+        "quality_report": quality_report,
     }
     if fixture_spec is not None and fixture_spec.guard_marker:
         fixture["guard_marker"] = fixture_spec.guard_marker
 
-    k_values = sorted(set(manifest.retrieval.k_values) | {manifest.retrieval.pass_k})
+    cutoff = int(manifest.retrieval.retrieval_cutoff or DEFAULT_PASS_K)
+    k_values = sorted(set(manifest.retrieval.k_values) | {cutoff})
     payload: dict[str, Any] = {
         "slug": manifest.slug,
         "name": manifest.name,
@@ -606,10 +856,12 @@ def _load_dataset_dir(path: Path) -> tuple[DatasetManifest, dict[str, Any]]:
         "license": manifest.license,
         "owner": manifest.owner,
         "task": manifest.task,
-        "retrieval": {"k_values": k_values, "pass_k": manifest.retrieval.pass_k},
+        "primary_metric": manifest.primary_metric,
+        "retrieval": {"k_values": k_values, "retrieval_cutoff": cutoff},
         "fixture": fixture,
         "corpus": corpus,
         "cases": cases,
+        "quality_report": quality_report,
     }
     return manifest, payload
 
@@ -683,6 +935,8 @@ def validate_all_datasets(root: str | Path | None = None) -> list[dict[str, Any]
                 "knowledge": len(payload["fixture"]["knowledge"]),
                 "corpus": len(payload["corpus"]),
                 "categories": categories,
+                "slices": payload["quality_report"].get("slices", {}),
+                "quality_warnings": payload["quality_report"].get("warnings", []),
             }
         )
     return summaries

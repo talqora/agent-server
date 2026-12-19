@@ -1,12 +1,12 @@
+# ruff: noqa: RUF002, RUF003
 """worker 任务处理器:消费 Pulsar RunJob,按 kind 分派。
 
 - agent_event:run_id=agent-event-<inbound_events.id> → 加载事件行(processed 幂等闸)
   → 仅处理 group_mention → AgentResponder(按 Agent 授权知识库检索);
 - kb_knowledge_ingest:run_id=kb-doc-<knowledge_base_documents.id> → 从 COS 读原文件、
-  解析/切分/embedding/双写分片与向量(状态看 KnowledgeBaseDocument 行);
-- agent_eval:run_id=agent-eval-<agent_eval_runs.id> → 在后台 asyncio 任务中执行评测
-  (不等它跑完就返回,避免长时间评测阻塞群 @ 事件消费)。
+  解析/切分/embedding/双写分片与向量(状态看 KnowledgeBaseDocument 行)。
 
+评测任务（agent_eval）已迁移到独立队列与独立进程 rag-eval-worker，不再由本进程消费。
 异常只记日志不使 worker 崩溃(消息随之 ack,避免毒消息无限重投;回复侧仍有
 clientMsgId 幂等兜底)。
 """
@@ -16,14 +16,12 @@ clientMsgId 幂等兜底)。
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import re
 from typing import Any, cast
 
-from agent_core.billing import billing_local_user_id, billing_subject
+from agent_core.billing import billing_local_user_id
 from agent_core.queue import (
-    RUN_JOB_KIND_AGENT_EVAL,
     RUN_JOB_KIND_AGENT_EVENT,
     RUN_JOB_KIND_AGENT_MEMORY_MANAGE,
     RUN_JOB_KIND_AGENT_MESSAGE_EVENT,
@@ -42,9 +40,6 @@ from rag_server.modules.agents.pipeline import GroupMemoryPipelineService, Group
 from rag_server.modules.agents.repository import AgentRepository
 from rag_server.modules.agents.responder import AgentResponder
 from rag_server.modules.agents.summary import SummaryService, SummaryStore
-from rag_server.modules.evals.judge import build_judge_llm
-from rag_server.modules.evals.repository import EvalRepository
-from rag_server.modules.evals.runner import AgentEvalRunner
 from rag_server.modules.knowledge.ingestion import KnowledgeIngestion
 from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
 from rag_server.modules.knowledge.retriever import KnowledgeRetriever
@@ -124,24 +119,19 @@ class RunProcessor:
                     else None
                 ),
             )
-        self._eval_repo = EvalRepository(ctx.session_factory)
-        self._eval_tasks: set[asyncio.Task[None]] = set()
 
     # 【RAG-11】按 job.kind 把 Pulsar 消费到的任务分派给对应处理器。
     #
     # 【执行流程】agent_event 交给 _process_agent_event;kb_knowledge_ingest 交给 _process_knowledge_ingest;
-    # agent_eval 丢后台任务立即返回(不阻塞消费);agent_summary 交给 _process_summary_job;
-    # agent_memory_manage 交给 _process_memory_manage_job;agent_message_event 交给
-    # _process_message_event_job;其它未知 kind 记警告忽略。
+    # agent_summary 交给 _process_summary_job;agent_memory_manage 交给 _process_memory_manage_job;
+    # agent_message_event 交给 _process_message_event_job;其它未知 kind 记警告忽略。
+    # 评测任务 agent_eval 已迁移到独立评测队列（rag-eval-worker），不在此消费。
     async def process(self, job: RunJob) -> None:
         if job.kind == RUN_JOB_KIND_AGENT_EVENT:
             await self._process_agent_event(job)
             return
         if job.kind == RUN_JOB_KIND_KB_KNOWLEDGE_INGEST:
             await self._process_knowledge_ingest(job)
-            return
-        if job.kind == RUN_JOB_KIND_AGENT_EVAL:
-            self._spawn_eval(job)
             return
         if job.kind == RUN_JOB_KIND_AGENT_SUMMARY:
             await self._process_summary_job(job)
@@ -238,50 +228,6 @@ class RunProcessor:
             )
         except Exception:
             self._logger.exception("agent_memory_manage 作业异常 run=%s", job.run_id)
-
-    # 【RAG-63】把 agent_eval 作业启动为后台任务(评测可能跑数十秒~数分钟,不阻塞群 @ 消费)。
-    #
-    # 【执行流程】从 run_id(agent-eval-<agent_eval_runs.id>)解析 run id,解析失败跳过;
-    # 用 asyncio.create_task 起后台协程并把 task 放进集合防被 GC,完成回调里移除自己。
-    def _spawn_eval(self, job: RunJob) -> None:
-        try:
-            run_id = int(job.run_id.removeprefix("agent-eval-"))
-        except ValueError:
-            self._logger.warning("agent_eval run_id 无法解析,跳过: %s", job.run_id)
-            return
-        task = asyncio.create_task(self._run_eval_job(run_id))
-        self._eval_tasks.add(task)
-        task.add_done_callback(self._eval_tasks.discard)
-
-    # 【RAG-64】后台执行一次评测:清空计费上下文 → 装配(可选独立)裁判客户端 → 跑 AgentEvalRunner。
-    #
-    # 【执行流程】先显式把 billing_subject/billing_local_user_id 置空,保证评测调用不占用户额度;
-    # 调 build_judge_llm 按配置取裁判客户端(未配独立模型复用主 LLM),构造 Runner 执行 run;
-    # 异常兜底把 run 置 failed 并记日志;finally 关闭本任务自建的独立裁判客户端。
-    async def _run_eval_job(self, run_id: int) -> None:
-        billing_subject.set(None)
-        billing_local_user_id.set(None)
-        judge_llm, owned = build_judge_llm(self._ctx.llm, self._ctx.settings)
-        try:
-            runner = AgentEvalRunner(
-                repo=self._eval_repo,
-                agent_repo=self._repo,
-                llm=self._ctx.llm,
-                judge_llm=judge_llm,
-                settings=self._ctx.settings,
-                knowledge_store=self._ctx.knowledge_store,
-                knowledge_repo=self._knowledge_repo,
-            )
-            await runner.run(run_id)
-        except Exception:
-            self._logger.exception("评测任务异常 run=%s", run_id)
-            try:
-                await self._eval_repo.mark_run_failed(run_id, "评测任务异常")
-            except Exception:
-                self._logger.exception("评测任务失败状态回写失败 run=%s", run_id)
-        finally:
-            if owned:
-                await judge_llm.close()
 
     # 【RAG-13】解析 kb_knowledge_ingest 作业并触发对应知识库文档的异步摄取。
     #

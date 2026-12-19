@@ -271,6 +271,7 @@ class KnowledgeBaseRepository:
         content: str,
         token_count: int,
         vector_id: str,
+        doc_id: str | None = None,
     ) -> KnowledgeBaseChunk:
         async with self._sf() as session:
             chunk = KnowledgeBaseChunk(
@@ -281,6 +282,7 @@ class KnowledgeBaseRepository:
                 content=content,
                 token_count=token_count,
                 vector_id=vector_id,
+                doc_id=doc_id,
             )
             session.add(chunk)
             await session.commit()

@@ -1,8 +1,5 @@
-"""评测平台业务服务:数据集自动同步/seed、数据集/用例查询、目标列表、创建运行、运行详情.
-
-写操作只做校验/落库/入队;真正的 LLM/检索评测在 rag-worker 的 agent_eval 后台任务里执行.
-数据集资产统一来自 `eval_datasets/` 目录: 内置回归集(唯一 builtin:true) + 外部/能力集(schema 2.0).
-"""
+# ruff: noqa: RUF001, RUF002
+"""评测平台业务服务 v3：数据集同步 / 不可变 eval_spec / 创建运行 / 报告与对比。"""
 
 from __future__ import annotations
 
@@ -10,10 +7,10 @@ import hashlib
 import json
 import logging
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Any, Protocol
 
 from agent_core.queue import RUN_JOB_KIND_AGENT_EVAL, RunJob
-from sqlalchemy.exc import IntegrityError
 
 from rag_server.db.models import (
     AgentEvalCase,
@@ -29,7 +26,10 @@ from rag_server.modules.evals.dataset_loader import (
     load_builtin_dataset,
     load_datasets,
 )
+from rag_server.modules.evals.report import compare_run_results
 from rag_server.modules.evals.repository import EvalRepository
+from rag_server.modules.evals.spec import build_eval_spec
+from rag_server.modules.evals.targets import resolve_adapter
 from rag_server.settings import Settings
 
 logger = logging.getLogger("rag_server.evals.service")
@@ -50,8 +50,9 @@ def _seed_hash(payload: dict[str, Any]) -> str:
             "version": payload["version"],
             "schema_version": payload.get("schema_version", "1.0"),
             "task": payload.get("task", "rag"),
+            "primary_metric": payload.get("primary_metric"),
             "retrieval": payload.get("retrieval") or {},
-            "fixture": payload["fixture"],
+            "fixture": payload.get("fixture") or {},
             "corpus": payload.get("corpus") or [],
             "cases": payload["cases"],
         },
@@ -70,7 +71,6 @@ def _corpus_hash(corpus: list[dict[str, Any]]) -> str | None:
 
 def _case_attr(case: Any, name: str, default: Any = None) -> Any:
     if name == "metadata":
-        # ORM 模型属性名为 meta(SQLAlchemy Base.metadata 是类属性,不能用 hasattr 判断)
         meta = getattr(case, "meta", None)
         if isinstance(meta, dict):
             return meta or default
@@ -85,6 +85,7 @@ def _case_attr(case: Any, name: str, default: Any = None) -> Any:
 def case_out(case: AgentEvalCase) -> dict[str, Any]:
     fixed_contexts = _case_attr(case, "retrieved_contexts", None)
     reference_contexts = _case_attr(case, "reference_contexts", []) or []
+    meta = dict(_case_attr(case, "metadata", {}) or {})
     return {
         "id": int(case.id),
         "caseKey": str(case.case_key),
@@ -105,7 +106,12 @@ def case_out(case: AgentEvalCase) -> dict[str, Any]:
         "referenceContextCount": len(reference_contexts),
         "retrievedContextCount": len(fixed_contexts) if fixed_contexts is not None else None,
         "hasFixedContexts": fixed_contexts is not None,
-        "metadata": dict(_case_attr(case, "metadata", {}) or {}),
+        "slices": list(meta.get("slices") or []),
+        "expectedBehavior": str(meta.get("expected_behavior") or "answer"),
+        "authScope": dict(meta.get("auth_scope") or {}),
+        "goldDocs": list(meta.get("gold_docs") or []),
+        "goldEvidenceCount": len(meta.get("gold_evidence") or []),
+        "metadata": meta,
         "orderIndex": int(case.order_index),
     }
 
@@ -117,9 +123,9 @@ def dataset_out(dataset: AgentEvalDataset, cases: list[AgentEvalCase]) -> dict[s
     fixture = dataset.fixture or {}
     knowledge = fixture.get("knowledge") or []
     retrieval_cfg = dict(fixture.get("retrieval") or {})
+    cutoff = int(retrieval_cfg.get("retrieval_cutoff") or retrieval_cfg.get("pass_k") or DEFAULT_PASS_K)
     k_values = sorted(
-        {int(k) for k in (retrieval_cfg.get("k_values") or DEFAULT_K_VALUES) if int(k) > 0}
-        | {int(retrieval_cfg.get("pass_k") or DEFAULT_PASS_K)}
+        {int(k) for k in (retrieval_cfg.get("k_values") or DEFAULT_K_VALUES) if int(k) > 0} | {cutoff}
     )
     return {
         "id": int(dataset.id),
@@ -132,15 +138,16 @@ def dataset_out(dataset: AgentEvalDataset, cases: list[AgentEvalCase]) -> dict[s
         "language": str(getattr(dataset, "language", "zh-CN") or "zh-CN"),
         "license": str(getattr(dataset, "license", "internal-use") or "internal-use"),
         "task": str(getattr(dataset, "task", "rag") or "rag"),
+        "primaryMetric": fixture.get("primary_metric"),
         "isBuiltin": bool(dataset.is_builtin),
         "caseCount": len(cases),
         "categories": categories,
         "corpusCount": int(fixture.get("corpus_count") or 0),
         "hasCorpus": bool(fixture.get("corpus_hash")),
-        "retrievalConfig": {
-            "kValues": k_values,
-            "passK": int(retrieval_cfg.get("pass_k") or DEFAULT_PASS_K),
-        },
+        "retrievalConfig": {"kValues": k_values, "retrievalCutoff": cutoff},
+        "slices": list(fixture.get("slices") or []),
+        "targetKinds": list(fixture.get("target_kinds") or []),
+        "qualityReport": dict(fixture.get("quality_report") or {}),
         "fixture": {
             "instructions": str(fixture.get("instructions") or ""),
             "knowledgeCount": len(knowledge),
@@ -157,6 +164,7 @@ def dataset_out(dataset: AgentEvalDataset, cases: list[AgentEvalCase]) -> dict[s
 def run_out(run: AgentEvalRun) -> dict[str, Any]:
     total = int(run.total_cases or 0)
     completed = int(run.completed_cases or 0)
+    eval_spec = dict(getattr(run, "eval_spec", None) or {})
     return {
         "id": int(run.id),
         "datasetId": run.dataset_id,
@@ -170,8 +178,11 @@ def run_out(run: AgentEvalRun) -> dict[str, Any]:
         "totalCases": total,
         "completedCases": completed,
         "progress": round(completed / total, 4) if total else 0.0,
+        "evalSpec": eval_spec,
+        "specHash": str(eval_spec.get("spec_hash") or ""),
         "config": dict(run.config or {}),
         "metrics": dict(run.metrics or {}),
+        "report": dict(run.metrics or {}),
         "errorMsg": run.error_msg,
         "createdAt": _iso(getattr(run, "created_at", None)),
         "startedAt": _iso(getattr(run, "started_at", None)),
@@ -194,9 +205,13 @@ def result_out(row: AgentEvalResult) -> dict[str, Any]:
         "score": round(float(row.score or 0.0), 4),
         "answer": str(row.answer or ""),
         "retrievedContexts": list(row.retrieved_contexts or []),
+        "contextsBySource": dict(getattr(row, "contexts_by_source", None) or {}),
+        "slices": list(getattr(row, "slices", None) or []),
+        "trace": dict(getattr(row, "trace", None) or {}),
         "deterministicChecks": list(row.deterministic_checks or []),
         "judgeScores": dict(row.judge_scores or {}),
         "metrics": dict(row.metrics or {}),
+        "attribution": dict((row.metrics or {}).get("attribution") or {}),
         "caseSnapshot": dict(raw_snapshot) if isinstance(raw_snapshot, dict) else None,
         "errorMsg": row.error_msg,
         "createdAt": _iso(row.created_at),
@@ -211,14 +226,18 @@ class EvalService:
         agent_repo: AgentRepository | Any,
         settings: Settings,
         producer: EvalProducer | Any | None = None,
+        llm: Any | None = None,
     ) -> None:
         self._repo = repo
         self._agent_repo = agent_repo
         self._settings = settings
         self._producer = producer
+        self._llm = llm or SimpleNamespace(
+            chat_model=str(getattr(settings, "llm_chat_model", "unknown")),
+            embed_model=str(getattr(settings, "llm_embed_model", "unknown")),
+        )
 
     async def _seed_payload(self, payload: dict[str, Any]) -> AgentEvalDataset:
-        """把单个数据集 payload 幂等 seed 到 DB(dataset + cases + corpus)."""
         slug = str(payload["slug"])
         fixture = dict(payload.get("fixture") or {})
         seed_hash = _seed_hash(payload)
@@ -226,15 +245,17 @@ class EvalService:
         corpus_hash = _corpus_hash(corpus)
         fixture["seed_hash"] = seed_hash
         fixture["retrieval"] = dict(payload.get("retrieval") or {})
-        fixture["schema_version"] = payload.get("schema_version", "1.0")
+        fixture["schema_version"] = payload.get("schema_version", "3.0")
         fixture["task"] = payload.get("task", "rag")
         fixture["status"] = payload.get("status", "regression")
         fixture["language"] = payload.get("language", "zh-CN")
         fixture["license"] = payload.get("license", "internal-use")
+        fixture["primary_metric"] = payload.get("primary_metric")
         fixture["corpus_hash"] = corpus_hash
         fixture["corpus_count"] = len(corpus)
+        fixture["quality_report"] = dict(payload.get("quality_report") or {})
         fields: dict[str, Any] = {
-            "schema_version": payload.get("schema_version", "1.0"),
+            "schema_version": payload.get("schema_version", "3.0"),
             "status": payload.get("status", "regression"),
             "language": payload.get("language", "zh-CN"),
             "license": payload.get("license", "internal-use"),
@@ -244,21 +265,15 @@ class EvalService:
         replace_corpus = getattr(self._repo, "replace_corpus", None)
         existing = await self._repo.get_dataset_by_slug(slug)
         if existing is None:
-            try:
-                row = await self._repo.create_dataset(
-                    slug=payload["slug"],
-                    name=payload["name"],
-                    description=payload["description"],
-                    version=payload["version"],
-                    fixture=fixture,
-                    is_builtin=bool(payload.get("builtin", False)),
-                    **fields,
-                )
-            except IntegrityError:
-                existing = await self._repo.get_dataset_by_slug(slug)
-                if existing is None:
-                    raise
-                row = existing
+            row = await self._repo.create_dataset(
+                slug=slug,
+                name=payload["name"],
+                description=payload["description"],
+                version=payload["version"],
+                fixture=fixture,
+                is_builtin=bool(payload.get("builtin", False)),
+                **fields,
+            )
             await self._repo.replace_cases(int(row.id), payload["cases"])
             if callable(replace_corpus):
                 await replace_corpus(int(row.id), corpus)
@@ -287,21 +302,15 @@ class EvalService:
             return refreshed or existing
         return existing
 
-    # 【RAG-55】确保内置基准数据集存在且为最新版本(按内容 sha256 幂等 seed).
     async def ensure_builtin_dataset(self) -> AgentEvalDataset:
         payload = load_builtin_dataset(self._settings.eval_datasets_dir or None)
         return await self._seed_payload(payload)
 
     async def sync_datasets(self) -> list[AgentEvalDataset]:
-        """同步 eval_datasets/ 下所有合法数据集(内置 + 外部/能力集)."""
-        payloads = load_datasets(self._settings.eval_datasets_dir or None, skip_invalid=True)
+        payloads = load_datasets(self._settings.eval_datasets_dir or None, skip_invalid=False)
         rows: list[AgentEvalDataset] = []
         for payload in payloads:
-            try:
-                rows.append(await self._seed_payload(payload))
-            except Exception:
-                logger.exception("同步评测数据集失败 slug=%s", payload.get("slug"))
-                raise
+            rows.append(await self._seed_payload(payload))
         if not rows:
             rows.append(await self.ensure_builtin_dataset())
         return rows
@@ -337,89 +346,214 @@ class EvalService:
         results = await self._repo.list_results(run_id)
         return {"run": run_out(run), "results": [result_out(row) for row in results]}
 
+    async def compare_runs(self, run_id: int, baseline_id: int) -> dict[str, Any]:
+        run = await self._repo.get_run(run_id)
+        baseline = await self._repo.get_run(baseline_id)
+        if run is None or baseline is None:
+            raise NotFoundError("评测运行不存在")
+        spec_a = dict(getattr(run, "eval_spec", None) or {})
+        spec_b = dict(getattr(baseline, "eval_spec", None) or {})
+        same_dataset = (
+            (spec_a.get("dataset") or {}).get("seed_hash")
+            and (spec_a.get("dataset") or {}).get("seed_hash")
+            == (spec_b.get("dataset") or {}).get("seed_hash")
+        )
+        same_task = (spec_a.get("task") or "") == (spec_b.get("task") or "")
+        comparable = bool(same_dataset and same_task)
+        results_a = await self._repo.list_results(run_id)
+        results_b = await self._repo.list_results(baseline_id)
+        rows_a = [
+            {
+                "case_key": row.case_key,
+                "passed": row.passed,
+                "metrics": row.metrics or {},
+            }
+            for row in results_a
+        ]
+        rows_b = [
+            {
+                "case_key": row.case_key,
+                "passed": row.passed,
+                "metrics": row.metrics or {},
+            }
+            for row in results_b
+        ]
+        report_a = dict(run.metrics or {})
+        task = str(spec_a.get("task") or report_a.get("task") or "retrieval")
+        primary_metric = str(
+            (spec_a.get("dataset") or {}).get("primary_metric")
+            or report_a.get("primary_metric")
+            or "hit@10"
+        )
+        cutoff = int(
+            (spec_a.get("retrieval") or {}).get("retrieval_cutoff")
+            or report_a.get("retrieval", {}).get("retrieval_cutoff")
+            or 10
+        )
+        comparison = compare_run_results(
+            rows_a, rows_b, task=task, primary_metric=primary_metric, retrieval_cutoff=cutoff
+        )
+        comparison["comparable"] = comparable
+        if not comparable:
+            comparison["warning"] = "数据集 seed_hash 或 task 不一致，不可直接比较"
+        return {
+            "candidateRunId": run_id,
+            "baselineRunId": baseline_id,
+            "candidateSpecHash": spec_a.get("spec_hash"),
+            "baselineSpecHash": spec_b.get("spec_hash"),
+            "comparison": comparison,
+        }
+
     async def create_run(
         self,
         *,
         dataset_id: int,
-        target_type: str,
-        target_agent_id: int | None,
+        adapter: str,
+        target_type: str | None = None,
+        target_agent_id: int | None = None,
         trials: int,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         await self.sync_datasets()
         dataset = await self._repo.get_dataset(dataset_id)
         if dataset is None:
             raise NotFoundError("评测集不存在")
-        cases = await self._repo.list_cases(dataset_id)
-        if not cases:
+        case_rows = await self._repo.list_cases(dataset_id)
+        if not case_rows:
             raise BadRequestError("评测集没有可用用例")
+        cases = [
+            {
+                "case_key": row.case_key,
+                "retrieved_contexts": row.retrieved_contexts,
+                "meta": dict(row.meta or {}),
+            }
+            for row in case_rows
+        ]
         task = str(getattr(dataset, "task", "rag") or "rag")
-        fixture = dataset.fixture or {}
+        fixture = dict(dataset.fixture or {})
         corpus_hash = fixture.get("corpus_hash") or getattr(dataset, "corpus_hash", None)
-        has_sandbox_knowledge = bool(fixture.get("knowledge") or corpus_hash)
-        has_fixed_contexts = any(
-            getattr(case, "retrieved_contexts", None) is not None for case in cases
-        )
-        if target_type == "sandbox":
-            if task == "retrieval" and not corpus_hash:
-                raise BadRequestError("检索任务需要 corpus 语料")
-            if task == "rag" and not has_sandbox_knowledge and not has_fixed_contexts:
-                raise BadRequestError("该评测集没有内置沙盒知识,请改用真实 Agent 模式")
-            target_agent_id = None
-            target_agent_name = "内置基准沙盒"
-        elif target_type == "agent":
-            if task == "retrieval":
-                raise BadRequestError("检索任务仅支持内置沙盒,不能指定真实 Agent")
-            if not target_agent_id or target_agent_id <= 0:
-                raise BadRequestError("真实 Agent 模式必须指定 targetAgentId")
-            agent = await self._agent_repo.get_agent(int(target_agent_id))
-            if agent is None or agent.status == "deleted":
-                raise NotFoundError("目标 Agent 不存在或已删除")
-            target_agent_name = str(agent.name)
-        else:
-            raise BadRequestError("targetType 仅支持 sandbox / agent")
+        has_corpus = bool(corpus_hash or fixture.get("corpus_count"))
+        has_knowledge = bool(fixture.get("knowledge"))
+        all_fixed = bool(cases) and all(case["retrieved_contexts"] is not None for case in cases)
+        opts = dict(options or {})
+        requested = str(adapter or "").strip()
+        if not requested and target_type:
+            if target_type == "sandbox":
+                requested = ""
+            elif target_type == "agent":
+                requested = "end_to_end"
+                opts.setdefault(
+                    "retrieval_adapter",
+                    "production_knowledge"
+                    if has_corpus
+                    else ("sandbox_baseline" if has_knowledge else "fixed_prompt"),
+                )
+            else:
+                raise BadRequestError("targetType 仅支持 sandbox / agent")
+        if target_agent_id is not None:
+            opts.setdefault("target_agent_id", int(target_agent_id))
 
-        active_runs = await self._repo.list_runs(20)
+        if requested == "end_to_end":
+            if task != "rag":
+                raise BadRequestError("adapter=end_to_end 仅适用于 task=rag")
+            inner = str(
+                opts.get("retrieval_adapter")
+                or (
+                    "production_knowledge"
+                    if has_corpus
+                    else ("sandbox_baseline" if has_knowledge else "fixed_prompt")
+                )
+            )
+            if inner == "fixed_prompt" and not (all_fixed or task == "prompt_behavior" or has_knowledge):
+                inner = "sandbox_baseline" if (has_corpus or has_knowledge) else "fixed_prompt"
+            opts["retrieval_adapter"] = inner
+            if inner not in ("sandbox_baseline", "production_knowledge", "production_memory", "fixed_prompt"):
+                raise BadRequestError(f"end_to_end retrieval_adapter 非法: {inner}")
+            effective = inner
+            adapter_requested = "end_to_end"
+        else:
+            try:
+                effective = resolve_adapter(
+                    requested,
+                    task,
+                    {"corpus": corpus_hash, "fixture": fixture},
+                    [
+                        {"retrieved_contexts": case["retrieved_contexts"], "metadata": case["meta"]}
+                        for case in cases
+                    ],
+                )
+            except ValueError as exc:
+                raise BadRequestError(str(exc)) from exc
+            adapter_requested = effective or requested
+            if not adapter_requested:
+                adapter_requested = effective
+
+        # 能力校验
+        if task == "retrieval" and effective not in (
+            "sandbox_baseline",
+            "production_knowledge",
+            "production_memory",
+        ):
+            raise BadRequestError(
+                "task=retrieval 需要 retrieval_applicable 目标（sandbox_baseline / production_knowledge / production_memory）"
+            )
+        if effective == "sandbox_baseline" and not (has_corpus or has_knowledge):
+            raise BadRequestError("sandbox_baseline 需要数据集 corpus 或 fixture.knowledge")
+        if effective == "production_knowledge" and not has_corpus:
+            raise BadRequestError("production_knowledge 需要数据集提供 corpus")
+        if effective == "fixed_prompt" and task == "retrieval":
+            raise BadRequestError("task=retrieval 不能使用 fixed_prompt")
+        if effective == "production_memory":
+            scope = opts.get("memory_scope") or {}
+            if not (scope.get("agent_id") and scope.get("group_id") and scope.get("conversation_id")):
+                raise BadRequestError(
+                    "production_memory 需要 options.memory_scope{agent_id,group_id,conversation_id}"
+                )
+        if adapter_requested == "end_to_end" and effective == "fixed_prompt" and not all_fixed:
+            raise BadRequestError("end_to_end 的 fixed_prompt 需要所有 case 具备固定 retrieved_contexts")
+
+        active_runs = await self._repo.list_runs(100)
         for run in active_runs:
             if (
                 run.status in ("queued", "running")
                 and run.dataset_id == dataset_id
-                and run.target_type == target_type
-                and run.target_agent_id == target_agent_id
+                and run.target_type == adapter_requested
             ):
                 raise ConflictError("该评测集/目标已有进行中的评测任务,请等待完成")
 
-        retrieval_cfg = dict(fixture.get("retrieval") or {})
-        k_values = [
-            int(k) for k in (retrieval_cfg.get("k_values") or list(DEFAULT_K_VALUES)) if int(k) > 0
-        ]
-        effective_top_k = (
-            max([self._settings.rag_top_k, *k_values]) if task == "retrieval" else self._settings.rag_top_k
+        spec = build_eval_spec(
+            dataset_row=dataset,
+            fixture=fixture,
+            cases=cases,
+            adapter=adapter_requested,
+            effective_adapter=effective,
+            options=opts,
+            trials=trials,
+            llm=self._llm,
+            settings=self._settings,
         )
         config = {
-            "trials": trials,
-            "topK": effective_top_k,
-            "concurrency": self._settings.eval_case_concurrency,
             "task": task,
-            "schemaVersion": str(getattr(dataset, "schema_version", "1.0") or "1.0"),
-            "datasetSeedHash": fixture.get("seed_hash"),
-            "retrieval": {
-                "kValues": retrieval_cfg.get("k_values") or list(DEFAULT_K_VALUES),
-                "passK": int(retrieval_cfg.get("pass_k") or DEFAULT_PASS_K),
-            },
+            "adapter": adapter_requested,
+            "effectiveAdapter": effective,
+            "specHash": spec["spec_hash"],
+            "trials": trials,
+            "datasetSeedHash": spec["dataset"]["seed_hash"],
         }
         run = await self._repo.create_run(
             dataset_id=dataset_id,
             dataset_name=str(dataset.name),
             dataset_version=str(dataset.version),
-            target_type=target_type,
+            target_type=adapter_requested or effective,
             target_agent_id=target_agent_id,
-            target_agent_name=target_agent_name,
+            target_agent_name=adapter_requested or effective,
             trials=trials,
-            total_cases=len(cases) * trials,
+            total_cases=len(case_rows) * trials,
             config=config,
+            eval_spec=spec,
         )
         if self._producer is None:
-            await self._repo.mark_run_failed(int(run.id), "队列生产者未就绪")
+            await self._repo.mark_run_failed(int(run.id), "评测队列生产者未就绪")
             raise BadRequestError("评测队列未就绪")
         try:
             await self._producer.send(
