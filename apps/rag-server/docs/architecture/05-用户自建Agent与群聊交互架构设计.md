@@ -522,5 +522,5 @@ sequenceDiagram
 - [01 整体架构与请求链路](01-整体架构与请求链路.md)
 - [检索 01 · Agent 知识摄取与向量化](../design/knowledge/01-文档摄取与向量化.md)、[检索 02 · Agent 知识检索与群聊应答](../design/knowledge/02-检索与生成.md)
 - [鉴权与安全 02 · Agent 服务间授权与凭证边界](../design/security/02-Agent服务间授权与凭证边界.md)
-- [评测 15 · Agent 效果评测平台技术方案](../评测/技术调研/15-Agent效果评测平台技术方案.md)
+- [评测 15 · Agent 效果评测平台技术方案](../design/evaluation/Agent效果评测平台技术方案.md)
 - [契约与规范 03 · 边界校验策略](../design/contracts/03-边界校验策略-pydantic守边界-内部素Python.md)

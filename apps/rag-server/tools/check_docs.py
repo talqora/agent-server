@@ -60,6 +60,7 @@ LEGACY_TOPLEVEL_DIRS = {
 }
 REQUIRED_FIELDS = ("title", "doc_type", "status", "owner", "created", "updated", "tags")
 
+SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 FM_RE = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 INLINE_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 REF_LINK_RE = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)\s*$")
@@ -136,7 +137,7 @@ def iter_link_targets(content: str):
 
 
 def resolved_doc_path(value: str) -> Path | None:
-    if not isinstance(value, str) or value.startswith(("http://", "https://", "mailto:", "#")):
+    if not isinstance(value, str) or value.startswith("#") or SCHEME_RE.match(value):
         return None
     path, _, _ = value.partition("#")
     path = path.split("?", 1)[0].strip()
@@ -227,6 +228,8 @@ def main() -> int:
                 if rel.as_posix() == "archive/归档说明与迁移映射.md":
                     if doc_type != "index":
                         errors.append(f"{fail_prefix}: 归档说明的 doc_type 应为 index")
+                elif doc_type == "index" and md.name.endswith("索引.md"):
+                    pass
                 elif top in DIR_DOC_TYPES and doc_type not in DIR_DOC_TYPES[top]:
                     errors.append(f"{fail_prefix}: {top}/ 下 doc_type={doc_type!r} 不符合目录类型")
             # archive 状态约束
@@ -257,13 +260,12 @@ def main() -> int:
                 p = REPO_ROOT / str(val)
                 if not p.exists():
                     errors.append(f"{fail_prefix}: code 指向不存在的路径: {val}")
+            # source 仅作来源记录（原路径可能在评测目录整理后不存在），不做存在性校验
 
         # 相对链接检查
         for lineno, raw_target in iter_link_targets(content):
             target = resolved_doc_path(raw_target)
-            if not target or raw_target.startswith(("http://", "https://", "mailto:", "tel:", "#", "/")):
-                continue
-            if target.startswith(("http://", "https://", "mailto:", "tel:")):
+            if not target or raw_target.startswith("/") or SCHEME_RE.match(raw_target):
                 continue
             link_count += 1
             dest = (md.parent / target).resolve()

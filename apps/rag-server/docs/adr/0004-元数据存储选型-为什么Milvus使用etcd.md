@@ -221,7 +221,7 @@ flowchart TD
 - [03 · 向量库选型：为什么是 Milvus](0003-向量库选型-为什么是Milvus.md)
 - [05 · 向量模型选型：Embedding 模型对比与选择](0005-向量模型选型-Embedding模型对比与选择.md)
 - [用户自建 Agent 与群聊交互架构设计](../architecture/05-用户自建Agent与群聊交互架构设计.md)
-- [Agent 效果评测平台与验证规范](../评测/技术调研/13-Agent效果评测平台与验证规范.md)
+- [Agent 效果评测平台与验证规范](../design/evaluation/Agent效果评测平台与验证规范.md)
 
 ---
 

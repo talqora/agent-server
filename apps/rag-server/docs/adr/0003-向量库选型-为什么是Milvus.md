@@ -270,7 +270,7 @@ Milvus 是 Apache 2.0 开源的专用向量数据库，核心能力是：**存�
 - [用户自建 Agent 与群聊交互架构设计](../architecture/05-用户自建Agent与群聊交互架构设计.md)
 - [文档摄取与向量化](../design/knowledge/01-文档摄取与向量化.md)
 - [鉴权多租户与配置基线](../reference/security/01-鉴权多租户与配置基线.md)
-- [Agent 效果评测平台与验证规范](../评测/技术调研/13-Agent效果评测平台与验证规范.md)
+- [Agent 效果评测平台与验证规范](../design/evaluation/Agent效果评测平台与验证规范.md)
 
 ---
 

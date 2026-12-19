@@ -152,4 +152,4 @@ tags: [design, security, auth]
 - [架构 07 · 知识库与 Agent 授权架构设计](../../architecture/07-知识库与Agent授权架构设计.md)
 - [鉴权与安全 01 · 鉴权多租户与配置基线](../../reference/security/01-鉴权多租户与配置基线.md)
 - [检索 02 · Agent 知识检索与群聊应答](../knowledge/02-检索与生成.md)
-- [评测 15 · Agent 效果评测平台技术方案](../../评测/技术调研/15-Agent效果评测平台技术方案.md)
+- [评测 15 · Agent 效果评测平台技术方案](../evaluation/Agent效果评测平台技术方案.md)
