@@ -63,12 +63,26 @@ async def build_core(settings: Settings) -> CoreContext:
     engine = make_engine(settings.database_url)
     session_factory = make_session_factory(engine)
 
-    knowledge_store = KnowledgeChunkStore(
-        address=settings.milvus_address,
-        token=settings.milvus_token,
-        collection=settings.milvus_collection,
-        vector_size=settings.milvus_vector_size,
-    )
+    index_version = str(getattr(settings, "knowledge_index_version", "v1") or "v1").lower()
+    if index_version == "v2":
+        # v2 索引:真实摄取(rag-worker)与检索共用含 text+BM25 sparse 的集合/analyzer,
+        # 避免 worker 仍写 v1 集合导致真实上传数据检索不到。
+        knowledge_store = KnowledgeChunkStore(
+            address=settings.milvus_address,
+            token=settings.milvus_token,
+            collection=str(getattr(settings, "knowledge_collection_v2", "") or "")
+            or f"{settings.milvus_collection}_v2",
+            vector_size=settings.milvus_vector_size,
+            schema_version=2,
+            analyzer=str(getattr(settings, "knowledge_bm25_analyzer", "english") or "english"),
+        )
+    else:
+        knowledge_store = KnowledgeChunkStore(
+            address=settings.milvus_address,
+            token=settings.milvus_token,
+            collection=settings.milvus_collection,
+            vector_size=settings.milvus_vector_size,
+        )
     # 幂等:建集合(如缺)+ 索引 + load(检索前置条件);Milvus 不可达 → 启动失败
     await knowledge_store.ensure_collection()
 
