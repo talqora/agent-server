@@ -204,6 +204,12 @@ class CachedEmbeddingClient:
     async def chat(self, *args: Any, **kwargs: Any) -> Any:  # pragma: no cover - 透传兜底
         return await self._llm.chat(*args, **kwargs)
 
+    async def chat_with_usage(self, *args: Any, **kwargs: Any) -> Any:  # pragma: no cover
+        fn = getattr(self._llm, "chat_with_usage", None)
+        if callable(fn):
+            return await fn(*args, **kwargs)
+        return await self._llm.chat(*args, **kwargs)
+
 
 def write_cache_meta(path: Path, meta: dict[str, Any]) -> None:
     try:

@@ -372,10 +372,13 @@ async def llm_rewrite(
         # Ollama OpenAI 兼容端点: reasoning_effort=none 关闭 qwen3.5 默认思考模式
         # (实测 top-level think=false 在 /v1/chat/completions 不生效;非 Ollama 服务忽略此字段)
         chat_options["extra_body"] = {"reasoning_effort": "none"}
-    call_kwargs = _filter_chat_kwargs(llm.chat, chat_options)
+    chat_target = getattr(llm, "chat_with_usage", None)
+    if not callable(chat_target):
+        chat_target = llm.chat
+    call_kwargs = _filter_chat_kwargs(chat_target, chat_options)
     try:
         chat_out = await asyncio.wait_for(
-            llm.chat(
+            chat_target(
                 [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
