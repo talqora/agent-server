@@ -193,7 +193,7 @@ async def test_llm_rewrite_passes_model_params_and_unchanged_is_not_fallback() -
     assert capture.kwargs.get("model") == "qwen3.5:4b"
     assert capture.kwargs.get("temperature") == 0.0
     assert capture.kwargs.get("max_tokens") == 512
-    assert capture.kwargs.get("extra_body") == {"think": False}
+    assert capture.kwargs.get("extra_body") == {"reasoning_effort": "none"}
     assert out.retrieval_query == "Aspirin inhibits PGE2"
     assert out.fallback_used is False
     assert "unchanged" in out.reason
