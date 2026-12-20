@@ -1,0 +1,6307 @@
+{
+  "generatedAt": "2026-12-19T21:46:12+08:00",
+  "runs": {
+    "bm25": {
+      "runId": 72,
+      "specHash": "72b0a175e7fae6e6",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.614,
+      "primaryMetricCI95": {
+        "low": 0.5712,
+        "high": 0.6588
+      },
+      "passRate": 0.7633,
+      "hit": {
+        "1": 0.4867,
+        "3": 0.66,
+        "5": 0.7333,
+        "10": 0.7633
+      },
+      "recall": {
+        "1": 0.4642,
+        "3": 0.6383,
+        "5": 0.7131,
+        "10": 0.7412
+      },
+      "precision": {
+        "1": 0.4867,
+        "3": 0.2244,
+        "5": 0.1533,
+        "10": 0.0807
+      },
+      "ndcg": {
+        "1": 0.4867,
+        "3": 0.5728,
+        "5": 0.6042,
+        "10": 0.614
+      },
+      "mrr": 0.5833,
+      "map": 0.5663,
+      "fullRecall": {
+        "1": 0.45,
+        "3": 0.62,
+        "5": 0.69,
+        "10": 0.72
+      },
+      "evidenceRecall": {
+        "1": 0.3371,
+        "3": 0.5418,
+        "5": 0.6037,
+        "10": 0.6687
+      },
+      "evidencePrecision": {
+        "1": 0.4867,
+        "3": 0.3278,
+        "5": 0.2353,
+        "10": 0.1393
+      },
+      "zeroHitCases": 71,
+      "distinctDocsTop10Avg": 8.25,
+      "latency": {
+        "avg_latency_ms": 9,
+        "p50_latency_ms": 9,
+        "p95_latency_ms": 15,
+        "avg_total_latency_ms": 9,
+        "p95_total_latency_ms": 15,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 9,
+        "p50_retrieval_latency_ms": 9,
+        "p95_retrieval_latency_ms": 15
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 579,
+        "chunk_size": 800,
+        "prepare_ms": 579,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.8067,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 229,
+          "F-RECALL": 58,
+          "F-RERANK": 13
+        },
+        "by_stage": {
+          "recall": 58,
+          "retrieval": 229,
+          "fusion_or_rerank": 13
+        },
+        "examples": {
+          "F-RECALL": [
+            "1",
+            "1049",
+            "1088",
+            "1099",
+            "1100"
+          ],
+          "F-RERANK": [
+            "1140",
+            "1179",
+            "1282",
+            "1368",
+            "324"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "dense": {
+      "runId": 73,
+      "specHash": "e599abf7523855ff",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7137,
+      "primaryMetricCI95": {
+        "low": 0.67,
+        "high": 0.7561
+      },
+      "passRate": 0.8367,
+      "hit": {
+        "1": 0.62,
+        "3": 0.73,
+        "5": 0.79,
+        "10": 0.8367
+      },
+      "recall": {
+        "1": 0.5883,
+        "3": 0.7097,
+        "5": 0.7741,
+        "10": 0.8216
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.1733,
+        "10": 0.0927
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6712,
+        "5": 0.697,
+        "10": 0.7137
+      },
+      "mrr": 0.6872,
+      "map": 0.6739,
+      "fullRecall": {
+        "1": 0.57,
+        "3": 0.6867,
+        "5": 0.75,
+        "10": 0.8
+      },
+      "evidenceRecall": {
+        "1": 0.4101,
+        "3": 0.6203,
+        "5": 0.6991,
+        "10": 0.7763
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.4433,
+        "5": 0.3247,
+        "10": 0.1927
+      },
+      "zeroHitCases": 49,
+      "distinctDocsTop10Avg": 7.03,
+      "latency": {
+        "avg_latency_ms": 2,
+        "p50_latency_ms": 2,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 2,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 2,
+        "p50_retrieval_latency_ms": 2,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "dense",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 1086,
+        "chunk_size": 800,
+        "prepare_ms": 1086,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.8833,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 251,
+          "F-RECALL": 35,
+          "F-RERANK": 14
+        },
+        "by_stage": {
+          "recall": 35,
+          "retrieval": 251,
+          "fusion_or_rerank": 14
+        },
+        "examples": {
+          "F-RECALL": [
+            "1",
+            "1175",
+            "1179",
+            "1191",
+            "1199"
+          ],
+          "F-RERANK": [
+            "1100",
+            "1110",
+            "1132",
+            "1180",
+            "1279"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "hybrid_title": {
+      "runId": 74,
+      "specHash": "90662bb2de834c06",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7286,
+      "primaryMetricCI95": {
+        "low": 0.6863,
+        "high": 0.77
+      },
+      "passRate": 0.87,
+      "hit": {
+        "1": 0.62,
+        "3": 0.7433,
+        "5": 0.8167,
+        "10": 0.87
+      },
+      "recall": {
+        "1": 0.5965,
+        "3": 0.7249,
+        "5": 0.7945,
+        "10": 0.8477
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.174,
+        "10": 0.0933
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6804,
+        "5": 0.7096,
+        "10": 0.7286
+      },
+      "mrr": 0.6988,
+      "map": 0.6846,
+      "fullRecall": {
+        "1": 0.5833,
+        "3": 0.7067,
+        "5": 0.7733,
+        "10": 0.8267
+      },
+      "evidenceRecall": {
+        "1": 0.4172,
+        "3": 0.6373,
+        "5": 0.7017,
+        "10": 0.7931
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.4422,
+        "5": 0.3233,
+        "10": 0.1953
+      },
+      "zeroHitCases": 39,
+      "distinctDocsTop10Avg": 6.97,
+      "latency": {
+        "avg_latency_ms": 13,
+        "p50_latency_ms": 12,
+        "p95_latency_ms": 19,
+        "avg_total_latency_ms": 13,
+        "p95_total_latency_ms": 19,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 13,
+        "p50_retrieval_latency_ms": 12,
+        "p95_retrieval_latency_ms": 19
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 1408,
+        "chunk_size": 800,
+        "prepare_ms": 1408,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 261,
+          "F-FUSION": 13,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 261,
+          "fusion_or_rerank": 13
+        },
+        "examples": {
+          "F-FUSION": [
+            "1179",
+            "1180",
+            "1278",
+            "1280",
+            "185"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "hybrid_title_docagg": {
+      "runId": 75,
+      "specHash": "f30cf4ae179674f5",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7358,
+      "primaryMetricCI95": {
+        "low": 0.694,
+        "high": 0.7764
+      },
+      "passRate": 0.88,
+      "hit": {
+        "1": 0.62,
+        "3": 0.7433,
+        "5": 0.82,
+        "10": 0.88
+      },
+      "recall": {
+        "1": 0.5965,
+        "3": 0.7249,
+        "5": 0.7978,
+        "10": 0.8664
+      },
+      "precision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.1747,
+        "10": 0.097
+      },
+      "ndcg": {
+        "1": 0.62,
+        "3": 0.6804,
+        "5": 0.7109,
+        "10": 0.7358
+      },
+      "mrr": 0.7004,
+      "map": 0.6886,
+      "fullRecall": {
+        "1": 0.5833,
+        "3": 0.7067,
+        "5": 0.7767,
+        "10": 0.85
+      },
+      "evidenceRecall": {
+        "1": 0.4172,
+        "3": 0.5126,
+        "5": 0.5624,
+        "10": 0.6085
+      },
+      "evidencePrecision": {
+        "1": 0.62,
+        "3": 0.2589,
+        "5": 0.1747,
+        "10": 0.097
+      },
+      "zeroHitCases": 36,
+      "distinctDocsTop10Avg": 9.99,
+      "latency": {
+        "avg_latency_ms": 13,
+        "p50_latency_ms": 12,
+        "p95_latency_ms": 20,
+        "avg_total_latency_ms": 13,
+        "p95_total_latency_ms": 20,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 13,
+        "p50_retrieval_latency_ms": 12,
+        "p95_retrieval_latency_ms": 20
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 1277,
+        "chunk_size": 800,
+        "prepare_ms": 1277,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 264,
+          "F-FUSION": 10,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 264,
+          "fusion_or_rerank": 10
+        },
+        "examples": {
+          "F-FUSION": [
+            "1179",
+            "1278",
+            "185",
+            "239",
+            "324"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "hybrid_title_doc_rrf": {
+      "runId": 76,
+      "specHash": "a9a4ac58b043612b",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.6997,
+      "primaryMetricCI95": {
+        "low": 0.6547,
+        "high": 0.7437
+      },
+      "passRate": 0.81,
+      "hit": {
+        "1": 0.6067,
+        "3": 0.75,
+        "5": 0.8033,
+        "10": 0.81
+      },
+      "recall": {
+        "1": 0.5857,
+        "3": 0.7274,
+        "5": 0.7759,
+        "10": 0.7826
+      },
+      "precision": {
+        "1": 0.6067,
+        "3": 0.26,
+        "5": 0.168,
+        "10": 0.0847
+      },
+      "ndcg": {
+        "1": 0.6067,
+        "3": 0.6774,
+        "5": 0.6974,
+        "10": 0.6997
+      },
+      "mrr": 0.6828,
+      "map": 0.6659,
+      "fullRecall": {
+        "1": 0.5733,
+        "3": 0.7067,
+        "5": 0.7533,
+        "10": 0.76
+      },
+      "evidenceRecall": {
+        "1": 0.4103,
+        "3": 0.6151,
+        "5": 0.6971,
+        "10": 0.7795
+      },
+      "evidencePrecision": {
+        "1": 0.6067,
+        "3": 0.4811,
+        "5": 0.356,
+        "10": 0.2077
+      },
+      "zeroHitCases": 57,
+      "distinctDocsTop10Avg": 4.78,
+      "latency": {
+        "avg_latency_ms": 14,
+        "p50_latency_ms": 13,
+        "p95_latency_ms": 21,
+        "avg_total_latency_ms": 14,
+        "p95_total_latency_ms": 21,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 14,
+        "p50_retrieval_latency_ms": 13,
+        "p95_retrieval_latency_ms": 21
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "doc_rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 1190,
+        "chunk_size": 800,
+        "prepare_ms": 1190,
+        "bm25_weight": 1.0,
+        "candidate_k": 50,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9567,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 243,
+          "F-FUSION": 44,
+          "F-RECALL": 13
+        },
+        "by_stage": {
+          "recall": 13,
+          "retrieval": 243,
+          "fusion_or_rerank": 44
+        },
+        "examples": {
+          "F-FUSION": [
+            "1049",
+            "1110",
+            "1132",
+            "1179",
+            "1180"
+          ],
+          "F-RECALL": [
+            "1",
+            "1175",
+            "1199",
+            "1213",
+            "132"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k50": {
+      "runId": 45,
+      "specHash": "b618e773e22c6639",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.778,
+      "primaryMetricCI95": {
+        "low": 0.7402,
+        "high": 0.8197
+      },
+      "passRate": 0.9,
+      "hit": {
+        "1": 0.6767,
+        "3": 0.7967,
+        "5": 0.85,
+        "10": 0.9
+      },
+      "recall": {
+        "1": 0.6476,
+        "3": 0.7746,
+        "5": 0.8352,
+        "10": 0.8892
+      },
+      "precision": {
+        "1": 0.6767,
+        "3": 0.2822,
+        "5": 0.1873,
+        "10": 0.1003
+      },
+      "ndcg": {
+        "1": 0.6767,
+        "3": 0.7348,
+        "5": 0.7594,
+        "10": 0.778
+      },
+      "mrr": 0.7485,
+      "map": 0.7379,
+      "fullRecall": {
+        "1": 0.63,
+        "3": 0.75,
+        "5": 0.8133,
+        "10": 0.8733
+      },
+      "evidenceRecall": {
+        "1": 0.4528,
+        "3": 0.5387,
+        "5": 0.5724,
+        "10": 0.6084
+      },
+      "evidencePrecision": {
+        "1": 0.6767,
+        "3": 0.2822,
+        "5": 0.1873,
+        "10": 0.1003
+      },
+      "zeroHitCases": 30,
+      "distinctDocsTop10Avg": 10.0,
+      "latency": {
+        "avg_latency_ms": 318,
+        "p50_latency_ms": 292,
+        "p95_latency_ms": 466,
+        "avg_total_latency_ms": 318,
+        "p95_total_latency_ms": 466,
+        "avg_rerank_latency_ms": 304,
+        "p50_rerank_latency_ms": 275,
+        "p95_rerank_latency_ms": 452,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 318,
+        "p50_retrieval_latency_ms": 292,
+        "p95_retrieval_latency_ms": 466
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 2959124,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1421,
+        "chunk_size": 800,
+        "prepare_ms": 1422,
+        "bm25_weight": 1.0,
+        "candidate_k": 50,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9567,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 270,
+          "F-FUSION": 17,
+          "F-RECALL": 13
+        },
+        "by_stage": {
+          "recall": 13,
+          "retrieval": 270,
+          "fusion_or_rerank": 17
+        },
+        "examples": {
+          "F-FUSION": [
+            "1110",
+            "1191",
+            "1226",
+            "1272",
+            "1281"
+          ],
+          "F-RECALL": [
+            "1",
+            "1175",
+            "1199",
+            "1213",
+            "132"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_best": {
+      "runId": 46,
+      "specHash": "22f812d236fc906b",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7849,
+      "primaryMetricCI95": {
+        "low": 0.7472,
+        "high": 0.8261
+      },
+      "passRate": 0.91,
+      "hit": {
+        "1": 0.6833,
+        "3": 0.7967,
+        "5": 0.8533,
+        "10": 0.91
+      },
+      "recall": {
+        "1": 0.6543,
+        "3": 0.7746,
+        "5": 0.8397,
+        "10": 0.9003
+      },
+      "precision": {
+        "1": 0.6833,
+        "3": 0.2822,
+        "5": 0.188,
+        "10": 0.1017
+      },
+      "ndcg": {
+        "1": 0.6833,
+        "3": 0.7375,
+        "5": 0.7639,
+        "10": 0.7849
+      },
+      "mrr": 0.7541,
+      "map": 0.7439,
+      "fullRecall": {
+        "1": 0.6367,
+        "3": 0.75,
+        "5": 0.82,
+        "10": 0.8867
+      },
+      "evidenceRecall": {
+        "1": 0.4578,
+        "3": 0.5451,
+        "5": 0.5813,
+        "10": 0.6258
+      },
+      "evidencePrecision": {
+        "1": 0.6833,
+        "3": 0.2822,
+        "5": 0.188,
+        "10": 0.1017
+      },
+      "zeroHitCases": 27,
+      "distinctDocsTop10Avg": 9.99,
+      "latency": {
+        "avg_latency_ms": 283,
+        "p50_latency_ms": 275,
+        "p95_latency_ms": 408,
+        "avg_total_latency_ms": 283,
+        "p95_total_latency_ms": 408,
+        "avg_rerank_latency_ms": 270,
+        "p50_rerank_latency_ms": 261,
+        "p95_rerank_latency_ms": 396,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 283,
+        "p50_retrieval_latency_ms": 275,
+        "p95_retrieval_latency_ms": 408
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1973964,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1267,
+        "chunk_size": 800,
+        "prepare_ms": 1267,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 273,
+          "F-FUSION": 1,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 273,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-FUSION": [
+            "544"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_gte_k50": {
+      "runId": 49,
+      "specHash": "be11afc16f25bcbf",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7573,
+      "primaryMetricCI95": {
+        "low": 0.7177,
+        "high": 0.7982
+      },
+      "passRate": 0.8767,
+      "hit": {
+        "1": 0.6467,
+        "3": 0.8,
+        "5": 0.8233,
+        "10": 0.8767
+      },
+      "recall": {
+        "1": 0.6198,
+        "3": 0.7814,
+        "5": 0.8071,
+        "10": 0.8629
+      },
+      "precision": {
+        "1": 0.6467,
+        "3": 0.28,
+        "5": 0.1773,
+        "10": 0.097
+      },
+      "ndcg": {
+        "1": 0.6467,
+        "3": 0.7271,
+        "5": 0.7369,
+        "10": 0.7573
+      },
+      "mrr": 0.7284,
+      "map": 0.7179,
+      "fullRecall": {
+        "1": 0.6033,
+        "3": 0.76,
+        "5": 0.7867,
+        "10": 0.8467
+      },
+      "evidenceRecall": {
+        "1": 0.448,
+        "3": 0.5681,
+        "5": 0.5833,
+        "10": 0.6161
+      },
+      "evidencePrecision": {
+        "1": 0.6467,
+        "3": 0.28,
+        "5": 0.1773,
+        "10": 0.097
+      },
+      "zeroHitCases": 37,
+      "distinctDocsTop10Avg": 10.0,
+      "latency": {
+        "avg_latency_ms": 300,
+        "p50_latency_ms": 280,
+        "p95_latency_ms": 439,
+        "avg_total_latency_ms": 300,
+        "p95_total_latency_ms": 439,
+        "avg_rerank_latency_ms": 285,
+        "p50_rerank_latency_ms": 266,
+        "p95_rerank_latency_ms": 425,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 300,
+        "p50_retrieval_latency_ms": 280,
+        "p95_retrieval_latency_ms": 439
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 3256466,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "gte-rerank-v2",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1180,
+        "chunk_size": 800,
+        "prepare_ms": 1180,
+        "bm25_weight": 1.0,
+        "candidate_k": 50,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9567,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 263,
+          "F-FUSION": 24,
+          "F-RECALL": 13
+        },
+        "by_stage": {
+          "recall": 13,
+          "retrieval": 263,
+          "fusion_or_rerank": 24
+        },
+        "examples": {
+          "F-FUSION": [
+            "1110",
+            "1191",
+            "1226",
+            "1281",
+            "13"
+          ],
+          "F-RECALL": [
+            "1",
+            "1175",
+            "1199",
+            "1213",
+            "132"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_doc0": {
+      "runId": 56,
+      "specHash": "047ec3903ae98019",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7747,
+      "primaryMetricCI95": {
+        "low": 0.7339,
+        "high": 0.8167
+      },
+      "passRate": 0.88,
+      "hit": {
+        "1": 0.6833,
+        "3": 0.8033,
+        "5": 0.8667,
+        "10": 0.88
+      },
+      "recall": {
+        "1": 0.6516,
+        "3": 0.7788,
+        "5": 0.8479,
+        "10": 0.8657
+      },
+      "precision": {
+        "1": 0.6833,
+        "3": 0.2822,
+        "5": 0.1887,
+        "10": 0.0977
+      },
+      "ndcg": {
+        "1": 0.6833,
+        "3": 0.7391,
+        "5": 0.7676,
+        "10": 0.7747
+      },
+      "mrr": 0.7533,
+      "map": 0.7392,
+      "fullRecall": {
+        "1": 0.6333,
+        "3": 0.7533,
+        "5": 0.8233,
+        "10": 0.8467
+      },
+      "evidenceRecall": {
+        "1": 0.4559,
+        "3": 0.686,
+        "5": 0.7746,
+        "10": 0.8184
+      },
+      "evidencePrecision": {
+        "1": 0.6833,
+        "3": 0.5078,
+        "5": 0.376,
+        "10": 0.2123
+      },
+      "zeroHitCases": 36,
+      "distinctDocsTop10Avg": 6.66,
+      "latency": {
+        "avg_latency_ms": 259,
+        "p50_latency_ms": 246,
+        "p95_latency_ms": 356,
+        "avg_total_latency_ms": 259,
+        "p95_total_latency_ms": 356,
+        "avg_rerank_latency_ms": 246,
+        "p50_rerank_latency_ms": 232,
+        "p95_rerank_latency_ms": 331,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 259,
+        "p50_retrieval_latency_ms": 246,
+        "p95_retrieval_latency_ms": 356
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1209341,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 20,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1154,
+        "chunk_size": 800,
+        "prepare_ms": 1154,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 264,
+          "F-FUSION": 10,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 264,
+          "fusion_or_rerank": 10
+        },
+        "examples": {
+          "F-FUSION": [
+            "1179",
+            "1278",
+            "1280",
+            "239",
+            "324"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "production_dense": {
+      "runId": 77,
+      "specHash": "036c96c008f165ee",
+      "dataset": "beir-scifact",
+      "adapter": "production_knowledge",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.699,
+      "primaryMetricCI95": {
+        "low": 0.6537,
+        "high": 0.7435
+      },
+      "passRate": 0.8133,
+      "hit": {
+        "1": 0.6133,
+        "3": 0.7133,
+        "5": 0.7667,
+        "10": 0.8133
+      },
+      "recall": {
+        "1": 0.5816,
+        "3": 0.6931,
+        "5": 0.7508,
+        "10": 0.7982
+      },
+      "precision": {
+        "1": 0.6133,
+        "3": 0.2533,
+        "5": 0.1687,
+        "10": 0.0903
+      },
+      "ndcg": {
+        "1": 0.6133,
+        "3": 0.6591,
+        "5": 0.6821,
+        "10": 0.699
+      },
+      "mrr": 0.6754,
+      "map": 0.662,
+      "fullRecall": {
+        "1": 0.5633,
+        "3": 0.67,
+        "5": 0.7267,
+        "10": 0.7767
+      },
+      "evidenceRecall": {
+        "1": 0.4029,
+        "3": 0.607,
+        "5": 0.6799,
+        "10": 0.7541
+      },
+      "evidencePrecision": {
+        "1": 0.6133,
+        "3": 0.4356,
+        "5": 0.3193,
+        "10": 0.1893
+      },
+      "zeroHitCases": 56,
+      "distinctDocsTop10Avg": 6.95,
+      "latency": {
+        "avg_latency_ms": 312,
+        "p50_latency_ms": 374,
+        "p95_latency_ms": 385,
+        "avg_total_latency_ms": 312,
+        "p95_total_latency_ms": 385,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 312,
+        "p50_retrieval_latency_ms": 374,
+        "p95_retrieval_latency_ms": 385
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "kb_id": 37,
+        "chunks": 12281,
+        "reused": true,
+        "agent_id": 44,
+        "build_ms": 233,
+        "collection": "knowledge_base_chunks",
+        "prepare_ms": 236,
+        "bm25_analyzer": "english",
+        "embedding_dim": 1024,
+        "include_title": false,
+        "index_version": "v1",
+        "owner_user_id": 119,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "index_fingerprint": "c6a8e89bab3fdaae",
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.8133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 244,
+          "F-RECALL": 56
+        },
+        "by_stage": {
+          "recall": 56,
+          "retrieval": 244
+        },
+        "examples": {
+          "F-RECALL": [
+            "1",
+            "1014",
+            "1100",
+            "1110",
+            "1132"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "production_hybrid_title_doc1": {
+      "runId": 78,
+      "specHash": "0a2b05dcc56ae38b",
+      "dataset": "beir-scifact",
+      "adapter": "production_knowledge",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7346,
+      "primaryMetricCI95": {
+        "low": 0.6926,
+        "high": 0.7761
+      },
+      "passRate": 0.8833,
+      "hit": {
+        "1": 0.6067,
+        "3": 0.7633,
+        "5": 0.83,
+        "10": 0.8833
+      },
+      "recall": {
+        "1": 0.5793,
+        "3": 0.7381,
+        "5": 0.8085,
+        "10": 0.8678
+      },
+      "precision": {
+        "1": 0.6067,
+        "3": 0.2633,
+        "5": 0.1767,
+        "10": 0.097
+      },
+      "ndcg": {
+        "1": 0.6067,
+        "3": 0.6838,
+        "5": 0.7133,
+        "10": 0.7346
+      },
+      "mrr": 0.7007,
+      "map": 0.6851,
+      "fullRecall": {
+        "1": 0.5633,
+        "3": 0.7167,
+        "5": 0.7867,
+        "10": 0.85
+      },
+      "evidenceRecall": {
+        "1": 0.4079,
+        "3": 0.5285,
+        "5": 0.5761,
+        "10": 0.6168
+      },
+      "evidencePrecision": {
+        "1": 0.6067,
+        "3": 0.2633,
+        "5": 0.1767,
+        "10": 0.097
+      },
+      "zeroHitCases": 35,
+      "distinctDocsTop10Avg": 9.98,
+      "latency": {
+        "avg_latency_ms": 354,
+        "p50_latency_ms": 376,
+        "p95_latency_ms": 389,
+        "avg_total_latency_ms": 354,
+        "p95_total_latency_ms": 389,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 354,
+        "p50_retrieval_latency_ms": 376,
+        "p95_retrieval_latency_ms": 389
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "kb_id": 38,
+        "chunks": 12281,
+        "reused": true,
+        "agent_id": 44,
+        "build_ms": 327,
+        "collection": "knowledge_base_chunks_v2",
+        "prepare_ms": 333,
+        "bm25_analyzer": "english",
+        "embedding_dim": 1024,
+        "include_title": true,
+        "index_version": "v2",
+        "owner_user_id": 119,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "index_fingerprint": "39791d665bc387b6",
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9167,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 265,
+          "F-FUSION": 10,
+          "F-RECALL": 25
+        },
+        "by_stage": {
+          "recall": 25,
+          "retrieval": 265,
+          "fusion_or_rerank": 10
+        },
+        "examples": {
+          "F-FUSION": [
+            "303",
+            "431",
+            "508",
+            "544",
+            "715"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1179",
+            "1191"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k20_tn40": {
+      "runId": 89,
+      "specHash": "3e133bc663baa1ec",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7865,
+      "primaryMetricCI95": {
+        "low": 0.7494,
+        "high": 0.8272
+      },
+      "passRate": 0.91,
+      "hit": {
+        "1": 0.6867,
+        "3": 0.7967,
+        "5": 0.8533,
+        "10": 0.91
+      },
+      "recall": {
+        "1": 0.6576,
+        "3": 0.7738,
+        "5": 0.8397,
+        "10": 0.9003
+      },
+      "precision": {
+        "1": 0.6867,
+        "3": 0.2811,
+        "5": 0.188,
+        "10": 0.1017
+      },
+      "ndcg": {
+        "1": 0.6867,
+        "3": 0.7384,
+        "5": 0.7654,
+        "10": 0.7865
+      },
+      "mrr": 0.7563,
+      "map": 0.7459,
+      "fullRecall": {
+        "1": 0.64,
+        "3": 0.75,
+        "5": 0.82,
+        "10": 0.8867
+      },
+      "evidenceRecall": {
+        "1": 0.4611,
+        "3": 0.5445,
+        "5": 0.5813,
+        "10": 0.6258
+      },
+      "evidencePrecision": {
+        "1": 0.6867,
+        "3": 0.2811,
+        "5": 0.188,
+        "10": 0.1017
+      },
+      "zeroHitCases": 27,
+      "distinctDocsTop10Avg": 9.99,
+      "latency": {
+        "avg_latency_ms": 288,
+        "p50_latency_ms": 271,
+        "p95_latency_ms": 422,
+        "avg_total_latency_ms": 288,
+        "p95_total_latency_ms": 422,
+        "avg_rerank_latency_ms": 275,
+        "p50_rerank_latency_ms": 259,
+        "p95_rerank_latency_ms": 412,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 288,
+        "p50_retrieval_latency_ms": 271,
+        "p95_retrieval_latency_ms": 422
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1973960,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1428,
+        "chunk_size": 800,
+        "prepare_ms": 1429,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 273,
+          "F-FUSION": 1,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 273,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-FUSION": [
+            "544"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k15_tn30": {
+      "runId": 90,
+      "specHash": "1d7fbb6fa4a273c8",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7798,
+      "primaryMetricCI95": {
+        "low": 0.7415,
+        "high": 0.8207
+      },
+      "passRate": 0.89,
+      "hit": {
+        "1": 0.68,
+        "3": 0.8033,
+        "5": 0.8667,
+        "10": 0.89
+      },
+      "recall": {
+        "1": 0.6483,
+        "3": 0.7788,
+        "5": 0.8502,
+        "10": 0.8816
+      },
+      "precision": {
+        "1": 0.68,
+        "3": 0.2822,
+        "5": 0.1893,
+        "10": 0.1
+      },
+      "ndcg": {
+        "1": 0.68,
+        "3": 0.7383,
+        "5": 0.7678,
+        "10": 0.7798
+      },
+      "mrr": 0.7538,
+      "map": 0.7415,
+      "fullRecall": {
+        "1": 0.63,
+        "3": 0.7533,
+        "5": 0.8267,
+        "10": 0.87
+      },
+      "evidenceRecall": {
+        "1": 0.4539,
+        "3": 0.545,
+        "5": 0.5876,
+        "10": 0.6044
+      },
+      "evidencePrecision": {
+        "1": 0.68,
+        "3": 0.2822,
+        "5": 0.1893,
+        "10": 0.1
+      },
+      "zeroHitCases": 33,
+      "distinctDocsTop10Avg": 9.93,
+      "latency": {
+        "avg_latency_ms": 254,
+        "p50_latency_ms": 239,
+        "p95_latency_ms": 349,
+        "avg_total_latency_ms": 254,
+        "p95_total_latency_ms": 349,
+        "avg_rerank_latency_ms": 240,
+        "p50_rerank_latency_ms": 225,
+        "p95_rerank_latency_ms": 329,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 254,
+        "p50_retrieval_latency_ms": 239,
+        "p95_retrieval_latency_ms": 349
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1485442,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 30,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1121,
+        "chunk_size": 800,
+        "prepare_ms": 1121,
+        "bm25_weight": 1.0,
+        "candidate_k": 15,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.8933,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 267,
+          "F-FUSION": 1,
+          "F-RECALL": 32
+        },
+        "by_stage": {
+          "recall": 32,
+          "retrieval": 267,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-FUSION": [
+            "544"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1179",
+            "1191"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k25_tn40": {
+      "runId": 91,
+      "specHash": "5daff8c686ec0e3f",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.781,
+      "primaryMetricCI95": {
+        "low": 0.7436,
+        "high": 0.8224
+      },
+      "passRate": 0.9067,
+      "hit": {
+        "1": 0.6767,
+        "3": 0.8,
+        "5": 0.85,
+        "10": 0.9067
+      },
+      "recall": {
+        "1": 0.6476,
+        "3": 0.7779,
+        "5": 0.8352,
+        "10": 0.897
+      },
+      "precision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.1013
+      },
+      "ndcg": {
+        "1": 0.6767,
+        "3": 0.7365,
+        "5": 0.76,
+        "10": 0.781
+      },
+      "mrr": 0.7499,
+      "map": 0.7397,
+      "fullRecall": {
+        "1": 0.63,
+        "3": 0.7533,
+        "5": 0.8133,
+        "10": 0.8833
+      },
+      "evidenceRecall": {
+        "1": 0.4528,
+        "3": 0.542,
+        "5": 0.5724,
+        "10": 0.6181
+      },
+      "evidencePrecision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.1013
+      },
+      "zeroHitCases": 28,
+      "distinctDocsTop10Avg": 10.0,
+      "latency": {
+        "avg_latency_ms": 268,
+        "p50_latency_ms": 252,
+        "p95_latency_ms": 413,
+        "avg_total_latency_ms": 268,
+        "p95_total_latency_ms": 413,
+        "avg_rerank_latency_ms": 252,
+        "p50_rerank_latency_ms": 236,
+        "p95_rerank_latency_ms": 386,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 268,
+        "p50_retrieval_latency_ms": 252,
+        "p95_retrieval_latency_ms": 413
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 2307289,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1234,
+        "chunk_size": 800,
+        "prepare_ms": 1234,
+        "bm25_weight": 1.0,
+        "candidate_k": 25,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9167,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 272,
+          "F-FUSION": 3,
+          "F-RECALL": 25
+        },
+        "by_stage": {
+          "recall": 25,
+          "retrieval": 272,
+          "fusion_or_rerank": 3
+        },
+        "examples": {
+          "F-FUSION": [
+            "508",
+            "544",
+            "554"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k30_tn40": {
+      "runId": 92,
+      "specHash": "e3c2b0f488b292a2",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7815,
+      "primaryMetricCI95": {
+        "low": 0.7444,
+        "high": 0.822
+      },
+      "passRate": 0.9067,
+      "hit": {
+        "1": 0.6767,
+        "3": 0.8,
+        "5": 0.85,
+        "10": 0.9067
+      },
+      "recall": {
+        "1": 0.6476,
+        "3": 0.7779,
+        "5": 0.8352,
+        "10": 0.8987
+      },
+      "precision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.1017
+      },
+      "ndcg": {
+        "1": 0.6767,
+        "3": 0.7365,
+        "5": 0.7599,
+        "10": 0.7815
+      },
+      "mrr": 0.7498,
+      "map": 0.7399,
+      "fullRecall": {
+        "1": 0.63,
+        "3": 0.7533,
+        "5": 0.8133,
+        "10": 0.8867
+      },
+      "evidenceRecall": {
+        "1": 0.4528,
+        "3": 0.542,
+        "5": 0.5724,
+        "10": 0.619
+      },
+      "evidencePrecision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.1017
+      },
+      "zeroHitCases": 28,
+      "distinctDocsTop10Avg": 10.0,
+      "latency": {
+        "avg_latency_ms": 287,
+        "p50_latency_ms": 269,
+        "p95_latency_ms": 432,
+        "avg_total_latency_ms": 287,
+        "p95_total_latency_ms": 432,
+        "avg_rerank_latency_ms": 272,
+        "p50_rerank_latency_ms": 252,
+        "p95_rerank_latency_ms": 416,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 287,
+        "p50_retrieval_latency_ms": 269,
+        "p95_retrieval_latency_ms": 432
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 2371593,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1465,
+        "chunk_size": 800,
+        "prepare_ms": 1465,
+        "bm25_weight": 1.0,
+        "candidate_k": 30,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.93,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 272,
+          "F-FUSION": 7,
+          "F-RECALL": 21
+        },
+        "by_stage": {
+          "recall": 21,
+          "retrieval": 272,
+          "fusion_or_rerank": 7
+        },
+        "examples": {
+          "F-FUSION": [
+            "1226",
+            "1281",
+            "508",
+            "544",
+            "554"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k30_tn50": {
+      "runId": 93,
+      "specHash": "ff1118e8d14cbc7a",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7794,
+      "primaryMetricCI95": {
+        "low": 0.7419,
+        "high": 0.8207
+      },
+      "passRate": 0.9,
+      "hit": {
+        "1": 0.6767,
+        "3": 0.8,
+        "5": 0.85,
+        "10": 0.9
+      },
+      "recall": {
+        "1": 0.6476,
+        "3": 0.7779,
+        "5": 0.8352,
+        "10": 0.892
+      },
+      "precision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.101
+      },
+      "ndcg": {
+        "1": 0.6767,
+        "3": 0.7365,
+        "5": 0.7596,
+        "10": 0.7794
+      },
+      "mrr": 0.7489,
+      "map": 0.7391,
+      "fullRecall": {
+        "1": 0.63,
+        "3": 0.7533,
+        "5": 0.8133,
+        "10": 0.88
+      },
+      "evidenceRecall": {
+        "1": 0.4528,
+        "3": 0.5404,
+        "5": 0.5724,
+        "10": 0.6106
+      },
+      "evidencePrecision": {
+        "1": 0.6767,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.101
+      },
+      "zeroHitCases": 30,
+      "distinctDocsTop10Avg": 10.0,
+      "latency": {
+        "avg_latency_ms": 289,
+        "p50_latency_ms": 272,
+        "p95_latency_ms": 431,
+        "avg_total_latency_ms": 289,
+        "p95_total_latency_ms": 431,
+        "avg_rerank_latency_ms": 275,
+        "p50_rerank_latency_ms": 261,
+        "p95_rerank_latency_ms": 418,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 289,
+        "p50_retrieval_latency_ms": 272,
+        "p95_retrieval_latency_ms": 431
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 2847731,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1078,
+        "chunk_size": 800,
+        "prepare_ms": 1078,
+        "bm25_weight": 1.0,
+        "candidate_k": 30,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.93,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 270,
+          "F-FUSION": 9,
+          "F-RECALL": 21
+        },
+        "by_stage": {
+          "recall": 21,
+          "retrieval": 270,
+          "fusion_or_rerank": 9
+        },
+        "examples": {
+          "F-FUSION": [
+            "1226",
+            "1272",
+            "1281",
+            "300",
+            "508"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k20_tn40_doc0": {
+      "runId": 94,
+      "specHash": "3ab033024deceefd",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7739,
+      "primaryMetricCI95": {
+        "low": 0.7345,
+        "high": 0.817
+      },
+      "passRate": 0.8833,
+      "hit": {
+        "1": 0.6833,
+        "3": 0.7967,
+        "5": 0.8467,
+        "10": 0.8833
+      },
+      "recall": {
+        "1": 0.6543,
+        "3": 0.7738,
+        "5": 0.833,
+        "10": 0.8687
+      },
+      "precision": {
+        "1": 0.6833,
+        "3": 0.2811,
+        "5": 0.1867,
+        "10": 0.0977
+      },
+      "ndcg": {
+        "1": 0.6833,
+        "3": 0.7367,
+        "5": 0.7612,
+        "10": 0.7739
+      },
+      "mrr": 0.7504,
+      "map": 0.7382,
+      "fullRecall": {
+        "1": 0.6367,
+        "3": 0.75,
+        "5": 0.8133,
+        "10": 0.8467
+      },
+      "evidenceRecall": {
+        "1": 0.4578,
+        "3": 0.6919,
+        "5": 0.7576,
+        "10": 0.8187
+      },
+      "evidencePrecision": {
+        "1": 0.6833,
+        "3": 0.5133,
+        "5": 0.372,
+        "10": 0.2133
+      },
+      "zeroHitCases": 35,
+      "distinctDocsTop10Avg": 6.82,
+      "latency": {
+        "avg_latency_ms": 273,
+        "p50_latency_ms": 262,
+        "p95_latency_ms": 374,
+        "avg_total_latency_ms": 273,
+        "p95_total_latency_ms": 374,
+        "avg_rerank_latency_ms": 259,
+        "p50_rerank_latency_ms": 249,
+        "p95_rerank_latency_ms": 355,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 273,
+        "p50_retrieval_latency_ms": 262,
+        "p95_retrieval_latency_ms": 374
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1974076,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1039,
+        "chunk_size": 800,
+        "prepare_ms": 1039,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 265,
+          "F-FUSION": 9,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 265,
+          "fusion_or_rerank": 9
+        },
+        "examples": {
+          "F-FUSION": [
+            "1272",
+            "1280",
+            "213",
+            "303",
+            "508"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_qwen3_k20_tn40_doc2": {
+      "runId": 95,
+      "specHash": "14308e4935fb4b70",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7809,
+      "primaryMetricCI95": {
+        "low": 0.7418,
+        "high": 0.8222
+      },
+      "passRate": 0.8933,
+      "hit": {
+        "1": 0.6867,
+        "3": 0.7967,
+        "5": 0.8533,
+        "10": 0.8933
+      },
+      "recall": {
+        "1": 0.6576,
+        "3": 0.7738,
+        "5": 0.8397,
+        "10": 0.882
+      },
+      "precision": {
+        "1": 0.6867,
+        "3": 0.2811,
+        "5": 0.188,
+        "10": 0.0997
+      },
+      "ndcg": {
+        "1": 0.6867,
+        "3": 0.7384,
+        "5": 0.7654,
+        "10": 0.7809
+      },
+      "mrr": 0.7545,
+      "map": 0.7437,
+      "fullRecall": {
+        "1": 0.64,
+        "3": 0.75,
+        "5": 0.82,
+        "10": 0.8667
+      },
+      "evidenceRecall": {
+        "1": 0.4611,
+        "3": 0.6645,
+        "5": 0.7136,
+        "10": 0.7741
+      },
+      "evidencePrecision": {
+        "1": 0.6867,
+        "3": 0.4567,
+        "5": 0.3073,
+        "10": 0.174
+      },
+      "zeroHitCases": 32,
+      "distinctDocsTop10Avg": 7.44,
+      "latency": {
+        "avg_latency_ms": 277,
+        "p50_latency_ms": 265,
+        "p95_latency_ms": 397,
+        "avg_total_latency_ms": 277,
+        "p95_total_latency_ms": 397,
+        "avg_rerank_latency_ms": 264,
+        "p50_rerank_latency_ms": 251,
+        "p95_rerank_latency_ms": 372,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 277,
+        "p50_retrieval_latency_ms": 265,
+        "p95_retrieval_latency_ms": 397
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1973844,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1324,
+        "chunk_size": 800,
+        "prepare_ms": 1324,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 2,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 268,
+          "F-FUSION": 6,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 268,
+          "fusion_or_rerank": 6
+        },
+        "examples": {
+          "F-FUSION": [
+            "1272",
+            "1280",
+            "303",
+            "508",
+            "544"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "rerank_gte_k20_tn50": {
+      "runId": 96,
+      "specHash": "0c7f5ba2ec01217c",
+      "dataset": "beir-scifact",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7606,
+      "primaryMetricCI95": {
+        "low": 0.7213,
+        "high": 0.8015
+      },
+      "passRate": 0.8833,
+      "hit": {
+        "1": 0.6467,
+        "3": 0.8067,
+        "5": 0.8267,
+        "10": 0.8833
+      },
+      "recall": {
+        "1": 0.6198,
+        "3": 0.7848,
+        "5": 0.8121,
+        "10": 0.8696
+      },
+      "precision": {
+        "1": 0.6467,
+        "3": 0.2822,
+        "5": 0.178,
+        "10": 0.0977
+      },
+      "ndcg": {
+        "1": 0.6467,
+        "3": 0.73,
+        "5": 0.7398,
+        "10": 0.7606
+      },
+      "mrr": 0.7308,
+      "map": 0.7202,
+      "fullRecall": {
+        "1": 0.6033,
+        "3": 0.76,
+        "5": 0.7933,
+        "10": 0.8533
+      },
+      "evidenceRecall": {
+        "1": 0.448,
+        "3": 0.5696,
+        "5": 0.5881,
+        "10": 0.6228
+      },
+      "evidencePrecision": {
+        "1": 0.6467,
+        "3": 0.2822,
+        "5": 0.178,
+        "10": 0.0977
+      },
+      "zeroHitCases": 35,
+      "distinctDocsTop10Avg": 9.99,
+      "latency": {
+        "avg_latency_ms": 262,
+        "p50_latency_ms": 253,
+        "p95_latency_ms": 391,
+        "avg_total_latency_ms": 262,
+        "p95_total_latency_ms": 391,
+        "avg_rerank_latency_ms": 248,
+        "p50_rerank_latency_ms": 239,
+        "p95_rerank_latency_ms": 374,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 262,
+        "p50_retrieval_latency_ms": 253,
+        "p95_retrieval_latency_ms": 391
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 2167659,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 12281,
+          "calls": 1229,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 12281,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "gte-rerank-v2",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 1255,
+        "chunk_size": 800,
+        "prepare_ms": 1255,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 12281,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 265,
+          "F-FUSION": 9,
+          "F-RECALL": 26
+        },
+        "by_stage": {
+          "recall": 26,
+          "retrieval": 265,
+          "fusion_or_rerank": 9
+        },
+        "examples": {
+          "F-FUSION": [
+            "300",
+            "303",
+            "508",
+            "517",
+            "535"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1191",
+            "1199"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "production_hybrid_title_rerank": {
+      "runId": 97,
+      "specHash": "78c53e7548e49bcc",
+      "dataset": "beir-scifact",
+      "adapter": "production_knowledge",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.7827,
+      "primaryMetricCI95": {
+        "low": 0.7458,
+        "high": 0.8217
+      },
+      "passRate": 0.9133,
+      "hit": {
+        "1": 0.6733,
+        "3": 0.8,
+        "5": 0.8567,
+        "10": 0.9133
+      },
+      "recall": {
+        "1": 0.6443,
+        "3": 0.7779,
+        "5": 0.8402,
+        "10": 0.9037
+      },
+      "precision": {
+        "1": 0.6733,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.102
+      },
+      "ndcg": {
+        "1": 0.6733,
+        "3": 0.7351,
+        "5": 0.7605,
+        "10": 0.7827
+      },
+      "mrr": 0.7502,
+      "map": 0.7396,
+      "fullRecall": {
+        "1": 0.6267,
+        "3": 0.7533,
+        "5": 0.8167,
+        "10": 0.89
+      },
+      "evidenceRecall": {
+        "1": 0.4495,
+        "3": 0.5418,
+        "5": 0.5776,
+        "10": 0.622
+      },
+      "evidencePrecision": {
+        "1": 0.6733,
+        "3": 0.2833,
+        "5": 0.1873,
+        "10": 0.102
+      },
+      "zeroHitCases": 26,
+      "distinctDocsTop10Avg": 9.98,
+      "latency": {
+        "avg_latency_ms": 586,
+        "p50_latency_ms": 586,
+        "p95_latency_ms": 700,
+        "avg_total_latency_ms": 586,
+        "p95_total_latency_ms": 700,
+        "avg_rerank_latency_ms": 264,
+        "p50_rerank_latency_ms": 250,
+        "p95_rerank_latency_ms": 353,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 586,
+        "p50_retrieval_latency_ms": 586,
+        "p95_retrieval_latency_ms": 700
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 300,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 1948362,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 300,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 300,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "kb_id": 38,
+        "chunks": 12281,
+        "reused": true,
+        "agent_id": 44,
+        "build_ms": 306,
+        "collection": "knowledge_base_chunks_v2",
+        "prepare_ms": 309,
+        "bm25_analyzer": "english",
+        "embedding_dim": 1024,
+        "include_title": true,
+        "index_version": "v2",
+        "owner_user_id": 119,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "index_fingerprint": "39791d665bc387b6",
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.92,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 274,
+          "F-FUSION": 2,
+          "F-RECALL": 24
+        },
+        "by_stage": {
+          "recall": 24,
+          "retrieval": 274,
+          "fusion_or_rerank": 2
+        },
+        "examples": {
+          "F-FUSION": [
+            "544",
+            "623"
+          ],
+          "F-RECALL": [
+            "1",
+            "1110",
+            "1175",
+            "1179",
+            "1191"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_bm25_v1": {
+      "runId": 83,
+      "specHash": "ad5713b0bd0ca13d",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9188,
+      "primaryMetricCI95": {
+        "low": 0.8418,
+        "high": 0.9796
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.8684,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.8421,
+        "3": 0.9342,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.8684,
+        "3": 0.3245,
+        "5": 0.2,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.8684,
+        "3": 0.9025,
+        "5": 0.9094,
+        "10": 0.9188
+      },
+      "mrr": 0.9079,
+      "map": 0.8969,
+      "fullRecall": {
+        "1": 0.8158,
+        "3": 0.9211,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 4.08,
+      "latency": {
+        "avg_latency_ms": 1,
+        "p50_latency_ms": 1,
+        "p95_latency_ms": 1,
+        "avg_total_latency_ms": 1,
+        "p95_total_latency_ms": 1,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 1,
+        "p50_retrieval_latency_ms": 1,
+        "p95_retrieval_latency_ms": 1
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 1467,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 235,
+        "chunk_size": 800,
+        "prepare_ms": 235,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 1467,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-RERANK": 1
+        },
+        "by_stage": {
+          "retrieval": 37,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-RERANK": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_bm25_v2_title": {
+      "runId": 84,
+      "specHash": "768f4af7fb27cedf",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.8911,
+      "primaryMetricCI95": {
+        "low": 0.8146,
+        "high": 0.956
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.7895,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.7763,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.7895,
+        "3": 0.3333,
+        "5": 0.2,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.7895,
+        "3": 0.8817,
+        "5": 0.8817,
+        "10": 0.8911
+      },
+      "mrr": 0.864,
+      "map": 0.8618,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 2.89,
+      "latency": {
+        "avg_latency_ms": 2,
+        "p50_latency_ms": 2,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 2,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 2,
+        "p50_retrieval_latency_ms": 2,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 386,
+        "chunk_size": 800,
+        "prepare_ms": 386,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9737,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-RECALL": 1
+        },
+        "by_stage": {
+          "recall": 1,
+          "retrieval": 37
+        },
+        "examples": {
+          "F-RECALL": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_bm25_v2_rule": {
+      "runId": 85,
+      "specHash": "06ddd7dd47550e7b",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.8911,
+      "primaryMetricCI95": {
+        "low": 0.8146,
+        "high": 0.956
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.7895,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.7763,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.7895,
+        "3": 0.3333,
+        "5": 0.2,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.7895,
+        "3": 0.8817,
+        "5": 0.8817,
+        "10": 0.8911
+      },
+      "mrr": 0.864,
+      "map": 0.8618,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 2.87,
+      "latency": {
+        "avg_latency_ms": 1,
+        "p50_latency_ms": 1,
+        "p95_latency_ms": 2,
+        "avg_total_latency_ms": 1,
+        "p95_total_latency_ms": 2,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 1,
+        "p50_retrieval_latency_ms": 1,
+        "p95_retrieval_latency_ms": 2
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 318,
+        "chunk_size": 800,
+        "prepare_ms": 318,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9737,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-RECALL": 1
+        },
+        "by_stage": {
+          "recall": 1,
+          "retrieval": 37
+        },
+        "examples": {
+          "F-RECALL": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_bm25_v2_docagg": {
+      "runId": 86,
+      "specHash": "e811088bd57e2dd3",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.8911,
+      "primaryMetricCI95": {
+        "low": 0.8146,
+        "high": 0.956
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.7895,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.7763,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.7895,
+        "3": 0.3333,
+        "5": 0.2,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.7895,
+        "3": 0.8817,
+        "5": 0.8817,
+        "10": 0.8911
+      },
+      "mrr": 0.864,
+      "map": 0.8618,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9474,
+        "5": 0.9474,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 4.53,
+      "latency": {
+        "avg_latency_ms": 2,
+        "p50_latency_ms": 2,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 2,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 2,
+        "p50_retrieval_latency_ms": 2,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 0,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "bm25",
+        "cache": {
+          "hits": 0,
+          "calls": 0,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 438,
+        "chunk_size": 800,
+        "prepare_ms": 438,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9737,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-RECALL": 1
+        },
+        "by_stage": {
+          "recall": 1,
+          "retrieval": 37
+        },
+        "examples": {
+          "F-RECALL": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_dense_v1": {
+      "runId": 98,
+      "specHash": "c67f66cdbcae2f03",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9686,
+      "primaryMetricCI95": {
+        "low": 0.9223,
+        "high": 1.0
+      },
+      "passRate": 1.0,
+      "hit": {
+        "1": 0.9474,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall": {
+        "1": 0.9211,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.9474,
+        "3": 0.3421,
+        "5": 0.2105,
+        "10": 0.1053
+      },
+      "ndcg": {
+        "1": 0.9474,
+        "3": 0.9584,
+        "5": 0.9686,
+        "10": 0.9686
+      },
+      "mrr": 0.9614,
+      "map": 0.957,
+      "fullRecall": {
+        "1": 0.8947,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 0,
+      "distinctDocsTop10Avg": 3.42,
+      "latency": {
+        "avg_latency_ms": 157,
+        "p50_latency_ms": 149,
+        "p95_latency_ms": 277,
+        "avg_total_latency_ms": 157,
+        "p95_total_latency_ms": 277,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 157,
+        "p50_retrieval_latency_ms": 149,
+        "p95_retrieval_latency_ms": 277
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 781,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 0,
+        "embedding_cache_misses": 38,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "dense",
+        "cache": {
+          "hits": 0,
+          "calls": 147,
+          "misses": 1467,
+          "tokens": 418270,
+          "embed_ms": 58259
+        },
+        "rrf_k": 60,
+        "chunks": 1467,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 29486,
+        "chunk_size": 800,
+        "prepare_ms": 29490,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 1467,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": false
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 38
+        },
+        "by_stage": {
+          "retrieval": 38
+        },
+        "examples": {}
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_dense_v2_title": {
+      "runId": 99,
+      "specHash": "f6e1e6b8abcb7132",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.8655,
+      "primaryMetricCI95": {
+        "low": 0.802,
+        "high": 0.9239
+      },
+      "passRate": 1.0,
+      "hit": {
+        "1": 0.6579,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall": {
+        "1": 0.6447,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.6579,
+        "3": 0.3421,
+        "5": 0.2105,
+        "10": 0.1053
+      },
+      "ndcg": {
+        "1": 0.6579,
+        "3": 0.8553,
+        "5": 0.8655,
+        "10": 0.8655
+      },
+      "mrr": 0.8167,
+      "map": 0.8189,
+      "fullRecall": {
+        "1": 0.6316,
+        "3": 0.9737,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 0,
+      "distinctDocsTop10Avg": 2.16,
+      "latency": {
+        "avg_latency_ms": 2,
+        "p50_latency_ms": 1,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 2,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 2,
+        "p50_retrieval_latency_ms": 1,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 38,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "dense",
+        "cache": {
+          "hits": 0,
+          "calls": 482,
+          "misses": 4816,
+          "tokens": 552087,
+          "embed_ms": 158911
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 80207,
+        "chunk_size": 800,
+        "prepare_ms": 80208,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 38
+        },
+        "by_stage": {
+          "retrieval": 38
+        },
+        "examples": {}
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_hybrid_v2_title": {
+      "runId": 100,
+      "specHash": "3639fbabd47f85ea",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9098,
+      "primaryMetricCI95": {
+        "low": 0.8329,
+        "high": 0.9687
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.8158,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.7895,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.8158,
+        "3": 0.3421,
+        "5": 0.2053,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.8158,
+        "3": 0.9098,
+        "5": 0.9098,
+        "10": 0.9098
+      },
+      "mrr": 0.8904,
+      "map": 0.886,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 2.37,
+      "latency": {
+        "avg_latency_ms": 2,
+        "p50_latency_ms": 2,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 2,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 2,
+        "p50_retrieval_latency_ms": 2,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 38,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 4816,
+          "calls": 482,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 779,
+        "chunk_size": 800,
+        "prepare_ms": 779,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-FUSION": 1
+        },
+        "by_stage": {
+          "retrieval": 37,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-FUSION": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_hybrid_v2_rule": {
+      "runId": 101,
+      "specHash": "49cfc01850a3f5da",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9098,
+      "primaryMetricCI95": {
+        "low": 0.8329,
+        "high": 0.9687
+      },
+      "passRate": 0.9737,
+      "hit": {
+        "1": 0.8158,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "recall": {
+        "1": 0.7895,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "precision": {
+        "1": 0.8158,
+        "3": 0.3421,
+        "5": 0.2053,
+        "10": 0.1026
+      },
+      "ndcg": {
+        "1": 0.8158,
+        "3": 0.9098,
+        "5": 0.9098,
+        "10": 0.9098
+      },
+      "mrr": 0.8904,
+      "map": 0.886,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 0.9737
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 1,
+      "distinctDocsTop10Avg": 2.37,
+      "latency": {
+        "avg_latency_ms": 32,
+        "p50_latency_ms": 3,
+        "p95_latency_ms": 374,
+        "avg_total_latency_ms": 32,
+        "p95_total_latency_ms": 374,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 32,
+        "p50_retrieval_latency_ms": 3,
+        "p95_retrieval_latency_ms": 374
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 63,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 35,
+        "embedding_cache_misses": 3,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 4816,
+          "calls": 482,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 586,
+        "chunk_size": 800,
+        "prepare_ms": 586,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 0,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 37,
+          "F-FUSION": 1
+        },
+        "by_stage": {
+          "retrieval": 37,
+          "fusion_or_rerank": 1
+        },
+        "examples": {
+          "F-FUSION": [
+            "ZH-G15"
+          ]
+        }
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_hybrid_v2_doc1": {
+      "runId": 102,
+      "specHash": "f1b48bf50e333927",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9192,
+      "primaryMetricCI95": {
+        "low": 0.8583,
+        "high": 0.9691
+      },
+      "passRate": 1.0,
+      "hit": {
+        "1": 0.8158,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 1.0
+      },
+      "recall": {
+        "1": 0.7895,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.8158,
+        "3": 0.3421,
+        "5": 0.2053,
+        "10": 0.1053
+      },
+      "ndcg": {
+        "1": 0.8158,
+        "3": 0.9098,
+        "5": 0.9098,
+        "10": 0.9192
+      },
+      "mrr": 0.8947,
+      "map": 0.8904,
+      "fullRecall": {
+        "1": 0.7632,
+        "3": 0.9737,
+        "5": 0.9737,
+        "10": 1.0
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 0,
+      "distinctDocsTop10Avg": 5.08,
+      "latency": {
+        "avg_latency_ms": 3,
+        "p50_latency_ms": 3,
+        "p95_latency_ms": 3,
+        "avg_total_latency_ms": 3,
+        "p95_total_latency_ms": 3,
+        "avg_rerank_latency_ms": 0,
+        "p50_rerank_latency_ms": 0,
+        "p95_rerank_latency_ms": 0,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 3,
+        "p50_retrieval_latency_ms": 3,
+        "p95_retrieval_latency_ms": 3
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 0,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 0,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 38,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 4816,
+          "calls": 482,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "enabled": false
+        },
+        "build_ms": 455,
+        "chunk_size": 800,
+        "prepare_ms": 455,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 38
+        },
+        "by_stage": {
+          "retrieval": 38
+        },
+        "examples": {}
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    },
+    "zh_hybrid_v2_rerank": {
+      "runId": 103,
+      "specHash": "8c9706077d9b0e6d",
+      "dataset": "zh-business-golden-v0",
+      "adapter": "sandbox_baseline",
+      "primaryMetric": "ndcg@10",
+      "primaryMetricValue": 0.9514,
+      "primaryMetricCI95": {
+        "low": 0.9126,
+        "high": 0.9903
+      },
+      "passRate": 1.0,
+      "hit": {
+        "1": 0.8684,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall": {
+        "1": 0.8421,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.8684,
+        "3": 0.3508,
+        "5": 0.2105,
+        "10": 0.1053
+      },
+      "ndcg": {
+        "1": 0.8684,
+        "3": 0.9514,
+        "5": 0.9514,
+        "10": 0.9514
+      },
+      "mrr": 0.9342,
+      "map": 0.9342,
+      "fullRecall": {
+        "1": 0.8158,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "evidenceRecall": {},
+      "evidencePrecision": {},
+      "zeroHitCases": 0,
+      "distinctDocsTop10Avg": 5.08,
+      "latency": {
+        "avg_latency_ms": 303,
+        "p50_latency_ms": 262,
+        "p95_latency_ms": 487,
+        "avg_total_latency_ms": 303,
+        "p95_total_latency_ms": 487,
+        "avg_rerank_latency_ms": 299,
+        "p50_rerank_latency_ms": 258,
+        "p95_rerank_latency_ms": 484,
+        "avg_rewrite_latency_ms": 0,
+        "p95_rewrite_latency_ms": 0,
+        "avg_retrieval_latency_ms": 303,
+        "p50_retrieval_latency_ms": 262,
+        "p95_retrieval_latency_ms": 487
+      },
+      "tokens": {
+        "judge_tokens": 0,
+        "rerank_calls": 38,
+        "total_tokens": 0,
+        "prompt_tokens": 0,
+        "rerank_tokens": 183888,
+        "rewrite_calls": 0,
+        "rewrite_tokens": 0,
+        "embedding_calls": 38,
+        "embedding_tokens": 0,
+        "completion_tokens": 0,
+        "eval_total_tokens": 0,
+        "judge_prompt_tokens": 0,
+        "embedding_cache_hits": 38,
+        "embedding_cache_misses": 0,
+        "judge_completion_tokens": 0
+      },
+      "indexBuild": {
+        "mode": "hybrid",
+        "cache": {
+          "hits": 4816,
+          "calls": 482,
+          "misses": 0,
+          "tokens": 0,
+          "embed_ms": 0
+        },
+        "rrf_k": 60,
+        "chunks": 4816,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "build_ms": 628,
+        "chunk_size": 800,
+        "prepare_ms": 628,
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "chunk_count": 4816,
+        "index_built": true,
+        "dense_weight": 1.0,
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "chunker_version": "splitter-v2",
+        "embedding_model": "text-embedding-v4",
+        "max_chunks_per_doc": 1,
+        "include_section_path": true
+      },
+      "optimization": {
+        "rerank_used_cases": 38,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 1.0,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 38,
+        "citation_bounds_checked_cases": 38
+      },
+      "attribution": {
+        "counts": {
+          "PASS": 38
+        },
+        "by_stage": {
+          "retrieval": 38
+        },
+        "examples": {}
+      },
+      "warnings": [
+        "存在切片样本量低于阈值的项，见 slices[*].warning"
+      ]
+    }
+  },
+  "slices": {
+    "bm25": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.4541,
+        "hit10": 0.8261,
+        "recall10": 0.5377,
+        "mrr": 0.5684,
+        "evidence_recall10": 0.4341,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.6457,
+        "hit10": 0.8018,
+        "recall10": 0.7778,
+        "mrr": 0.6133,
+        "evidence_recall10": 0.735,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.643,
+        "hit10": 0.785,
+        "recall10": 0.7632,
+        "mrr": 0.6125,
+        "evidence_recall10": 0.668,
+        "warning": null
+      }
+    },
+    "dense": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6593,
+        "hit10": 0.9565,
+        "recall10": 0.7594,
+        "mrr": 0.7315,
+        "evidence_recall10": 0.6326,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.6799,
+        "hit10": 0.8018,
+        "recall10": 0.7898,
+        "mrr": 0.6521,
+        "evidence_recall10": 0.7441,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.6809,
+        "hit10": 0.8037,
+        "recall10": 0.7827,
+        "mrr": 0.6588,
+        "evidence_recall10": 0.7354,
+        "warning": null
+      }
+    },
+    "hybrid_title": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.5752,
+        "hit10": 1.0,
+        "recall10": 0.7087,
+        "mrr": 0.6395,
+        "evidence_recall10": 0.6298,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7311,
+        "hit10": 0.8559,
+        "recall10": 0.8408,
+        "mrr": 0.7008,
+        "evidence_recall10": 0.7998,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7243,
+        "hit10": 0.8785,
+        "recall10": 0.8474,
+        "mrr": 0.6937,
+        "evidence_recall10": 0.797,
+        "warning": null
+      }
+    },
+    "hybrid_title_docagg": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6227,
+        "hit10": 1.0,
+        "recall10": 0.8225,
+        "mrr": 0.6395,
+        "evidence_recall10": 0.5058,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7355,
+        "hit10": 0.8649,
+        "recall10": 0.8529,
+        "mrr": 0.7023,
+        "evidence_recall10": 0.6292,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7329,
+        "hit10": 0.8879,
+        "recall10": 0.8715,
+        "mrr": 0.6947,
+        "evidence_recall10": 0.5707,
+        "warning": null
+      }
+    },
+    "hybrid_title_doc_rrf": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.4947,
+        "hit10": 0.913,
+        "recall10": 0.5551,
+        "mrr": 0.6138,
+        "evidence_recall10": 0.5516,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.6978,
+        "hit10": 0.8018,
+        "recall10": 0.777,
+        "mrr": 0.6823,
+        "evidence_recall10": 0.7779,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.6933,
+        "hit10": 0.8131,
+        "recall10": 0.7819,
+        "mrr": 0.6752,
+        "evidence_recall10": 0.7797,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k50": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7194,
+        "hit10": 1.0,
+        "recall10": 0.8594,
+        "mrr": 0.75,
+        "evidence_recall10": 0.5181,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7518,
+        "hit10": 0.8739,
+        "recall10": 0.8619,
+        "mrr": 0.7225,
+        "evidence_recall10": 0.6265,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7854,
+        "hit10": 0.9252,
+        "recall10": 0.9065,
+        "mrr": 0.754,
+        "evidence_recall10": 0.5749,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_best": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7223,
+        "hit10": 1.0,
+        "recall10": 0.8739,
+        "mrr": 0.7464,
+        "evidence_recall10": 0.5347,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7597,
+        "hit10": 0.8919,
+        "recall10": 0.8829,
+        "mrr": 0.7263,
+        "evidence_recall10": 0.6585,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7905,
+        "hit10": 0.9252,
+        "recall10": 0.9065,
+        "mrr": 0.7608,
+        "evidence_recall10": 0.5871,
+        "warning": null
+      }
+    },
+    "rerank_gte_k50": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6464,
+        "hit10": 1.0,
+        "recall10": 0.8203,
+        "mrr": 0.6635,
+        "evidence_recall10": 0.4845,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7301,
+        "hit10": 0.8288,
+        "recall10": 0.8123,
+        "mrr": 0.7066,
+        "evidence_recall10": 0.6138,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7612,
+        "hit10": 0.8972,
+        "recall10": 0.8785,
+        "mrr": 0.7304,
+        "evidence_recall10": 0.5975,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_doc0": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6989,
+        "hit10": 1.0,
+        "recall10": 0.8138,
+        "mrr": 0.7728,
+        "evidence_recall10": 0.6837,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7552,
+        "hit10": 0.8649,
+        "recall10": 0.8529,
+        "mrr": 0.7296,
+        "evidence_recall10": 0.8054,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7829,
+        "hit10": 0.8972,
+        "recall10": 0.8762,
+        "mrr": 0.762,
+        "evidence_recall10": 0.8144,
+        "warning": null
+      }
+    },
+    "production_dense": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6593,
+        "hit10": 0.9565,
+        "recall10": 0.7594,
+        "mrr": 0.7315,
+        "evidence_recall10": 0.6326,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.6799,
+        "hit10": 0.7928,
+        "recall10": 0.7808,
+        "mrr": 0.655,
+        "evidence_recall10": 0.7381,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.6612,
+        "hit10": 0.7757,
+        "recall10": 0.7547,
+        "mrr": 0.6418,
+        "evidence_recall10": 0.7074,
+        "warning": null
+      }
+    },
+    "production_hybrid_title_doc1": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6233,
+        "hit10": 1.0,
+        "recall10": 0.7971,
+        "mrr": 0.6868,
+        "evidence_recall10": 0.484,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7137,
+        "hit10": 0.8468,
+        "recall10": 0.8348,
+        "mrr": 0.6812,
+        "evidence_recall10": 0.6157,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7387,
+        "hit10": 0.8972,
+        "recall10": 0.8754,
+        "mrr": 0.7068,
+        "evidence_recall10": 0.5852,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k20_tn40": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7212,
+        "hit10": 1.0,
+        "recall10": 0.8739,
+        "mrr": 0.7464,
+        "evidence_recall10": 0.5347,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7597,
+        "hit10": 0.8919,
+        "recall10": 0.8829,
+        "mrr": 0.7263,
+        "evidence_recall10": 0.6585,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7902,
+        "hit10": 0.9252,
+        "recall10": 0.9065,
+        "mrr": 0.7608,
+        "evidence_recall10": 0.5871,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k15_tn30": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7291,
+        "hit10": 1.0,
+        "recall10": 0.8899,
+        "mrr": 0.7714,
+        "evidence_recall10": 0.5202,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7547,
+        "hit10": 0.8649,
+        "recall10": 0.8529,
+        "mrr": 0.7291,
+        "evidence_recall10": 0.6205,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7885,
+        "hit10": 0.9065,
+        "recall10": 0.8925,
+        "mrr": 0.7623,
+        "evidence_recall10": 0.5718,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k25_tn40": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7253,
+        "hit10": 1.0,
+        "recall10": 0.8739,
+        "mrr": 0.75,
+        "evidence_recall10": 0.5289,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7585,
+        "hit10": 0.8919,
+        "recall10": 0.8829,
+        "mrr": 0.7247,
+        "evidence_recall10": 0.6528,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7853,
+        "hit10": 0.9252,
+        "recall10": 0.9065,
+        "mrr": 0.754,
+        "evidence_recall10": 0.5842,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k30_tn40": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.733,
+        "hit10": 1.0,
+        "recall10": 0.8957,
+        "mrr": 0.75,
+        "evidence_recall10": 0.5398,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7601,
+        "hit10": 0.8919,
+        "recall10": 0.8874,
+        "mrr": 0.7247,
+        "evidence_recall10": 0.655,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.787,
+        "hit10": 0.9252,
+        "recall10": 0.9112,
+        "mrr": 0.754,
+        "evidence_recall10": 0.5866,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k30_tn50": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7338,
+        "hit10": 1.0,
+        "recall10": 0.8957,
+        "mrr": 0.75,
+        "evidence_recall10": 0.5471,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7552,
+        "hit10": 0.8739,
+        "recall10": 0.8694,
+        "mrr": 0.7232,
+        "evidence_recall10": 0.631,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7879,
+        "hit10": 0.9252,
+        "recall10": 0.9112,
+        "mrr": 0.755,
+        "evidence_recall10": 0.5772,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k20_tn40_doc0": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6926,
+        "hit10": 1.0,
+        "recall10": 0.8087,
+        "mrr": 0.7464,
+        "evidence_recall10": 0.688,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7468,
+        "hit10": 0.8559,
+        "recall10": 0.8446,
+        "mrr": 0.7214,
+        "evidence_recall10": 0.8002,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7811,
+        "hit10": 0.9065,
+        "recall10": 0.8832,
+        "mrr": 0.7578,
+        "evidence_recall10": 0.8234,
+        "warning": null
+      }
+    },
+    "rerank_qwen3_k20_tn40_doc2": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7128,
+        "hit10": 1.0,
+        "recall10": 0.8522,
+        "mrr": 0.7464,
+        "evidence_recall10": 0.6553,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.7515,
+        "hit10": 0.8649,
+        "recall10": 0.8559,
+        "mrr": 0.7232,
+        "evidence_recall10": 0.7728,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7873,
+        "hit10": 0.9159,
+        "recall10": 0.8972,
+        "mrr": 0.7597,
+        "evidence_recall10": 0.75,
+        "warning": null
+      }
+    },
+    "rerank_gte_k20_tn50": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.6478,
+        "hit10": 1.0,
+        "recall10": 0.8203,
+        "mrr": 0.6664,
+        "evidence_recall10": 0.504,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.739,
+        "hit10": 0.8559,
+        "recall10": 0.8393,
+        "mrr": 0.7102,
+        "evidence_recall10": 0.6363,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7636,
+        "hit10": 0.8972,
+        "recall10": 0.8785,
+        "mrr": 0.7332,
+        "evidence_recall10": 0.5975,
+        "warning": null
+      }
+    },
+    "production_hybrid_title_rerank": {
+      "multi_gold": {
+        "n": 23,
+        "ndcg10": 0.7249,
+        "hit10": 1.0,
+        "recall10": 0.8739,
+        "mrr": 0.7536,
+        "evidence_recall10": 0.5326,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 111,
+        "ndcg10": 0.759,
+        "hit10": 0.8829,
+        "recall10": 0.8739,
+        "mrr": 0.7276,
+        "evidence_recall10": 0.6505,
+        "warning": null
+      },
+      "negation_polarity": {
+        "n": 107,
+        "ndcg10": 0.7973,
+        "hit10": 0.9533,
+        "recall10": 0.9346,
+        "mrr": 0.7619,
+        "evidence_recall10": 0.6006,
+        "warning": null
+      }
+    },
+    "zh_bm25_v1": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.8984,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9188,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.9079,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9188,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.9079,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9314,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9206,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9539,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9375,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9485,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9405,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9095,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.9,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_bm25_v2_title": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.8065,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.75,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.8914,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8542,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.891,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.8667,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_bm25_v2_rule": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.8065,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.75,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.8914,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8542,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.891,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.8667,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_bm25_v2_docagg": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.8065,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.75,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.8911,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.864,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.8914,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8542,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9288,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9048,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.891,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.8667,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_dense_v1": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.9598,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9686,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9614,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9686,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9614,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9724,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9683,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 1.0,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9793,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9762,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9602,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9511,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_dense_v2_title": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.8467,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.75,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.8655,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8167,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.8655,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8167,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9089,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.873,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9077,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.875,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.8657,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8155,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.8543,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8011,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_hybrid_v2_title": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.9598,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9098,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.8904,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9098,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.8904,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9434,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9286,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9077,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.875,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9312,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9107,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9104,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.8944,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_hybrid_v2_rule": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.9598,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9098,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.8904,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9098,
+        "hit10": 0.9737,
+        "recall10": 0.9737,
+        "mrr": 0.8904,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9434,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9286,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9077,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.875,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9312,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9107,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9104,
+        "hit10": 0.9667,
+        "recall10": 0.9667,
+        "mrr": 0.8944,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_hybrid_v2_doc1": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 0.9598,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9192,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8947,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9192,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.8947,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9434,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9286,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9077,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.875,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9312,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9107,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9223,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    },
+    "zh_hybrid_v2_rerank": {
+      "multi_gold": {
+        "n": 2,
+        "ndcg10": 1.0,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 1.0,
+        "evidence_recall10": null,
+        "warning": "样本量 n=2 < 30，仅作探索性趋势"
+      },
+      "entity_abbr": {
+        "n": 38,
+        "ndcg10": 0.9514,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9342,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "fact_lookup": {
+        "n": 38,
+        "ndcg10": 0.9514,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9342,
+        "evidence_recall10": null,
+        "warning": null
+      },
+      "long_doc/table": {
+        "n": 21,
+        "ndcg10": 0.9648,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9524,
+        "evidence_recall10": null,
+        "warning": "样本量 n=21 < 30，仅作探索性趋势"
+      },
+      "short_query_typo": {
+        "n": 8,
+        "ndcg10": 0.9539,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9375,
+        "evidence_recall10": null,
+        "warning": "样本量 n=8 < 30，仅作探索性趋势"
+      },
+      "negation_polarity": {
+        "n": 28,
+        "ndcg10": 0.9605,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9464,
+        "evidence_recall10": null,
+        "warning": "样本量 n=28 < 30，仅作探索性趋势"
+      },
+      "chunk_boundary/faq": {
+        "n": 30,
+        "ndcg10": 0.9508,
+        "hit10": 1.0,
+        "recall10": 1.0,
+        "mrr": 0.9333,
+        "evidence_recall10": null,
+        "warning": null
+      }
+    }
+  },
+  "transitions": {
+    "hybrid_title_vs_dense": {
+      "gains": [
+        "1100",
+        "1132",
+        "1279",
+        "128",
+        "1303",
+        "1362",
+        "1363",
+        "213",
+        "294",
+        "303",
+        "388",
+        "415",
+        "551",
+        "660",
+        "956"
+      ],
+      "losses": [
+        "185",
+        "239",
+        "431",
+        "517",
+        "870"
+      ],
+      "unchanged_hit": 246,
+      "both_miss": 34
+    },
+    "hybrid_title_docagg_vs_hybrid_title": {
+      "gains": [
+        "1180",
+        "1280",
+        "517"
+      ],
+      "losses": [],
+      "unchanged_hit": 261,
+      "both_miss": 36
+    },
+    "rerank_qwen3_best_vs_hybrid_title": {
+      "gains": [
+        "1179",
+        "1180",
+        "1278",
+        "1280",
+        "185",
+        "239",
+        "324",
+        "431",
+        "475",
+        "508",
+        "517",
+        "783",
+        "870"
+      ],
+      "losses": [
+        "544"
+      ],
+      "unchanged_hit": 260,
+      "both_miss": 26
+    },
+    "rerank_qwen3_best_vs_hybrid_title_docagg": {
+      "gains": [
+        "1179",
+        "1278",
+        "185",
+        "239",
+        "324",
+        "431",
+        "475",
+        "508",
+        "783",
+        "870"
+      ],
+      "losses": [
+        "544"
+      ],
+      "unchanged_hit": 263,
+      "both_miss": 26
+    },
+    "production_dense_vs_dense": {
+      "gains": [],
+      "losses": [
+        "1014",
+        "249",
+        "300",
+        "587",
+        "649",
+        "659",
+        "94"
+      ],
+      "unchanged_hit": 244,
+      "both_miss": 49
+    },
+    "production_hybrid_title_doc1_vs_hybrid_title_docagg": {
+      "gains": [
+        "1278",
+        "185",
+        "239",
+        "324"
+      ],
+      "losses": [
+        "303",
+        "544",
+        "831"
+      ],
+      "unchanged_hit": 261,
+      "both_miss": 32
+    }
+  },
+  "legacy_all_miss": {
+    "reference": "261219BEIR检索与召回测试基准/archive/run_29..33_results.jsonl",
+    "count": 33,
+    "keys": [
+      "1",
+      "1110",
+      "1175",
+      "1179",
+      "1191",
+      "1199",
+      "1213",
+      "1226",
+      "1278",
+      "1280",
+      "1281",
+      "13",
+      "1316",
+      "132",
+      "1332",
+      "324",
+      "421",
+      "437",
+      "475",
+      "502",
+      "508",
+      "560",
+      "715",
+      "716",
+      "775",
+      "783",
+      "820",
+      "821",
+      "834",
+      "887",
+      "913",
+      "914",
+      "975"
+    ],
+    "rescueByRun": {
+      "bm25": {
+        "runId": 72,
+        "rescuedCount": 0,
+        "rescuedKeys": [],
+        "stillMissCount": 33
+      },
+      "dense": {
+        "runId": 73,
+        "rescuedCount": 0,
+        "rescuedKeys": [],
+        "stillMissCount": 33
+      },
+      "hybrid_title": {
+        "runId": 74,
+        "rescuedCount": 0,
+        "rescuedKeys": [],
+        "stillMissCount": 33
+      },
+      "hybrid_title_docagg": {
+        "runId": 75,
+        "rescuedCount": 1,
+        "rescuedKeys": [
+          "1280"
+        ],
+        "stillMissCount": 32
+      },
+      "hybrid_title_doc_rrf": {
+        "runId": 76,
+        "rescuedCount": 1,
+        "rescuedKeys": [
+          "715"
+        ],
+        "stillMissCount": 32
+      },
+      "rerank_qwen3_k50": {
+        "runId": 45,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "783",
+          "914"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_qwen3_best": {
+        "runId": 46,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "508",
+          "783"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_gte_k50": {
+        "runId": 49,
+        "rescuedCount": 6,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "715"
+        ],
+        "stillMissCount": 27
+      },
+      "rerank_qwen3_doc0": {
+        "runId": 56,
+        "rescuedCount": 0,
+        "rescuedKeys": [],
+        "stillMissCount": 33
+      },
+      "production_dense": {
+        "runId": 77,
+        "rescuedCount": 0,
+        "rescuedKeys": [],
+        "stillMissCount": 33
+      },
+      "production_hybrid_title_doc1": {
+        "runId": 78,
+        "rescuedCount": 3,
+        "rescuedKeys": [
+          "1278",
+          "1280",
+          "324"
+        ],
+        "stillMissCount": 30
+      },
+      "rerank_qwen3_k20_tn40": {
+        "runId": 89,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "508",
+          "783"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_qwen3_k15_tn30": {
+        "runId": 90,
+        "rescuedCount": 3,
+        "rescuedKeys": [
+          "1278",
+          "1280",
+          "324"
+        ],
+        "stillMissCount": 30
+      },
+      "rerank_qwen3_k25_tn40": {
+        "runId": 91,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "783",
+          "914"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_qwen3_k30_tn40": {
+        "runId": 92,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "783",
+          "914"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_qwen3_k30_tn50": {
+        "runId": 93,
+        "rescuedCount": 7,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "783",
+          "914"
+        ],
+        "stillMissCount": 26
+      },
+      "rerank_qwen3_k20_tn40_doc0": {
+        "runId": 94,
+        "rescuedCount": 4,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "324",
+          "475"
+        ],
+        "stillMissCount": 29
+      },
+      "rerank_qwen3_k20_tn40_doc2": {
+        "runId": 95,
+        "rescuedCount": 4,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "324",
+          "475"
+        ],
+        "stillMissCount": 29
+      },
+      "rerank_gte_k20_tn50": {
+        "runId": 96,
+        "rescuedCount": 5,
+        "rescuedKeys": [
+          "1179",
+          "1278",
+          "1280",
+          "324",
+          "475"
+        ],
+        "stillMissCount": 28
+      },
+      "production_hybrid_title_rerank": {
+        "runId": 97,
+        "rescuedCount": 9,
+        "rescuedKeys": [
+          "1278",
+          "1280",
+          "324",
+          "475",
+          "508",
+          "715",
+          "783",
+          "820",
+          "821"
+        ],
+        "stillMissCount": 24
+      }
+    }
+  },
+  "productionParity": {
+    "production_hybrid_title_doc1_vs_hybrid_title_docagg": {
+      "n": 300,
+      "sameHitDecision": 293,
+      "prodOnlyHit": [
+        "1278",
+        "185",
+        "239",
+        "324"
+      ],
+      "sandboxOnlyHit": [
+        "303",
+        "544",
+        "831"
+      ]
+    },
+    "production_dense_vs_dense": {
+      "n": 300,
+      "sameHitDecision": 293,
+      "prodOnlyHit": [],
+      "sandboxOnlyHit": [
+        "1014",
+        "249",
+        "300",
+        "587",
+        "649",
+        "659",
+        "94"
+      ]
+    },
+    "production_hybrid_title_rerank_vs_rerank_qwen3_k20_tn40": {
+      "n": 300,
+      "sameHitDecision": 295,
+      "prodOnlyHit": [
+        "715",
+        "820",
+        "821"
+      ],
+      "sandboxOnlyHit": [
+        "1179",
+        "623"
+      ]
+    }
+  }
+}

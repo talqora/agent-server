@@ -3214,6 +3214,34 @@
           "18855191"
         ],
         "slices": []
+      },
+      {
+        "caseKey": "913",
+        "question": "PPAR-RXRs are inhibited by PPAR ligands.",
+        "gold": [
+          "3203590"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "914",
+        "question": "PPAR-RXRs can be activated by PPAR ligands.",
+        "gold": [
+          "3203590"
+        ],
+        "slices": [
+          "entity_abbr"
+        ]
+      },
+      {
+        "caseKey": "975",
+        "question": "Primary pro-inflammatory cytokines induce secondary pro- and anti-inflammatory mediators.",
+        "gold": [
+          "5304891"
+        ],
+        "slices": []
       }
     ]
   },

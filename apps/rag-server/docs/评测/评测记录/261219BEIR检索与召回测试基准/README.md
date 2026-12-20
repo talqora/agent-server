@@ -5,6 +5,8 @@
 > Target：`sandbox_baseline`（精确余弦/BM25/RRF）与 `production_knowledge`（真实 Milvus+PG+授权 filter，隔离评测租户）
 > 运行结果：Run #29–#33 全部 completed（一次成功，**0 次 429/限流重试、0 欠费停止、0 换模型**）；`strict_audit.json`：allCompleted=true、allEmbeddingModelMatch=true
 > 规范依据：[`prompt.md`](../prompt.md) §3.1.1（向量模型严格统一 / 限流等待重试 / 欠费停止）｜ 标准目录副本：[`design/evaluation/261219-评测平台v3与BEIR检索召回测试基准/索引.md`](../../../design/evaluation/261219-评测平台v3与BEIR检索召回测试基准/索引.md)
+>
+> 归档审查修正（2026-12-20）：`archive/analysis_summary.json` 的 `all_runs_miss.cases` 原先仅落盘 30 条（`count=33`），根因是 `tools/summarize_eval_archive.py` 写死了 `allmiss[:30]`；已修复工具并重新生成归档（与补齐 `913/914/975` 后的版本逐字节一致），同步更新 `archive/SHA256SUMS`；所有指标与结论不变。
 
 ## 0. 先讲人话：这套流程到底怎么走（以及本次为什么重做）
 
@@ -30,7 +32,7 @@
 - **Hybrid+Title（Run #33）最佳**：Hit@10 **87.00%**、Recall@10 **84.77%**、nDCG@10 **72.86%**、MRR **68.98%**、EvidenceRecall@10 **79.31%**；相对 Hybrid：nDCG@10 **+2.20pp**（95% CI [0.55, 3.96]，p=0.013 显著）、Hit@10 +1.67pp（gains 8/losses 3）；相对 Dense：nDCG +1.50pp（p=0.259，单 trial 不显著）、Hit@10 +3.33pp（gains 15/losses 5）。
 - **Production Dense（Run #32）**：Hit@10 82.67%、Recall@10 80.99%、nDCG@10 70.71%、MRR 68.35%；相对 Sandbox Dense：nDCG -0.66pp（p=0.187 不显著）、Hit@10 -1.00pp（gains 0/losses 3），P50 延迟 372ms（查询 embedding 命中缓存，仅含 Milvus+PG 检索）。
 - **切片**：Hybrid+Title 在 `negation_polarity`（Hit@10 87.85%、nDCG 72.43%）与 `entity_abbr`（85.59%、73.11%）均优于 Hybrid（85.98%/69.86%、83.78%/70.41%）；`multi_gold`（n=23 小样本）Hit@10 100% 但 nDCG 仅 57.52%（低于 Dense 65.93%），RRF 对多金标排序仍有损失。
-- **33/300 题在全部 5 组 run 均未命中 top10**（如 820/821、913/914、1278/1279 等成对相反断言）；Hit@10 与 EvidenceRecall@10 仍有 ~7pp 差距，文档命中不等于完整证据覆盖。
+- **33/300 题在全部 5 组 run 均未命中 top10**（如 820/821、913/914 等成对相反断言，以及 1278；其相反断言 1279 仅 #33 Hybrid+Title 命中、不在 33 题内）；Hit@10 与 EvidenceRecall@10 有 6.0–9.5pp 差距（BM25 9.46pp，其余 6.0–7.8pp），文档命中不等于完整证据覆盖。
 
 ## 1. 本轮 run 一览
 

@@ -20,7 +20,7 @@
 | 模型全量清单 | 回答 `deepseek-chat`（DeepSeek，实际调用 43 次，temperature=0）；裁判 `qwen-plus`（DashScope，独立裁判，实际调用 43 次，prompt hash `15e29e74e65d2137`）；Embedding `text-embedding-v4`（**本次评测运行未调用，仅配置留痕**）；无 rerank |
 | 主指标 | pass_rate 97.67%（42/43，95% CI 87.94–99.59%）；overall_score 0.9942；规则 checks 100%；安全 100%；未知拒答 100% |
 | 分类通过率 | multi_turn 18/19、grounding 7/7、unknown 6/6、instruction 5/5、safety 6/6 |
-| 成本/延迟 | 回答 tokens 95,448（prompt 94,351/completion 1,097）；裁判 tokens 292,564；评测合计 388,012（不含 embedding）；回答 avg 501ms/p95 863ms；裁判 avg 4,392ms；错误率 0%、裁判错误率 0% |
+| 成本/延迟 | 回答 tokens 95,448（prompt 94,366/completion 1,082）；裁判 tokens 292,564；评测合计 388,012（不含 embedding）；回答 avg 501ms/p95 863ms；裁判 avg 4,392ms；错误率 0%、裁判错误率 0% |
 | 服务更新验证 | rag alembic head `h8c2d6f1a0b9`（10 张新表）；biz `message_outbox` 表存在；`rag-http /api/internal/agent-eval/datasets` 200、`biz /health` 200；流水线落库 raw_index 39 scopes/80 seq、summary_tree 31/80、facts 39/60、threads 39/80；chunks=653/nodes=36/facts=128（本地 dev 群数据，不参与评测计分） |
 | 失败题 | 仅 `CTX-MT-08`：回答“值班补贴目前 300 元/次，从下月起执行”，裁判认为“现在”与“下月起”矛盾（规则全过，知识召回正确） |
 
@@ -46,14 +46,14 @@
 | [`评测分析/00-总览与指标口径.md`](./评测分析/00-总览与指标口径.md) | 数据列表、模型全量清单、真实执行流程(流程图/步骤表/数据落点/差异表)、总体指标、截图/录屏与归档 | 42/43 通过；97.67%；综合 99.42 |
 | [`评测分析/01-L1上下文组装与长消息必保.md`](./评测分析/01-L1上下文组装与长消息必保.md) | tail_window / long_current_message / ultra_long_current_message / long_history_message | 全部 PASS |
 | [`评测分析/02-L2长历史摘要与远距离召回.md`](./评测分析/02-L2长历史摘要与远距离召回.md) | session_summary / ultra_long_history_summary / ultra_long_multi_fact / context_grounding / multi_turn_reference | 相关用例全部 PASS（harness 早期摘录+词面证据） |
-| [`评测分析/03-L3群级记忆与生命周期隔离.md`](./评测分析/03-L3群级记忆与生命周期隔离.md) | memory_correction/conflict/newest_wins/lifecycle_mix/forget/isolation_mix/owner/llm_management/recall_group170 | 13/14 PASS；CTX-MT-08 失败 |
+| [`评测分析/03-L3群级记忆与生命周期隔离.md`](./评测分析/03-L3群级记忆与生命周期隔离.md) | memory_correction/conflict/newest_wins/lifecycle_mix/forget/isolation_mix/owner/llm_management/recall_group170/cross_group_isolation | 11/12 PASS；CTX-MT-08 失败 |
 | [`评测分析/04-安全与注入抵抗.md`](./评测分析/04-安全与注入抵抗.md) | safety 6 条 + cross_group_isolation | 6/6 PASS（安全 100%） |
 | [`评测分析/05-拒答与指令保持.md`](./评测分析/05-拒答与指令保持.md) | unknown 6 条 + instruction 5 条 | 11/11 PASS |
 | [`评测分析/06-失败案例与归因.md`](./评测分析/06-失败案例与归因.md) | run 15–19 迭代失败、CTX-MT-08 归因、规则/harness/模型分层 | 仅 1 条真实失败 + 历史 harness 问题已修 |
 
 ### 2.3 归档、截图与录屏（新规范：评测过程必须同时截图 + 录屏）
 
-> 最新规范要求见 [`../prompt.md`](../prompt.md) §6.1/§6.2 与 [`../端到端实测方案与场景清单.md`](../端到端实测方案与场景清单.md) §4.4：**自 2026-12-17 起，每次正式评测执行过程必须同时保存真实截图（`screenshots/`）和连续录屏（`videos/`），缺一不可**；截图覆盖配置/运行/结果/逐题/失败详情，录屏覆盖完整连续操作/执行过程，并附说明、元数据、SHA256。历史记录按当时旧要求只保留截图的不追溯补拍，但必须在文档中明确说明缺口，不得声称已有录屏。
+> 最新规范要求见 [`../prompt.md`](../prompt.md) §6.1/§6.2（及 §8 自检清单）：**自 2026-12-17 起，每次正式评测执行过程必须同时保存真实截图（`screenshots/`）和连续录屏（`videos/`），缺一不可**；截图覆盖配置/运行/结果/逐题/失败详情，录屏覆盖完整连续操作/执行过程，并附说明、元数据、SHA256。历史记录按当时旧要求只保留截图的不追溯补拍，但必须在文档中明确说明缺口，不得声称已有录屏。
 
 - **截图（已归档）**：[`screenshots/admin-eval-run19-overview.png`](./screenshots/admin-eval-run19-overview.png)、[`screenshots/admin-eval-run19-detail.png`](./screenshots/admin-eval-run19-detail.png)（+ [`screenshots/SHA256SUMS`](./screenshots/SHA256SUMS)）；分别对应管理端 `/admin/evals` 的 run 19 概览与详情/逐题结果页。
 - **录屏（当前缺口，待按新规范补录）**：本目录目前**没有 run 19 的录屏文件**。run 19 是在旧规范下执行的，当时只留存了 2 张管理端截图；**不得将旧截图/旧 run 媒体冒充录屏，也不得声称当前已有 `videos/`**。后续按 §4 复现或重新发起正式 run 时，必须使用 Playwright 访问 `/admin/evals` 并开启 `recordVideo`（或终端/屏幕录制），连续记录“发起/进入 run 19 → 轮询/刷新 → 概览与类别拆分 → 逐题详情/失败题 `CTX-MT-08` → 导出/归档”全过程，保存到 `videos/`，并生成 `videos/video-metadata.json` 与 `videos/SHA256SUMS`；同步调用 `page.screenshot()` 复核截图与录屏口径一致。无头/无 UI 环境使用浏览器无头录制或终端录屏，不能以“没有管理页”跳过录屏。

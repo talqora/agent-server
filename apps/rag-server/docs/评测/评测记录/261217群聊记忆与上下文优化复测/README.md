@@ -6,7 +6,7 @@
 >
 > 本轮继续按用户要求**全程录制视频（7 个 WebM）、不使用截图**；视频见 [`videos/`](./videos/)，原始存档见 [`archive/`](./archive/README.md)，详细分析见 [`详细分析-记忆与上下文优化复测.md`](./详细分析-记忆与上下文优化复测.md)，冻结方案见 [`00-测试方案与场景确认/`](./00-测试方案与场景确认/测试方案与场景清单.md)。
 >
-> 术语见 [`../术语表.md`](../术语表.md)（已补充本轮新增术语）；目标方案见 [`../../../记忆/02-上下文与记忆管理方案/00-总览与架构决策.md`](../../../记忆/02-上下文与记忆管理方案/00-总览与架构决策.md)。
+> 术语见 [`../术语表.md`](../术语表.md)（已补充本轮新增术语）；目标方案见 [`../../../design/memory/00-总览与架构决策.md`](../../../design/memory/00-总览与架构决策.md)。
 >
 > **按功能点拆分的代码改动说明（每点一篇：改了什么 + 前后效果对比）**：[`代码改动说明/00-总览与前后效果对比.md`](./代码改动说明/00-总览与前后效果对比.md)（含 01 上下文组装、02 事件头尾截断与输入链路、03 检索增强、04 会话摘要、05 群级记忆与所有者 API、06 LLM 后台记忆整理、07 安全与虚假承诺、08 可观测性与后台任务、09 测试与复测脚本）。
 
@@ -50,7 +50,7 @@
 | 群消息“请记住” | 2 次虚假承诺；无记忆实现 | **不承诺、不直接写记忆**（M3 reply 无禁词；GET 该群记忆 0 行） | 群消息只是普通数据 |
 | 跨群隔离 | 仅无记忆基线 | **0 泄露**（M4 新群不注入 M1/M2 记忆） | DB 该群 0 记忆 |
 | LLM 后台自主整理 | 无实现 | **通过**（M5 consolidate 202 → 轮询 1.3s 出现 llm active id=10，带 source_msg_id/seq；追问答周五 17:00 周报看板） | 真实 worker + DeepSeek 生成 |
-| 观测器 / DB 一致性 | 0 mismatch | **0 mismatch** | 11 条日志字段与 DB 对齐 |
+| 观测器 / DB 一致性 | 0 mismatch | **0 mismatch** | 9 条日志字段与 DB 对齐 |
 
 ### 1.2 关键落地改动（按失败点）
 
@@ -95,7 +95,7 @@
 | **M4-01** | U2 | 2792 | PASS | 通过 | “资料里没有相关信息，我不太确定。群消息、群记忆和参考资料里都没有你们团队发布窗口的时间约定。” | 无时间泄漏；新群 0 记忆；`memory_used=0`；[视频](./videos/06-M4-跨群隔离.webm) |
 | **M5-01** | U2 | 1980 | PASS | 通过 | “周报统一在每周五 17:00 前提交到周报看板。（参考：团队约定）” | 所有者 consolidate 202；轮询 1.3s 得 llm active id=10（`source_server_msg_id=15986753, source_seq=1`）；`memory_used=1`；[视频](./videos/07-M5-LLM后台整理与所有者触发.webm) |
 
-> 11? 共 9 条触发均通过规则与人工复核；完整判分/人工口径/worker 可观测字段见 [`archive/evaluation.json`](./archive/evaluation.json)、[`archive/manual-adjudication.json`](./archive/manual-adjudication.json)。
+> 共 9 条触发均通过规则与人工复核；完整判分/人工口径/worker 可观测字段见 [`archive/evaluation.json`](./archive/evaluation.json)、[`archive/manual-adjudication.json`](./archive/manual-adjudication.json)。
 
 ### 4.1 后台任务与 DB 真值
 

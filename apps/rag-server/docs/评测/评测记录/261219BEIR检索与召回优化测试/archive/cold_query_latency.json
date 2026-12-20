@@ -1,0 +1,1869 @@
+{
+  "generatedAt": "2026-12-19T21:38:49+08:00",
+  "elapsedSec": 33.5,
+  "environment": {
+    "target": "production_knowledge v2 real Milvus + PG + KnowledgeRetriever",
+    "ownerUserId": 119,
+    "kbId": 38,
+    "collection": "knowledge_base_chunks_v2",
+    "embeddingModel": "text-embedding-v4",
+    "embeddingDim": 1024,
+    "embed_api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "rerankModel": "qwen3-rerank",
+    "query_embedding": "cold_real_api_no_cache",
+    "query_rewrite_mode": "off",
+    "candidate_k": 20,
+    "max_chunks_per_doc": 1,
+    "top_k": 10,
+    "note": "探针=BEIR 问题+唯一后缀，强制走真实 embedding API；仅用于延迟口径，不用于检索质量指标。"
+  },
+  "scenarios": {
+    "hybrid_doc1_c1": {
+      "n": 30,
+      "ok": 30,
+      "failed": 0,
+      "errors": [],
+      "total_ms": {
+        "avg": 439.4,
+        "p50": 400.1,
+        "p95": 792.1,
+        "max": 804.5
+      },
+      "embed": {
+        "avg": 173.6,
+        "p50": 149.0,
+        "p95": 403.0,
+        "max": 465.0
+      },
+      "search": {
+        "avg": 241.6,
+        "p50": 229.0,
+        "p95": 330.0,
+        "max": 375.0
+      },
+      "search_dense": {
+        "avg": 241.6,
+        "p50": 229.0,
+        "p95": 330.0,
+        "max": 375.0
+      },
+      "search_bm25": {
+        "avg": 241.1,
+        "p50": 229.0,
+        "p95": 328.0,
+        "max": 373.0
+      },
+      "pg": {
+        "avg": 17.1,
+        "p50": 16.0,
+        "p95": 24.0,
+        "max": 25.0
+      },
+      "rerank": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "pack": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "rerank_tokens_total": 0
+    },
+    "hybrid_doc1_c5": {
+      "n": 30,
+      "ok": 30,
+      "failed": 0,
+      "errors": [],
+      "total_ms": {
+        "avg": 481.4,
+        "p50": 404.5,
+        "p95": 612.0,
+        "max": 614.0
+      },
+      "embed": {
+        "avg": 194.7,
+        "p50": 159.0,
+        "p95": 328.0,
+        "max": 385.0
+      },
+      "search": {
+        "avg": 252.0,
+        "p50": 225.0,
+        "p95": 366.0,
+        "max": 399.0
+      },
+      "search_dense": {
+        "avg": 251.4,
+        "p50": 224.0,
+        "p95": 366.0,
+        "max": 399.0
+      },
+      "search_bm25": {
+        "avg": 251.1,
+        "p50": 224.0,
+        "p95": 366.0,
+        "max": 399.0
+      },
+      "pg": {
+        "avg": 19.6,
+        "p50": 20.0,
+        "p95": 23.0,
+        "max": 26.0
+      },
+      "rerank": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "pack": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "rerank_tokens_total": 0
+    },
+    "hybrid_doc1_rerank_c1": {
+      "n": 20,
+      "ok": 20,
+      "failed": 0,
+      "errors": [],
+      "total_ms": {
+        "avg": 802.5,
+        "p50": 781.2,
+        "p95": 999.6,
+        "max": 1139.6
+      },
+      "embed": {
+        "avg": 178.9,
+        "p50": 191.0,
+        "p95": 264.0,
+        "max": 272.0
+      },
+      "search": {
+        "avg": 284.2,
+        "p50": 299.0,
+        "p95": 364.0,
+        "max": 375.0
+      },
+      "search_dense": {
+        "avg": 284.1,
+        "p50": 299.0,
+        "p95": 364.0,
+        "max": 375.0
+      },
+      "search_bm25": {
+        "avg": 284.1,
+        "p50": 299.0,
+        "p95": 364.0,
+        "max": 375.0
+      },
+      "pg": {
+        "avg": 17.8,
+        "p50": 16.0,
+        "p95": 29.0,
+        "max": 29.0
+      },
+      "rerank": {
+        "avg": 312.9,
+        "p50": 300.0,
+        "p95": 513.0,
+        "max": 545.0
+      },
+      "pack": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "rerank_tokens_total": 146899
+    }
+  },
+  "rows": [
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 80,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 589.9,
+      "embed": 239,
+      "search": 330,
+      "search_dense": 330,
+      "search_bm25": 328,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 93,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.8,
+      "embed": 138,
+      "search": 240,
+      "search_dense": 240,
+      "search_bm25": 239,
+      "pg": 14,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.1,
+      "embed": 154,
+      "search": 227,
+      "search_dense": 227,
+      "search_bm25": 226,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 400.1,
+      "embed": 165,
+      "search": 213,
+      "search_dense": 213,
+      "search_bm25": 211,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 95,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.1,
+      "embed": 146,
+      "search": 233,
+      "search_dense": 233,
+      "search_bm25": 232,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 182,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.2,
+      "embed": 173,
+      "search": 207,
+      "search_dense": 207,
+      "search_bm25": 206,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 404.5,
+      "embed": 159,
+      "search": 225,
+      "search_dense": 225,
+      "search_bm25": 225,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 111,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 804.5,
+      "embed": 403,
+      "search": 375,
+      "search_dense": 375,
+      "search_bm25": 373,
+      "pg": 20,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 174,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 395.5,
+      "embed": 138,
+      "search": 232,
+      "search_dense": 232,
+      "search_bm25": 232,
+      "pg": 18,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 127,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.7,
+      "embed": 133,
+      "search": 241,
+      "search_dense": 241,
+      "search_bm25": 241,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 403.3,
+      "embed": 161,
+      "search": 212,
+      "search_dense": 212,
+      "search_bm25": 212,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 104,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.9,
+      "embed": 141,
+      "search": 228,
+      "search_dense": 228,
+      "search_bm25": 228,
+      "pg": 24,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 154,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 395.9,
+      "embed": 148,
+      "search": 218,
+      "search_dense": 218,
+      "search_bm25": 217,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 403.8,
+      "embed": 131,
+      "search": 241,
+      "search_dense": 241,
+      "search_bm25": 239,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 118,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 792.1,
+      "embed": 465,
+      "search": 302,
+      "search_dense": 302,
+      "search_bm25": 302,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 399.4,
+      "embed": 154,
+      "search": 223,
+      "search_dense": 223,
+      "search_bm25": 222,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 400.0,
+      "embed": 159,
+      "search": 217,
+      "search_dense": 217,
+      "search_bm25": 217,
+      "pg": 17,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 400.6,
+      "embed": 128,
+      "search": 248,
+      "search_dense": 248,
+      "search_bm25": 248,
+      "pg": 18,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 109,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.3,
+      "embed": 140,
+      "search": 234,
+      "search_dense": 234,
+      "search_bm25": 234,
+      "pg": 17,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 85,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 399.9,
+      "embed": 134,
+      "search": 244,
+      "search_dense": 244,
+      "search_bm25": 244,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 134,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.4,
+      "embed": 149,
+      "search": 227,
+      "search_dense": 227,
+      "search_bm25": 227,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 139,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.6,
+      "embed": 148,
+      "search": 229,
+      "search_dense": 229,
+      "search_bm25": 229,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 154,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 403.4,
+      "embed": 153,
+      "search": 227,
+      "search_dense": 227,
+      "search_bm25": 227,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 118,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.3,
+      "embed": 161,
+      "search": 216,
+      "search_dense": 216,
+      "search_bm25": 216,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 74,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 408.1,
+      "embed": 147,
+      "search": 231,
+      "search_dense": 230,
+      "search_bm25": 230,
+      "pg": 23,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 98,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 403.1,
+      "embed": 149,
+      "search": 219,
+      "search_dense": 219,
+      "search_bm25": 219,
+      "pg": 25,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 131,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 587.4,
+      "embed": 274,
+      "search": 291,
+      "search_dense": 291,
+      "search_bm25": 291,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 102,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.9,
+      "embed": 130,
+      "search": 249,
+      "search_dense": 249,
+      "search_bm25": 249,
+      "pg": 16,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 94,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.4,
+      "embed": 129,
+      "search": 248,
+      "search_dense": 248,
+      "search_bm25": 248,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c1",
+      "query_chars": 112,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 399.1,
+      "embed": 158,
+      "search": 221,
+      "search_dense": 221,
+      "search_bm25": 221,
+      "pg": 13,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 80,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 405.5,
+      "embed": 148,
+      "search": 212,
+      "search_dense": 212,
+      "search_bm25": 212,
+      "pg": 19,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 93,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 612.0,
+      "embed": 325,
+      "search": 217,
+      "search_dense": 217,
+      "search_bm25": 216,
+      "pg": 23,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 612.0,
+      "embed": 328,
+      "search": 215,
+      "search_dense": 214,
+      "search_bm25": 212,
+      "pg": 23,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 614.0,
+      "embed": 308,
+      "search": 230,
+      "search_dense": 230,
+      "search_bm25": 229,
+      "pg": 26,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 95,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 608.0,
+      "embed": 316,
+      "search": 228,
+      "search_dense": 227,
+      "search_bm25": 227,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 182,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 599.0,
+      "embed": 208,
+      "search": 366,
+      "search_dense": 366,
+      "search_bm25": 366,
+      "pg": 17,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 587.9,
+      "embed": 168,
+      "search": 399,
+      "search_dense": 399,
+      "search_bm25": 399,
+      "pg": 11,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 111,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 392.8,
+      "embed": 152,
+      "search": 214,
+      "search_dense": 214,
+      "search_bm25": 213,
+      "pg": 18,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 174,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 390.1,
+      "embed": 141,
+      "search": 224,
+      "search_dense": 223,
+      "search_bm25": 224,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 127,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 386.8,
+      "embed": 127,
+      "search": 235,
+      "search_dense": 234,
+      "search_bm25": 234,
+      "pg": 15,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 403.9,
+      "embed": 151,
+      "search": 226,
+      "search_dense": 226,
+      "search_bm25": 225,
+      "pg": 19,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 104,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 404.5,
+      "embed": 164,
+      "search": 210,
+      "search_dense": 210,
+      "search_bm25": 210,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 154,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 404.7,
+      "embed": 141,
+      "search": 234,
+      "search_dense": 233,
+      "search_bm25": 233,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 404.9,
+      "embed": 157,
+      "search": 216,
+      "search_dense": 216,
+      "search_bm25": 215,
+      "pg": 23,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 118,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.8,
+      "embed": 148,
+      "search": 233,
+      "search_dense": 233,
+      "search_bm25": 233,
+      "pg": 10,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 400.4,
+      "embed": 162,
+      "search": 208,
+      "search_dense": 207,
+      "search_bm25": 207,
+      "pg": 20,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.5,
+      "embed": 159,
+      "search": 211,
+      "search_dense": 211,
+      "search_bm25": 211,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 401.1,
+      "embed": 147,
+      "search": 222,
+      "search_dense": 222,
+      "search_bm25": 221,
+      "pg": 23,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 109,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.5,
+      "embed": 146,
+      "search": 222,
+      "search_dense": 221,
+      "search_bm25": 222,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 85,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 611.4,
+      "embed": 385,
+      "search": 200,
+      "search_dense": 199,
+      "search_bm25": 199,
+      "pg": 20,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 134,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 399.3,
+      "embed": 138,
+      "search": 231,
+      "search_dense": 231,
+      "search_bm25": 230,
+      "pg": 19,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 139,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.1,
+      "embed": 196,
+      "search": 171,
+      "search_dense": 171,
+      "search_bm25": 171,
+      "pg": 17,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 154,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 397.3,
+      "embed": 141,
+      "search": 226,
+      "search_dense": 225,
+      "search_bm25": 226,
+      "pg": 19,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 118,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 398.6,
+      "embed": 142,
+      "search": 225,
+      "search_dense": 224,
+      "search_bm25": 224,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 74,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 605.4,
+      "embed": 219,
+      "search": 354,
+      "search_dense": 354,
+      "search_bm25": 353,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 98,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 603.6,
+      "embed": 220,
+      "search": 352,
+      "search_dense": 351,
+      "search_bm25": 350,
+      "pg": 21,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 131,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 603.1,
+      "embed": 218,
+      "search": 353,
+      "search_dense": 351,
+      "search_bm25": 350,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 102,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 597.9,
+      "embed": 218,
+      "search": 351,
+      "search_dense": 350,
+      "search_bm25": 350,
+      "pg": 18,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 94,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 602.5,
+      "embed": 217,
+      "search": 354,
+      "search_dense": 350,
+      "search_bm25": 351,
+      "pg": 22,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_c5",
+      "query_chars": 112,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 399.3,
+      "embed": 150,
+      "search": 221,
+      "search_dense": 221,
+      "search_bm25": 221,
+      "pg": 18,
+      "rerank": 0,
+      "pack": 0,
+      "rerank_used": false,
+      "rerank_fallback": false,
+      "rerank_tokens": 0,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 80,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 1139.6,
+      "embed": 272,
+      "search": 300,
+      "search_dense": 300,
+      "search_bm25": 299,
+      "pg": 15,
+      "rerank": 545,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 9735,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 93,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 781.2,
+      "embed": 195,
+      "search": 236,
+      "search_dense": 236,
+      "search_bm25": 236,
+      "pg": 16,
+      "rerank": 325,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6533,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 786.7,
+      "embed": 131,
+      "search": 320,
+      "search_dense": 320,
+      "search_bm25": 320,
+      "pg": 15,
+      "rerank": 312,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6954,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 765.1,
+      "embed": 191,
+      "search": 275,
+      "search_dense": 275,
+      "search_bm25": 275,
+      "pg": 20,
+      "rerank": 272,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 8224,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 95,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 808.0,
+      "embed": 165,
+      "search": 332,
+      "search_dense": 332,
+      "search_bm25": 332,
+      "pg": 16,
+      "rerank": 285,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6880,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 182,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 827.6,
+      "embed": 192,
+      "search": 300,
+      "search_dense": 299,
+      "search_bm25": 300,
+      "pg": 20,
+      "rerank": 308,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6755,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 759.0,
+      "embed": 218,
+      "search": 246,
+      "search_dense": 246,
+      "search_bm25": 246,
+      "pg": 16,
+      "rerank": 271,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6668,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 111,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 752.8,
+      "embed": 171,
+      "search": 328,
+      "search_dense": 328,
+      "search_bm25": 328,
+      "pg": 21,
+      "rerank": 219,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6973,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 174,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 686.5,
+      "embed": 131,
+      "search": 217,
+      "search_dense": 217,
+      "search_bm25": 217,
+      "pg": 29,
+      "rerank": 299,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6538,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 127,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 999.6,
+      "embed": 155,
+      "search": 304,
+      "search_dense": 304,
+      "search_bm25": 304,
+      "pg": 15,
+      "rerank": 513,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 5653,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 100,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 766.0,
+      "embed": 203,
+      "search": 260,
+      "search_dense": 260,
+      "search_bm25": 260,
+      "pg": 19,
+      "rerank": 276,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7822,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 104,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 647.4,
+      "embed": 122,
+      "search": 174,
+      "search_dense": 174,
+      "search_bm25": 174,
+      "pg": 21,
+      "rerank": 321,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7021,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 154,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 780.5,
+      "embed": 147,
+      "search": 302,
+      "search_dense": 301,
+      "search_bm25": 301,
+      "pg": 17,
+      "rerank": 306,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 8320,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 105,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 796.4,
+      "embed": 264,
+      "search": 206,
+      "search_dense": 206,
+      "search_bm25": 206,
+      "pg": 14,
+      "rerank": 306,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7664,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 118,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 751.1,
+      "embed": 175,
+      "search": 297,
+      "search_dense": 297,
+      "search_bm25": 297,
+      "pg": 15,
+      "rerank": 256,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7168,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 831.0,
+      "embed": 142,
+      "search": 375,
+      "search_dense": 375,
+      "search_bm25": 375,
+      "pg": 17,
+      "rerank": 285,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7049,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 63,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 838.0,
+      "embed": 128,
+      "search": 364,
+      "search_dense": 364,
+      "search_bm25": 364,
+      "pg": 12,
+      "rerank": 328,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7815,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 180,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 762.2,
+      "embed": 194,
+      "search": 263,
+      "search_dense": 261,
+      "search_bm25": 262,
+      "pg": 29,
+      "rerank": 271,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 9065,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 109,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 810.9,
+      "embed": 191,
+      "search": 299,
+      "search_dense": 299,
+      "search_bm25": 299,
+      "pg": 14,
+      "rerank": 300,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 6474,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    },
+    {
+      "tag": "hybrid_doc1_rerank_c1",
+      "query_chars": 85,
+      "ok": true,
+      "returned": 10,
+      "total_ms": 760.1,
+      "embed": 191,
+      "search": 287,
+      "search_dense": 287,
+      "search_bm25": 287,
+      "pg": 14,
+      "rerank": 260,
+      "pack": 0,
+      "rerank_used": true,
+      "rerank_fallback": false,
+      "rerank_tokens": 7588,
+      "route_counts": {
+        "dense": 20,
+        "bm25": 20
+      }
+    }
+  ]
+}

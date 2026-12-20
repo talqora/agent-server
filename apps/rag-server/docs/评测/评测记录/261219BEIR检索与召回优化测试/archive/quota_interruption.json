@@ -1,0 +1,376 @@
+{
+  "generatedAt": "2026-12-19T21:46:12+08:00",
+  "summary": "DashScope rerank 于 run #62 起返回 400 Arrearage(欠费/额度耗尽);按 prompt.md §3.1.1 立即停止该批 rerank 实验,以下 run 仅作事故留档,不参与提升结论。用户于 2026-12-19 21:25+ 充值后,21:31 起沿用原模型同参数完成剩余网格/生产 rerank/中文 golden v0 实验(#89-#103)。",
+  "runs": [
+    {
+      "runId": 62,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "3e133bc663baa1ec",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 20,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7645,
+      "optimization": {
+        "rerank_used_cases": 171,
+        "rerank_fallback_rate": 0.43,
+        "rerank_fallback_cases": 129,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"95c6a099-7920-9b55-a274-d84a6efbb0c3\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 92,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"dfa80407-0d53-9b7f-a001-04bbb75f6179\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"447335f9-6287-9e37-b91e-bbb29fb33b89\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"a0eea1d9-ba1e-9516-a97c-00c63f4dfb56\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:13+08:00"
+    },
+    {
+      "runId": 63,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "1d7fbb6fa4a273c8",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 30,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 15,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7514,
+      "optimization": {
+        "rerank_used_cases": 127,
+        "rerank_fallback_rate": 0.5767,
+        "rerank_fallback_cases": 173,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.8933,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"b1ff8630-173c-9bd8-9673-59965db136ff\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 118,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"b99a7a8f-afb6-9199-bc2f-26b98ed39fd6\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"5f1e14a4-0cf5-9973-9c58-c4db04c1c5c1\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"c1b492f0-513a-92a4-b4d7-6be15627e589\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:13+08:00"
+    },
+    {
+      "runId": 64,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "5daff8c686ec0e3f",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 25,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7384,
+      "optimization": {
+        "rerank_used_cases": 59,
+        "rerank_fallback_rate": 0.8033,
+        "rerank_fallback_cases": 241,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9167,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"8c9fad43-7f3f-980f-b3e2-5fb1448631e8\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 166,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"539218c5-15d4-950f-b535-4f046c22cdf1\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"c3d1e534-9c84-9261-8652-fb9c78183413\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"343d7d97-6cb3-97ab-98d7-200b4f143159\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:13+08:00"
+    },
+    {
+      "runId": 65,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "e3c2b0f488b292a2",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 30,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7316,
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 1.0,
+        "rerank_fallback_cases": 300,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.93,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 242,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"b616d0e8-533f-985c-886b-63ce90fd1a8c\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"2554cb7b-8834-9d2e-bbfc-29c8197d7219\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"cffadc4c-e339-9f5a-9aac-c4407d9c26a2\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"6c83d2e7-bb1c-9080-bb24-8d53216437c8\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:13+08:00"
+    },
+    {
+      "runId": 66,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "ff1118e8d14cbc7a",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 50,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 30,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7316,
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 1.0,
+        "rerank_fallback_cases": 300,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.93,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 230,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"3d1033f9-299a-961a-a13d-efeda9f3875b\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"06924105-93db-95a8-8da0-ad9d5fbfc05d\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"fba4ee68-d0bf-9783-a31e-0d74439a4d17\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"ab06c037-79d7-9f41-86ff-3b9aa0638d71\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:14+08:00"
+    },
+    {
+      "runId": 67,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "a60955cfbf08121c",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 20,
+        "include_title": true,
+        "max_chunks_per_doc": 0,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7274,
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 1.0,
+        "rerank_fallback_cases": 300,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 248,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"98b8c7c7-d384-99d1-be74-5be30cd46f5b\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"350dd1bb-22e6-9bbf-ad2b-9fa41690eece\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"086d8a4c-4ad5-98bc-9942-be355087708e\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"ea0d8355-10e5-9746-a170-96fda9a4ccd5\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:14+08:00"
+    },
+    {
+      "runId": 68,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "14308e4935fb4b70",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 40,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 20,
+        "include_title": true,
+        "max_chunks_per_doc": 2,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.7299,
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 1.0,
+        "rerank_fallback_cases": 300,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"code\":\"Arrearage\",\"message\":\"Access denied, please make sure": 238,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"554d109e-e6b3-9dab-a55f-06281db91252\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"aa973eee-3746-9390-b1a2-c50a06c0c154\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"758e80e9-c8b9-9232-94e6-dd6dfbbcc9b5\",\"code\":\"A": 1,
+        "RerankQuotaError: rerank quota/arrearage: status=400 body={\"request_id\":\"2c8610e8-2eec-9b55-8b63-a1d3e23ee6cd\",\"code\":\"A": 1
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:14+08:00"
+    },
+    {
+      "runId": 70,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "0a2b05dcc56ae38b",
+      "options": {
+        "mode": "hybrid",
+        "candidate_k": 20,
+        "bm25_analyzer": "english",
+        "include_title": true,
+        "index_version": "v2",
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "off"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.0,
+      "optimization": {
+        "rerank_used_cases": 0,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.0,
+        "citation_bounds_ok_rate": null,
+        "citation_bounds_ok_cases": 0,
+        "citation_bounds_checked_cases": 0
+      },
+      "errorSamples": {
+        "检索失败: MilvusException: <MilvusException: (code=65535, message=multiple anns_fields exist, please specify a anns_field in": 300
+      },
+      "retrievedByApiAt": "2026-12-19T21:46:14+08:00"
+    },
+    {
+      "runId": 61,
+      "label": "exploratory",
+      "status": "completed",
+      "specHash": "f1bd5a2d61545616",
+      "options": {
+        "mode": "hybrid",
+        "rerank": {
+          "model": "qwen3-rerank",
+          "top_n": 30,
+          "enabled": true,
+          "provider": "dashscope",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4
+        },
+        "candidate_k": 20,
+        "include_title": true,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule"
+      },
+      "completedCases": 300,
+      "totalCases": 300,
+      "primaryMetricValue": 0.782,
+      "optimization": {
+        "rerank_used_cases": 300,
+        "rerank_fallback_rate": 0.0,
+        "rerank_fallback_cases": 0,
+        "rewrite_fallback_cases": 0,
+        "candidate_gold_hit_rate": 0.9133,
+        "citation_bounds_ok_rate": 1.0,
+        "citation_bounds_ok_cases": 300,
+        "citation_bounds_checked_cases": 300
+      },
+      "errorSamples": {},
+      "retrievedByApiAt": "2026-12-19T21:46:14+08:00"
+    }
+  ]
+}

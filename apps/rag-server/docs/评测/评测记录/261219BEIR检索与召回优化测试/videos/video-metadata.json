@@ -1,0 +1,55 @@
+{
+  "generatedAt": "2026-12-19T21:23:00+08:00",
+  "recordDirectory": "docs/评测/评测记录/261219BEIR检索与召回优化测试",
+  "videos": [
+    {
+      "file": "01-batch-run-and-report-review.webm",
+      "runContext": "演示 run #88（BEIR sandbox_baseline hybrid_title_docagg，配置同官方 #75；nDCG@10=73.58%）+ 官方归档报告页浏览",
+      "scenes": [
+        "① monitor.html 点击创建 run → 轮询状态/进度 → completed（真实本地评测 API，不调用外部模型 API）",
+        "② index.html 总览：严格性审计/模型全量清单/11 组官方 run 总表/配对对比",
+        "③ run_46.html 最佳 run 详情：按 k 指标/切片/归因/token/eval_spec",
+        "④ cases.html → case_rerank_qwen3_best_1278.html 逐题证据链",
+        "⑤ case_production_hybrid_title_doc1_324.html 生产证据链",
+        "⑥ zh.html 中文 Golden Set v0 与边界",
+        "⑦ incident.html 欠费事故与异常留档（失败详情）",
+        "⑧ archive.html 归档文件清单与哈希前缀"
+      ],
+      "durationSeconds": 16.8,
+      "resolution": "1440x900",
+      "format": "WebM (VP9)",
+      "fps": 25,
+      "bytes": 4344627,
+      "sha256": "1ba0332302d4d2dfaae7af484ce52270d2315813eeb0bbf748f645dd1474062d",
+      "captureScript": "00-测试方案与场景确认/capture_media.js",
+      "captureLog": "00-测试方案与场景确认/capture_media.log",
+      "notTrimmed": true,
+      "note": "录屏从点击创建 run 到浏览归档报告页连续录制，未裁剪、未拼接、未遮盖失败/欠费页面；监控页数据来自真实 API，#88 为演示 run 不计入官方统计。"
+    },
+    {
+      "file": "02-resume-rerank-and-report-review.webm",
+      "runContext": "充值后续跑验证 run #104（BEIR sandbox_baseline hybrid_title candidate_k=20 max_chunks_per_doc=1 query=rule qwen3-rerank top_n=40，spec 同官方 #89；nDCG@10=78.48%，300/300）+ 更新后的报告页浏览",
+      "scenes": [
+        "① monitor.html 点击创建真实 rerank 复跑验证 run #104 → 轮询进度（300/300）→ completed（约 24s，真实 qwen3-rerank API 调用，fallback=0）",
+        "② index.html 更新总览：30 个官方 run、#89 最高、生产 rerank #97、中文 rerank #103、冷查询 SLO 提示",
+        "③ grid.html rerank 网格（candidate_k/top_n/模型/doc cap）与配对结论",
+        "④ zh.html 中文 golden v0 dense/hybrid/rerank 10 组 + 门禁对照表 + 边界",
+        "⑤ latency.html 冷查询基准（c1/c5/含 rerank）与生产缓存热 P95 对照及 SLO 判定",
+        "⑥ run_97.html 生产 v2 + qwen3-rerank 详情",
+        "⑦ incident.html 欠费留档 + 已续跑记录",
+        "⑧ archive.html 归档文件清单",
+        "⑨ case_rerank_qwen3_k20_tn40_1278.html 新最高配置逐题证据链"
+      ],
+      "durationSeconds": 29.44,
+      "resolution": "1440x900",
+      "format": "WebM (VP9)",
+      "fps": 25,
+      "bytes": 6242427,
+      "sha256": "d84bbf869f32cc82e66e94e5982540095d6f03bf4f492c9a1e887816f8dac900",
+      "captureScript": "00-测试方案与场景确认/capture_media_resume.js",
+      "captureLog": "00-测试方案与场景确认/capture_media_resume.log",
+      "notTrimmed": true,
+      "note": "录屏覆盖充值后真实创建/轮询/完成一个 rerank 复跑验证 run（#104，不计入官方 30 组统计，用于验证同 spec 复现 ±1pp），再连续浏览更新后的报告/网格/中文/延迟/事故/归档/逐题页面；未裁剪/拼接/遮盖。"
+    }
+  ]
+}

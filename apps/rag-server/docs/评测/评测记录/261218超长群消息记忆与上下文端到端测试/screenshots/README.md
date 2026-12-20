@@ -137,3 +137,5 @@
 - `CTX-UN-06-3-reply.png`（1440x960，sha256 `1c2de9cfb0b0f5ae…`）：Agent 真实回复已渲染（msgId=16028553）
 
 所有场景截图均来自本轮真实 Playwright 浏览器操作，页面数字与 `archive/evaluation.json`/`archive/per-case-results.jsonl` 一致；报告页截图由 `archive/report.html` 真实数据渲染。
+
+> **审计发现（2026-12-20）**：135 张 PNG 中有 30 组 `*-2-question-sent.png` 与 `*-3-reply.png` 字节完全一致（相同 sha256）。原因是部分用例的 `question-sent` 截图发生在回复气泡进入 DOM 之后（如 CTX-MT-01：`reply.arrivedAt=13:26:06.387Z`，question-sent 截图时刻 `13:26:07.163Z`），因此该截图已包含回复；`-3-reply.png` 仍可证明回复已渲染。回复文本、延迟、判分与 43 段录屏不受影响；但 `question-sent` 截图不能单独作为“发送瞬间/回复前”证据，需以 `archive/raw-e2e-results.json` 时间戳与录屏为准。

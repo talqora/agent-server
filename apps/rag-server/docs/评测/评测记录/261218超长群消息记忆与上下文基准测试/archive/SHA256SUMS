@@ -22,3 +22,6 @@ c523584822d1e193eaf973d9d8dcbf93c029d98050493f8fcf717edf5393078b  ./runs/run-18.
 bc9f92a299e5f9b166f1940e8bbbc2351f5d0f4f523880dab92e895db30472e1  ./runs/run-19.json
 204303f9b7f95abc58dc944c34fc32f48bedb9db24506dfd86a91db3e1d603dc  ./runs-summary.json
 7be8762700eedd4d3b9418a20b2a79cf9a7bc25d0f31f4876a9b7aecd6965f74  ./service-check.json
+7cbfc651c5f644b0a3153662192b709371ab778b3a3f36af23a94092748042de  ./README.md
+4c5a6b1e351858088fdd363fde6ddef36513d89e59f4ed6ed70c25d683a9fef4  ./dataset-snapshot/long-context-memory-v1/README.md
+6ebcd45e65b1994ed0852e40815d0ce06bb85a1bac7338bcc078da39916a73c9  ./dataset-snapshot/long-context-memory-v1/SHA256SUMS

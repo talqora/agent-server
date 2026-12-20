@@ -2,7 +2,7 @@
 
 > 所属总览：[00 检索召回能力审查总览](./00-检索召回能力审查总览与优化路线图.md) ｜ 数据诊断：[01 Run #14 深度诊断](./01-Run14与Run13检索评测深度诊断.md)
 > 关联源码：`apps/rag-server/src/rag_server/modules/knowledge/store.py`、`retriever.py`、`ingestion.py`、`modules/evals/sandbox.py`
-> 关联既有设计：[存储与检索 08 · 混合检索优化方案（dense + BM25 稀疏）](../../../../存储与检索/08-混合检索优化方案-dense向量与BM25稀疏召回.md)（schema/迁移细节可参考该文；本文补充 261216 数据依据与优先级）
+> 关联既有设计：[存储与检索 08 · 混合检索优化方案（dense + BM25 稀疏）](../../../../design/knowledge/08-混合检索优化方案-dense向量与BM25稀疏召回.md)（schema/迁移细节可参考该文；本文补充 261216 数据依据与优先级）
 
 ## 0. TL;DR
 
@@ -89,7 +89,7 @@ flowchart TD
 - 字段：`id`(PK, chunk.vector_id)、`vector`(`FLOAT_VECTOR(dim)`，AUTOINDEX/COSINE)、`text`(VARCHAR/TEXT，`enable_analyzer=True`，`analyzer_params={"type":"chinese"}`，存 `search_text`)、`sparse`(`SPARSE_FLOAT_VECTOR`，BM25 Function 自动生成)、`owner_user_id`/`kb_id`/`chunk_id`/`chunk_index`（过滤/定位）。
 - 索引：`vector` dense 索引 + `sparse` `SPARSE_INVERTED_INDEX`（metric `BM25`，`bm25_k1=1.2,bm25_b=0.75` 起步默认）；`Consistency: Strong` 与现有一致。
 - **PoC 必验项（Milvus 2.5.4）**：`analyzer_params={"type":"chinese"}` 可用性；`Function` 定义与 `hybrid_search` 的 `AnnSearchRequest`/`RRFRanker` 参数；符号型编号（`A-100`、`E1024`）在 `cnalphanumonly` 下是否被拆散；若不可用则升级 Milvus 或应用侧生成稀疏兜底（不阻塞先上 dense）。
-- 细节（字段类型长度、Function 语法、回填脚本）见既有 [存储与检索 08 §3](../../../../存储与检索/08-混合检索优化方案-dense向量与BM25稀疏召回.md)。
+- 细节（字段类型长度、Function 语法、回填脚本）见既有 [存储与检索 08 §3](../../../../design/knowledge/08-混合检索优化方案-dense向量与BM25稀疏召回.md)。
 
 ### 3.3 写入链路
 
@@ -195,4 +195,4 @@ KnowledgeRetriever.retrieve:
 - [04 向量模型与 Milvus 索引配置优化](./04-向量模型与Milvus索引配置优化.md)
 - [06 Rerank 精排与相似度阈值优化](./06-Rerank精排与相似度阈值优化.md)
 - [08 召回后处理与上下文预算优化](./08-召回后处理与上下文预算优化.md)
-- [存储与检索 08 · 混合检索优化方案](../../../../存储与检索/08-混合检索优化方案-dense向量与BM25稀疏召回.md)
+- [存储与检索 08 · 混合检索优化方案](../../../../design/knowledge/08-混合检索优化方案-dense向量与BM25稀疏召回.md)

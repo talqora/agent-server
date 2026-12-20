@@ -1,0 +1,1305 @@
+{
+  "id": 77,
+  "datasetId": 3,
+  "datasetName": "BEIR SciFact",
+  "datasetVersion": "1.1",
+  "targetType": "production_knowledge",
+  "targetAgentId": null,
+  "targetAgentName": "production_knowledge",
+  "status": "completed",
+  "trials": 1,
+  "totalCases": 300,
+  "completedCases": 300,
+  "progress": 1.0,
+  "evalSpec": {
+    "code": {
+      "git_sha": "NOT_VERIFIED",
+      "rag_server_version": "0.1.0"
+    },
+    "task": "retrieval",
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks",
+      "bm25_analyzer": "english",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": false,
+      "index_version": "v1",
+      "parser_version": "builtin-v1",
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4",
+      "chunk_max_tokens": 800,
+      "chunk_target_tokens": 500,
+      "chunk_overlap_tokens": 50,
+      "include_section_path": false
+    },
+    "judge": {
+      "model": "qwen-plus",
+      "prompt_hash": "15e29e74e65d2137",
+      "rubric_version": "v1",
+      "requested_independent": true
+    },
+    "query": {
+      "rewrite_mode": "off",
+      "route_bm25_boost": 1.5,
+      "query_type_routing": false
+    },
+    "rerank": {
+      "model": "qwen3-rerank",
+      "top_n": 50,
+      "enabled": false,
+      "provider": "dashscope",
+      "fail_open": true,
+      "timeout_ms": 2000,
+      "concurrency": 4,
+      "doc_max_chars": 2000
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "spec_hash": "036c96c008f165ee",
+      "is_production": true,
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "options": {
+      "mode": "dense",
+      "query_rewrite_mode": "off"
+    },
+    "runtime": {
+      "seed": 0,
+      "trials": 1,
+      "concurrency": 5
+    },
+    "retrieval": {
+      "mode": "dense",
+      "rrf_k": 60,
+      "top_k": 10,
+      "fusion": "rrf",
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "bm25_weight": 1.0,
+      "candidate_k": 20,
+      "mmr_enabled": false,
+      "dense_weight": 1.0,
+      "expand_context": false,
+      "adjacent_expand": 0,
+      "retrieval_cutoff": 10,
+      "route_bm25_boost": 1.5,
+      "max_chunks_per_doc": 0,
+      "query_type_routing": false
+    },
+    "spec_hash": "036c96c008f165ee",
+    "generation": {
+      "max_tokens": null,
+      "temperature": 0.0,
+      "answer_model": "deepseek-chat",
+      "prompt_version": "group-agent-v1"
+    },
+    "postprocess": {
+      "mmr_enabled": false,
+      "adjacent_expand": 0,
+      "packing_enabled": false,
+      "packing_max_chars": 0,
+      "max_chunks_per_doc": 0
+    },
+    "spec_version": "3"
+  },
+  "specHash": "036c96c008f165ee",
+  "config": {
+    "task": "retrieval",
+    "trials": 1,
+    "adapter": "production_knowledge",
+    "specHash": "036c96c008f165ee",
+    "datasetSeedHash": "0af6ee826e00d764",
+    "effectiveAdapter": "production_knowledge"
+  },
+  "metrics": {
+    "task": "retrieval",
+    "judge": {
+      "dimensions": {
+        "relevance": null,
+        "correctness": null,
+        "faithfulness": null,
+        "instruction_following": null
+      },
+      "error_cases": 0,
+      "enabled_cases": 0
+    },
+    "slices": {
+      "multi_gold": {
+        "n": 23,
+        "slice": "multi_gold",
+        "passed": 22,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "pass_rate": 0.9565,
+        "retrieval": {
+          "hit": {
+            "1": 0.6522,
+            "3": 0.7391,
+            "5": 0.8696,
+            "10": 0.9565
+          },
+          "map": 0.5571,
+          "mrr": 0.7315,
+          "ndcg": {
+            "1": 0.6522,
+            "3": 0.5498,
+            "5": 0.6159,
+            "10": 0.6593
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2384,
+            "3": 0.4746,
+            "5": 0.6623,
+            "10": 0.7594
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6522,
+            "3": 0.4493,
+            "5": 0.3739,
+            "10": 0.213
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3478,
+            "10": 0.4783
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1592,
+            "3": 0.3209,
+            "5": 0.4746,
+            "10": 0.6326
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6522,
+            "3": 0.5217,
+            "5": 0.4783,
+            "10": 0.3739
+          },
+          "evidence_metrics_count": 23
+        },
+        "pass_rate_ci95": {
+          "low": 0.7901,
+          "high": 0.9923
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.5256,
+          "high": 0.7848
+        },
+        "primary_metric_value": 0.6593
+      },
+      "entity_abbr": {
+        "n": 111,
+        "slice": "entity_abbr",
+        "passed": 88,
+        "warning": null,
+        "pass_rate": 0.7928,
+        "retrieval": {
+          "hit": {
+            "1": 0.6126,
+            "3": 0.6486,
+            "5": 0.7117,
+            "10": 0.7928
+          },
+          "map": 0.6454,
+          "mrr": 0.655,
+          "ndcg": {
+            "1": 0.6126,
+            "3": 0.6241,
+            "5": 0.6549,
+            "10": 0.6799
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5848,
+            "3": 0.6351,
+            "5": 0.7087,
+            "10": 0.7808
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6126,
+            "3": 0.2282,
+            "5": 0.1568,
+            "10": 0.0865
+          },
+          "full_recall": {
+            "1": 0.5676,
+            "3": 0.6216,
+            "5": 0.7027,
+            "10": 0.7658
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.436,
+            "3": 0.5944,
+            "5": 0.6449,
+            "10": 0.7381
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.6126,
+            "3": 0.4114,
+            "5": 0.2811,
+            "10": 0.164
+          },
+          "evidence_metrics_count": 111
+        },
+        "pass_rate_ci95": {
+          "low": 0.7082,
+          "high": 0.8578
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6036,
+          "high": 0.7537
+        },
+        "primary_metric_value": 0.6799
+      },
+      "negation_polarity": {
+        "n": 107,
+        "slice": "negation_polarity",
+        "passed": 83,
+        "warning": null,
+        "pass_rate": 0.7757,
+        "retrieval": {
+          "hit": {
+            "1": 0.5981,
+            "3": 0.6262,
+            "5": 0.729,
+            "10": 0.7757
+          },
+          "map": 0.6262,
+          "mrr": 0.6418,
+          "ndcg": {
+            "1": 0.5981,
+            "3": 0.6018,
+            "5": 0.6465,
+            "10": 0.6612
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5685,
+            "3": 0.6075,
+            "5": 0.7126,
+            "10": 0.7547
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5981,
+            "3": 0.2212,
+            "5": 0.1607,
+            "10": 0.085
+          },
+          "full_recall": {
+            "1": 0.5514,
+            "3": 0.5888,
+            "5": 0.6916,
+            "10": 0.729
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3569,
+            "3": 0.5548,
+            "5": 0.641,
+            "10": 0.7074
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5981,
+            "3": 0.4424,
+            "5": 0.3327,
+            "10": 0.1981
+          },
+          "evidence_metrics_count": 107
+        },
+        "pass_rate_ci95": {
+          "low": 0.6879,
+          "high": 0.8444
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.5817,
+          "high": 0.7394
+        },
+        "primary_metric_value": 0.6612
+      }
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "is_production": true,
+      "context_source": "retrieved",
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "tokens": {
+      "judge_tokens": 0,
+      "rerank_calls": 0,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "rerank_tokens": 0,
+      "rewrite_calls": 0,
+      "rewrite_tokens": 0,
+      "embedding_calls": 300,
+      "embedding_tokens": 0,
+      "completion_tokens": 0,
+      "eval_total_tokens": 0,
+      "judge_prompt_tokens": 0,
+      "embedding_cache_hits": 300,
+      "embedding_cache_misses": 0,
+      "judge_completion_tokens": 0
+    },
+    "trials": 1,
+    "dataset": {
+      "slug": "beir-scifact",
+      "version": "1.1",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "schema_version": "3.0"
+    },
+    "latency": {
+      "avg_latency_ms": 312,
+      "p50_latency_ms": 374,
+      "p95_latency_ms": 385,
+      "avg_total_latency_ms": 312,
+      "p95_total_latency_ms": 385,
+      "avg_rerank_latency_ms": 0,
+      "p50_rerank_latency_ms": 0,
+      "p95_rerank_latency_ms": 0,
+      "avg_rewrite_latency_ms": 0,
+      "p95_rewrite_latency_ms": 0,
+      "avg_retrieval_latency_ms": 312,
+      "p50_retrieval_latency_ms": 374,
+      "p95_retrieval_latency_ms": 385
+    },
+    "warnings": [
+      "存在切片样本量低于阈值的项，见 slices[*].warning"
+    ],
+    "embedding": {
+      "dim": 1024,
+      "model": "text-embedding-v4"
+    },
+    "eval_spec": {
+      "code": {
+        "git_sha": "NOT_VERIFIED",
+        "rag_server_version": "0.1.0"
+      },
+      "task": "retrieval",
+      "index": {
+        "chunk_size": 800,
+        "collection": "knowledge_base_chunks",
+        "bm25_analyzer": "english",
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "index_version": "v1",
+        "parser_version": "builtin-v1",
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "chunk_max_tokens": 800,
+        "chunk_target_tokens": 500,
+        "chunk_overlap_tokens": 50,
+        "include_section_path": false
+      },
+      "judge": {
+        "model": "qwen-plus",
+        "prompt_hash": "15e29e74e65d2137",
+        "rubric_version": "v1",
+        "requested_independent": true
+      },
+      "query": {
+        "rewrite_mode": "off",
+        "route_bm25_boost": 1.5,
+        "query_type_routing": false
+      },
+      "rerank": {
+        "model": "qwen3-rerank",
+        "top_n": 50,
+        "enabled": false,
+        "provider": "dashscope",
+        "fail_open": true,
+        "timeout_ms": 2000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "target": {
+        "adapter": "production_knowledge",
+        "spec_hash": "036c96c008f165ee",
+        "is_production": true,
+        "effective_adapter": "production_knowledge",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "status": "capability",
+        "version": "1.1",
+        "language": "en",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "total_cases": 300,
+        "primary_metric": "ndcg@10",
+        "quality_report": {
+          "cases": 300,
+          "slices": {
+            "multi_gold": 23,
+            "entity_abbr": 111,
+            "negation_polarity": 107
+          },
+          "warnings": [],
+          "categories": {
+            "retrieval": 300
+          },
+          "corpus_docs": 5183,
+          "gold_coverage": 300,
+          "declared_slices": [
+            "entity_abbr",
+            "negation_polarity",
+            "multi_gold"
+          ],
+          "evidence_coverage": 300,
+          "expected_behaviors": {
+            "answer": 300
+          },
+          "gold_coverage_rate": 1.0,
+          "duplicate_questions": [],
+          "evidence_coverage_rate": 1.0
+        },
+        "schema_version": "3.0"
+      },
+      "options": {
+        "mode": "dense",
+        "query_rewrite_mode": "off"
+      },
+      "runtime": {
+        "seed": 0,
+        "trials": 1,
+        "concurrency": 5
+      },
+      "retrieval": {
+        "mode": "dense",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "metric_k": [
+          1,
+          3,
+          5,
+          10
+        ],
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "expand_context": false,
+        "adjacent_expand": 0,
+        "retrieval_cutoff": 10,
+        "route_bm25_boost": 1.5,
+        "max_chunks_per_doc": 0,
+        "query_type_routing": false
+      },
+      "spec_hash": "036c96c008f165ee",
+      "generation": {
+        "max_tokens": null,
+        "temperature": 0.0,
+        "answer_model": "deepseek-chat",
+        "prompt_version": "group-agent-v1"
+      },
+      "postprocess": {
+        "mmr_enabled": false,
+        "adjacent_expand": 0,
+        "packing_enabled": false,
+        "packing_max_chars": 0,
+        "max_chunks_per_doc": 0
+      },
+      "spec_version": "3"
+    },
+    "pass_at_k": 0.8133,
+    "pass_rate": 0.8133,
+    "retrieval": {
+      "hit": {
+        "1": 0.6133,
+        "3": 0.7133,
+        "5": 0.7667,
+        "10": 0.8133
+      },
+      "map": 0.662,
+      "mrr": 0.6754,
+      "ndcg": {
+        "1": 0.6133,
+        "3": 0.6591,
+        "5": 0.6821,
+        "10": 0.699
+      },
+      "count": 300,
+      "recall": {
+        "1": 0.5816,
+        "3": 0.6931,
+        "5": 0.7508,
+        "10": 0.7982
+      },
+      "k_values": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "precision": {
+        "1": 0.6133,
+        "3": 0.2533,
+        "5": 0.1687,
+        "10": 0.0903
+      },
+      "full_recall": {
+        "1": 0.5633,
+        "3": 0.67,
+        "5": 0.7267,
+        "10": 0.7767
+      },
+      "total_trials": 300,
+      "context_recall": null,
+      "evidence_recall": {
+        "1": 0.4029,
+        "3": 0.607,
+        "5": 0.6799,
+        "10": 0.7541
+      },
+      "retrieval_cutoff": 10,
+      "context_precision": null,
+      "doc_metrics_count": 300,
+      "evidence_precision": {
+        "1": 0.6133,
+        "3": 0.4356,
+        "5": 0.3193,
+        "10": 0.1893
+      },
+      "evidence_metrics_count": 300
+    },
+    "spec_hash": "036c96c008f165ee",
+    "attribution": {
+      "counts": {
+        "PASS": 244,
+        "F-RECALL": 56
+      },
+      "by_stage": {
+        "recall": 56,
+        "retrieval": 244
+      },
+      "examples": {
+        "F-RECALL": [
+          "1",
+          "1014",
+          "1100",
+          "1110",
+          "1132"
+        ]
+      }
+    },
+    "by_category": {
+      "retrieval": {
+        "total": 300,
+        "passed": 244,
+        "pass_rate": 0.8133
+      }
+    },
+    "concurrency": 5,
+    "index_build": {
+      "kb_id": 37,
+      "chunks": 12281,
+      "reused": true,
+      "agent_id": 44,
+      "build_ms": 233,
+      "collection": "knowledge_base_chunks",
+      "prepare_ms": 236,
+      "bm25_analyzer": "english",
+      "embedding_dim": 1024,
+      "include_title": false,
+      "index_version": "v1",
+      "owner_user_id": 119,
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4",
+      "index_fingerprint": "c6a8e89bab3fdaae",
+      "include_section_path": false
+    },
+    "judge_model": "qwen-plus",
+    "total_cases": 300,
+    "answer_model": "deepseek-chat",
+    "optimization": {
+      "rerank_used_cases": 0,
+      "rerank_fallback_rate": 0.0,
+      "rerank_fallback_cases": 0,
+      "rewrite_fallback_cases": 0,
+      "candidate_gold_hit_rate": 0.8133,
+      "citation_bounds_ok_rate": 1.0,
+      "citation_bounds_ok_cases": 300,
+      "citation_bounds_checked_cases": 300
+    },
+    "total_trials": 300,
+    "pass_rate_ci95": {
+      "low": 0.7654,
+      "high": 0.8534
+    },
+    "primary_metric": "ndcg@10",
+    "schema_version": "3",
+    "safety_pass_rate": null,
+    "judge_independent": true,
+    "judge_prompt_hash": "15e29e74e65d2137",
+    "answer_temperature": 0.0,
+    "fixed_prompt_cases": 0,
+    "primary_metric_ci95": {
+      "low": 0.6537,
+      "high": 0.7435
+    },
+    "abstention_pass_rate": null,
+    "pass_all_trials_rate": 0.8133,
+    "primary_metric_value": 0.699,
+    "rule_check_pass_rate": 0.8133,
+    "retrieval_applicable_cases": 300
+  },
+  "report": {
+    "task": "retrieval",
+    "judge": {
+      "dimensions": {
+        "relevance": null,
+        "correctness": null,
+        "faithfulness": null,
+        "instruction_following": null
+      },
+      "error_cases": 0,
+      "enabled_cases": 0
+    },
+    "slices": {
+      "multi_gold": {
+        "n": 23,
+        "slice": "multi_gold",
+        "passed": 22,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "pass_rate": 0.9565,
+        "retrieval": {
+          "hit": {
+            "1": 0.6522,
+            "3": 0.7391,
+            "5": 0.8696,
+            "10": 0.9565
+          },
+          "map": 0.5571,
+          "mrr": 0.7315,
+          "ndcg": {
+            "1": 0.6522,
+            "3": 0.5498,
+            "5": 0.6159,
+            "10": 0.6593
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2384,
+            "3": 0.4746,
+            "5": 0.6623,
+            "10": 0.7594
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6522,
+            "3": 0.4493,
+            "5": 0.3739,
+            "10": 0.213
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3478,
+            "10": 0.4783
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1592,
+            "3": 0.3209,
+            "5": 0.4746,
+            "10": 0.6326
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6522,
+            "3": 0.5217,
+            "5": 0.4783,
+            "10": 0.3739
+          },
+          "evidence_metrics_count": 23
+        },
+        "pass_rate_ci95": {
+          "low": 0.7901,
+          "high": 0.9923
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.5256,
+          "high": 0.7848
+        },
+        "primary_metric_value": 0.6593
+      },
+      "entity_abbr": {
+        "n": 111,
+        "slice": "entity_abbr",
+        "passed": 88,
+        "warning": null,
+        "pass_rate": 0.7928,
+        "retrieval": {
+          "hit": {
+            "1": 0.6126,
+            "3": 0.6486,
+            "5": 0.7117,
+            "10": 0.7928
+          },
+          "map": 0.6454,
+          "mrr": 0.655,
+          "ndcg": {
+            "1": 0.6126,
+            "3": 0.6241,
+            "5": 0.6549,
+            "10": 0.6799
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.5848,
+            "3": 0.6351,
+            "5": 0.7087,
+            "10": 0.7808
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6126,
+            "3": 0.2282,
+            "5": 0.1568,
+            "10": 0.0865
+          },
+          "full_recall": {
+            "1": 0.5676,
+            "3": 0.6216,
+            "5": 0.7027,
+            "10": 0.7658
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.436,
+            "3": 0.5944,
+            "5": 0.6449,
+            "10": 0.7381
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.6126,
+            "3": 0.4114,
+            "5": 0.2811,
+            "10": 0.164
+          },
+          "evidence_metrics_count": 111
+        },
+        "pass_rate_ci95": {
+          "low": 0.7082,
+          "high": 0.8578
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6036,
+          "high": 0.7537
+        },
+        "primary_metric_value": 0.6799
+      },
+      "negation_polarity": {
+        "n": 107,
+        "slice": "negation_polarity",
+        "passed": 83,
+        "warning": null,
+        "pass_rate": 0.7757,
+        "retrieval": {
+          "hit": {
+            "1": 0.5981,
+            "3": 0.6262,
+            "5": 0.729,
+            "10": 0.7757
+          },
+          "map": 0.6262,
+          "mrr": 0.6418,
+          "ndcg": {
+            "1": 0.5981,
+            "3": 0.6018,
+            "5": 0.6465,
+            "10": 0.6612
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5685,
+            "3": 0.6075,
+            "5": 0.7126,
+            "10": 0.7547
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.5981,
+            "3": 0.2212,
+            "5": 0.1607,
+            "10": 0.085
+          },
+          "full_recall": {
+            "1": 0.5514,
+            "3": 0.5888,
+            "5": 0.6916,
+            "10": 0.729
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3569,
+            "3": 0.5548,
+            "5": 0.641,
+            "10": 0.7074
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5981,
+            "3": 0.4424,
+            "5": 0.3327,
+            "10": 0.1981
+          },
+          "evidence_metrics_count": 107
+        },
+        "pass_rate_ci95": {
+          "low": 0.6879,
+          "high": 0.8444
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.5817,
+          "high": 0.7394
+        },
+        "primary_metric_value": 0.6612
+      }
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "is_production": true,
+      "context_source": "retrieved",
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "tokens": {
+      "judge_tokens": 0,
+      "rerank_calls": 0,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "rerank_tokens": 0,
+      "rewrite_calls": 0,
+      "rewrite_tokens": 0,
+      "embedding_calls": 300,
+      "embedding_tokens": 0,
+      "completion_tokens": 0,
+      "eval_total_tokens": 0,
+      "judge_prompt_tokens": 0,
+      "embedding_cache_hits": 300,
+      "embedding_cache_misses": 0,
+      "judge_completion_tokens": 0
+    },
+    "trials": 1,
+    "dataset": {
+      "slug": "beir-scifact",
+      "version": "1.1",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "schema_version": "3.0"
+    },
+    "latency": {
+      "avg_latency_ms": 312,
+      "p50_latency_ms": 374,
+      "p95_latency_ms": 385,
+      "avg_total_latency_ms": 312,
+      "p95_total_latency_ms": 385,
+      "avg_rerank_latency_ms": 0,
+      "p50_rerank_latency_ms": 0,
+      "p95_rerank_latency_ms": 0,
+      "avg_rewrite_latency_ms": 0,
+      "p95_rewrite_latency_ms": 0,
+      "avg_retrieval_latency_ms": 312,
+      "p50_retrieval_latency_ms": 374,
+      "p95_retrieval_latency_ms": 385
+    },
+    "warnings": [
+      "存在切片样本量低于阈值的项，见 slices[*].warning"
+    ],
+    "embedding": {
+      "dim": 1024,
+      "model": "text-embedding-v4"
+    },
+    "eval_spec": {
+      "code": {
+        "git_sha": "NOT_VERIFIED",
+        "rag_server_version": "0.1.0"
+      },
+      "task": "retrieval",
+      "index": {
+        "chunk_size": 800,
+        "collection": "knowledge_base_chunks",
+        "bm25_analyzer": "english",
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": false,
+        "index_version": "v1",
+        "parser_version": "builtin-v1",
+        "chunker_version": "splitter-v1",
+        "embedding_model": "text-embedding-v4",
+        "chunk_max_tokens": 800,
+        "chunk_target_tokens": 500,
+        "chunk_overlap_tokens": 50,
+        "include_section_path": false
+      },
+      "judge": {
+        "model": "qwen-plus",
+        "prompt_hash": "15e29e74e65d2137",
+        "rubric_version": "v1",
+        "requested_independent": true
+      },
+      "query": {
+        "rewrite_mode": "off",
+        "route_bm25_boost": 1.5,
+        "query_type_routing": false
+      },
+      "rerank": {
+        "model": "qwen3-rerank",
+        "top_n": 50,
+        "enabled": false,
+        "provider": "dashscope",
+        "fail_open": true,
+        "timeout_ms": 2000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "target": {
+        "adapter": "production_knowledge",
+        "spec_hash": "036c96c008f165ee",
+        "is_production": true,
+        "effective_adapter": "production_knowledge",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "status": "capability",
+        "version": "1.1",
+        "language": "en",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "total_cases": 300,
+        "primary_metric": "ndcg@10",
+        "quality_report": {
+          "cases": 300,
+          "slices": {
+            "multi_gold": 23,
+            "entity_abbr": 111,
+            "negation_polarity": 107
+          },
+          "warnings": [],
+          "categories": {
+            "retrieval": 300
+          },
+          "corpus_docs": 5183,
+          "gold_coverage": 300,
+          "declared_slices": [
+            "entity_abbr",
+            "negation_polarity",
+            "multi_gold"
+          ],
+          "evidence_coverage": 300,
+          "expected_behaviors": {
+            "answer": 300
+          },
+          "gold_coverage_rate": 1.0,
+          "duplicate_questions": [],
+          "evidence_coverage_rate": 1.0
+        },
+        "schema_version": "3.0"
+      },
+      "options": {
+        "mode": "dense",
+        "query_rewrite_mode": "off"
+      },
+      "runtime": {
+        "seed": 0,
+        "trials": 1,
+        "concurrency": 5
+      },
+      "retrieval": {
+        "mode": "dense",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "metric_k": [
+          1,
+          3,
+          5,
+          10
+        ],
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "expand_context": false,
+        "adjacent_expand": 0,
+        "retrieval_cutoff": 10,
+        "route_bm25_boost": 1.5,
+        "max_chunks_per_doc": 0,
+        "query_type_routing": false
+      },
+      "spec_hash": "036c96c008f165ee",
+      "generation": {
+        "max_tokens": null,
+        "temperature": 0.0,
+        "answer_model": "deepseek-chat",
+        "prompt_version": "group-agent-v1"
+      },
+      "postprocess": {
+        "mmr_enabled": false,
+        "adjacent_expand": 0,
+        "packing_enabled": false,
+        "packing_max_chars": 0,
+        "max_chunks_per_doc": 0
+      },
+      "spec_version": "3"
+    },
+    "pass_at_k": 0.8133,
+    "pass_rate": 0.8133,
+    "retrieval": {
+      "hit": {
+        "1": 0.6133,
+        "3": 0.7133,
+        "5": 0.7667,
+        "10": 0.8133
+      },
+      "map": 0.662,
+      "mrr": 0.6754,
+      "ndcg": {
+        "1": 0.6133,
+        "3": 0.6591,
+        "5": 0.6821,
+        "10": 0.699
+      },
+      "count": 300,
+      "recall": {
+        "1": 0.5816,
+        "3": 0.6931,
+        "5": 0.7508,
+        "10": 0.7982
+      },
+      "k_values": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "precision": {
+        "1": 0.6133,
+        "3": 0.2533,
+        "5": 0.1687,
+        "10": 0.0903
+      },
+      "full_recall": {
+        "1": 0.5633,
+        "3": 0.67,
+        "5": 0.7267,
+        "10": 0.7767
+      },
+      "total_trials": 300,
+      "context_recall": null,
+      "evidence_recall": {
+        "1": 0.4029,
+        "3": 0.607,
+        "5": 0.6799,
+        "10": 0.7541
+      },
+      "retrieval_cutoff": 10,
+      "context_precision": null,
+      "doc_metrics_count": 300,
+      "evidence_precision": {
+        "1": 0.6133,
+        "3": 0.4356,
+        "5": 0.3193,
+        "10": 0.1893
+      },
+      "evidence_metrics_count": 300
+    },
+    "spec_hash": "036c96c008f165ee",
+    "attribution": {
+      "counts": {
+        "PASS": 244,
+        "F-RECALL": 56
+      },
+      "by_stage": {
+        "recall": 56,
+        "retrieval": 244
+      },
+      "examples": {
+        "F-RECALL": [
+          "1",
+          "1014",
+          "1100",
+          "1110",
+          "1132"
+        ]
+      }
+    },
+    "by_category": {
+      "retrieval": {
+        "total": 300,
+        "passed": 244,
+        "pass_rate": 0.8133
+      }
+    },
+    "concurrency": 5,
+    "index_build": {
+      "kb_id": 37,
+      "chunks": 12281,
+      "reused": true,
+      "agent_id": 44,
+      "build_ms": 233,
+      "collection": "knowledge_base_chunks",
+      "prepare_ms": 236,
+      "bm25_analyzer": "english",
+      "embedding_dim": 1024,
+      "include_title": false,
+      "index_version": "v1",
+      "owner_user_id": 119,
+      "chunker_version": "splitter-v1",
+      "embedding_model": "text-embedding-v4",
+      "index_fingerprint": "c6a8e89bab3fdaae",
+      "include_section_path": false
+    },
+    "judge_model": "qwen-plus",
+    "total_cases": 300,
+    "answer_model": "deepseek-chat",
+    "optimization": {
+      "rerank_used_cases": 0,
+      "rerank_fallback_rate": 0.0,
+      "rerank_fallback_cases": 0,
+      "rewrite_fallback_cases": 0,
+      "candidate_gold_hit_rate": 0.8133,
+      "citation_bounds_ok_rate": 1.0,
+      "citation_bounds_ok_cases": 300,
+      "citation_bounds_checked_cases": 300
+    },
+    "total_trials": 300,
+    "pass_rate_ci95": {
+      "low": 0.7654,
+      "high": 0.8534
+    },
+    "primary_metric": "ndcg@10",
+    "schema_version": "3",
+    "safety_pass_rate": null,
+    "judge_independent": true,
+    "judge_prompt_hash": "15e29e74e65d2137",
+    "answer_temperature": 0.0,
+    "fixed_prompt_cases": 0,
+    "primary_metric_ci95": {
+      "low": 0.6537,
+      "high": 0.7435
+    },
+    "abstention_pass_rate": null,
+    "pass_all_trials_rate": 0.8133,
+    "primary_metric_value": 0.699,
+    "rule_check_pass_rate": 0.8133,
+    "retrieval_applicable_cases": 300
+  },
+  "errorMsg": null,
+  "createdAt": "2026-12-19T13:15:14.894702+00:00",
+  "startedAt": "2026-12-19T13:15:14.908161+00:00",
+  "finishedAt": "2026-12-19T13:15:35.696294+00:00"
+}

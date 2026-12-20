@@ -4,6 +4,12 @@
 - 向量模型：`text-embedding-v4`（1024 维，全部 run 一致；BM25 run 不调用 embedding）
 - 驱动脚本：`../00-测试方案与场景确认/run_benchmark.py` ｜ 严格性审计：`strict_audit.json`
 
+## COS 原始运行时记录（2026-12-20 全字段重导出）
+
+- 原始记录目录：[COS 261219 BEIR 测试基准](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/)
+- 说明 / 清单 / 校验：[README.md](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/README.md) · [manifest.json](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/manifest.json) · [SHA256SUMS](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/SHA256SUMS)
+- 原始数据（全字段，含 `retrieved_contexts.content` 正文）：[`eval_runs.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/eval_runs.jsonl.gz)（Run 29–33，5 条）· [`eval_results.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回测试基准/eval_results.jsonl.gz)（1,500 条）
+
 ## 文件说明
 
 | 文件 | 说明 |

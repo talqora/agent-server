@@ -4,6 +4,12 @@
 > 来源数据库：本机 `agent-server` PostgreSQL，schema `rag`（`rag.agent_eval_runs`、`rag.agent_eval_results`、`rag.agent_eval_datasets`）
 > 结论：**运行数据还在**。Run #13（40 条）与 Run #14（300 条）的 run 记录、配置、指标、逐题问题、回答、检索上下文、裁判四维分/理由、case 快照、延迟与 token 统计都已完整落库，并已在存档时导出为文件。
 
+## COS 原始运行时记录（2026-12-20 全字段重导出）
+
+- 原始记录目录：[COS 261216](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/)
+- 说明 / 清单 / 校验：[README.md](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/README.md) · [manifest.json](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/manifest.json) · [SHA256SUMS](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/SHA256SUMS)
+- 原始数据（全字段，含检索 chunk 正文、裁判、快照）：[`eval_runs.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/eval_runs.jsonl.gz)（Run #13/#14，2 条）· [`eval_results.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261216/eval_results.jsonl.gz)（340 条）
+
 ## 1. 存档文件清单
 
 | 文件 | 大小 | 内容 |

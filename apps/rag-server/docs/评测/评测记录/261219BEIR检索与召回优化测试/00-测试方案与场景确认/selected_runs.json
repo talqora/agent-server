@@ -1,0 +1,348 @@
+{
+  "dataset": {
+    "slug": "beir-scifact",
+    "version": "1.1",
+    "schema_version": "3.0",
+    "dataset_id": 3,
+    "seed_hash": "0af6ee826e00d764",
+    "rollout": "300 queries / 5,183 docs / 12,281 chunks (splitter-v1 800/100 chars)",
+    "embedding_model": "text-embedding-v4",
+    "embedding_dim": 1024
+  },
+  "beir_official_runs": [
+    {
+      "label": "bm25",
+      "run_id": 72,
+      "adapter": "sandbox_baseline",
+      "group": "baseline",
+      "description": "纯词面 BM25 基线(不调用 embedding)"
+    },
+    {
+      "label": "dense",
+      "run_id": 73,
+      "adapter": "sandbox_baseline",
+      "group": "baseline",
+      "description": "text-embedding-v4 精确余弦基线(与 261216 Run #14 同口径)"
+    },
+    {
+      "label": "hybrid_title",
+      "run_id": 74,
+      "adapter": "sandbox_baseline",
+      "group": "baseline",
+      "description": "dense+BM25 等权 RRF k=60 + 标题入检索文本(复现基线 #33:0.7286)"
+    },
+    {
+      "label": "hybrid_title_docagg",
+      "run_id": 75,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "hybrid_title + 文档聚合(每文档最多 1 chunk)+ 去重/打包"
+    },
+    {
+      "label": "hybrid_title_doc_rrf",
+      "run_id": 76,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "hybrid_title + 文档级 RRF 融合(候选 50)"
+    },
+    {
+      "label": "rerank_qwen3_k50",
+      "run_id": 45,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "hybrid_title, candidate_k=50, qwen3-rerank top_n=50, 文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_best",
+      "run_id": 46,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "hybrid_title, candidate_k=20, qwen3-rerank top_n=50(候选并集≤40), 文档聚合=1"
+    },
+    {
+      "label": "rerank_gte_k50",
+      "run_id": 49,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "hybrid_title, candidate_k=50, gte-rerank-v2 top_n=50, 文档聚合=1(模型对照)"
+    },
+    {
+      "label": "rerank_qwen3_doc0",
+      "run_id": 56,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "hybrid_title, candidate_k=20, qwen3-rerank top_n=20, 不做文档聚合(证据覆盖权衡)"
+    },
+    {
+      "label": "production_dense",
+      "run_id": 77,
+      "adapter": "production_knowledge",
+      "group": "production",
+      "description": "真实 Milvus+PG+授权 filter 的 dense 生产基线"
+    },
+    {
+      "label": "production_hybrid_title_doc1",
+      "run_id": 78,
+      "adapter": "production_knowledge",
+      "group": "production",
+      "description": "生产 v2 集合(text+BM25 sparse)+标题检索文本+hybrid 并行召回+文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_k20_tn40",
+      "run_id": 89,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "续跑网格(充值后): hybrid_title, candidate_k=20, qwen3-rerank top_n=40, 文档聚合=1（本轮最高 nDCG@10）"
+    },
+    {
+      "label": "rerank_qwen3_k15_tn30",
+      "run_id": 90,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "续跑网格: candidate_k=15, qwen3-rerank top_n=30, 文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_k25_tn40",
+      "run_id": 91,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "续跑网格: candidate_k=25, qwen3-rerank top_n=40, 文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_k30_tn40",
+      "run_id": 92,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "续跑网格: candidate_k=30, qwen3-rerank top_n=40, 文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_k30_tn50",
+      "run_id": 93,
+      "adapter": "sandbox_baseline",
+      "group": "optimization",
+      "description": "续跑网格: candidate_k=30, qwen3-rerank top_n=50, 文档聚合=1"
+    },
+    {
+      "label": "rerank_qwen3_k20_tn40_doc0",
+      "run_id": 94,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "续跑网格: candidate_k=20, qwen3-rerank top_n=40, 不做文档聚合(doc0 证据覆盖)"
+    },
+    {
+      "label": "rerank_qwen3_k20_tn40_doc2",
+      "run_id": 95,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "续跑网格: candidate_k=20, qwen3-rerank top_n=40, 每文档最多2块(doc2 折中)"
+    },
+    {
+      "label": "rerank_gte_k20_tn50",
+      "run_id": 96,
+      "adapter": "sandbox_baseline",
+      "group": "ablation",
+      "description": "续跑对照: candidate_k=20, gte-rerank-v2 top_n=50, 文档聚合=1"
+    },
+    {
+      "label": "production_hybrid_title_rerank",
+      "run_id": 97,
+      "adapter": "production_knowledge",
+      "group": "production",
+      "description": "续跑生产验证: 生产 v2 集合 hybrid+title+doc1 + qwen3-rerank top50（真实 Milvus+PG+授权 filter+rerank）"
+    }
+  ],
+  "zh_golden_v0_runs": [
+    {
+      "label": "zh_bm25_v1",
+      "run_id": 83,
+      "adapter": "sandbox_baseline",
+      "description": "中文 golden v0(38题) BM25 基线, splitter-v1 800/100 字符"
+    },
+    {
+      "label": "zh_bm25_v2_title",
+      "run_id": 84,
+      "adapter": "sandbox_baseline",
+      "description": "中文 golden v0 BM25 + splitter-v2 结构切分 + 标题/章节路径"
+    },
+    {
+      "label": "zh_bm25_v2_rule",
+      "run_id": 85,
+      "adapter": "sandbox_baseline",
+      "description": "同上 + 查询规范化/规则改写(rule)"
+    },
+    {
+      "label": "zh_bm25_v2_docagg",
+      "run_id": 86,
+      "adapter": "sandbox_baseline",
+      "description": "同上 + 文档聚合(每文档最多 1 chunk)"
+    },
+    {
+      "label": "zh_dense_v1",
+      "run_id": 98,
+      "adapter": "sandbox_baseline",
+      "description": "zh dense 基线: splitter-v1 800/100 字符 + text-embedding-v4 真实新嵌入(38题查询冷)"
+    },
+    {
+      "label": "zh_dense_v2_title",
+      "run_id": 99,
+      "adapter": "sandbox_baseline",
+      "description": "zh dense + splitter-v2 结构切分 + 标题/章节路径"
+    },
+    {
+      "label": "zh_hybrid_v2_title",
+      "run_id": 100,
+      "adapter": "sandbox_baseline",
+      "description": "zh hybrid(dense+BM25) + splitter-v2 + 标题/章节"
+    },
+    {
+      "label": "zh_hybrid_v2_rule",
+      "run_id": 101,
+      "adapter": "sandbox_baseline",
+      "description": "zh hybrid v2 + 查询 rule 规范化"
+    },
+    {
+      "label": "zh_hybrid_v2_doc1",
+      "run_id": 102,
+      "adapter": "sandbox_baseline",
+      "description": "zh hybrid v2 + 每文档最多1 chunk"
+    },
+    {
+      "label": "zh_hybrid_v2_rerank",
+      "run_id": 103,
+      "adapter": "sandbox_baseline",
+      "description": "zh hybrid v2 + doc1 + qwen3-rerank top50"
+    }
+  ],
+  "comparisons": [
+    {
+      "candidate": "hybrid_title",
+      "baseline": "dense"
+    },
+    {
+      "candidate": "hybrid_title_docagg",
+      "baseline": "hybrid_title"
+    },
+    {
+      "candidate": "hybrid_title_doc_rrf",
+      "baseline": "hybrid_title"
+    },
+    {
+      "candidate": "rerank_qwen3_k50",
+      "baseline": "hybrid_title"
+    },
+    {
+      "candidate": "rerank_qwen3_k50",
+      "baseline": "hybrid_title_docagg"
+    },
+    {
+      "candidate": "rerank_qwen3_best",
+      "baseline": "hybrid_title"
+    },
+    {
+      "candidate": "rerank_qwen3_best",
+      "baseline": "hybrid_title_docagg"
+    },
+    {
+      "candidate": "rerank_qwen3_best",
+      "baseline": "rerank_qwen3_k50"
+    },
+    {
+      "candidate": "rerank_gte_k50",
+      "baseline": "rerank_qwen3_k50"
+    },
+    {
+      "candidate": "rerank_qwen3_doc0",
+      "baseline": "rerank_qwen3_best"
+    },
+    {
+      "candidate": "production_dense",
+      "baseline": "dense"
+    },
+    {
+      "candidate": "production_hybrid_title_doc1",
+      "baseline": "hybrid_title_docagg"
+    },
+    {
+      "candidate": "production_hybrid_title_doc1",
+      "baseline": "production_dense"
+    },
+    {
+      "candidate": "zh_bm25_v2_title",
+      "baseline": "zh_bm25_v1"
+    },
+    {
+      "candidate": "zh_bm25_v2_docagg",
+      "baseline": "zh_bm25_v2_title"
+    },
+    {
+      "candidate": "rerank_qwen3_k20_tn40",
+      "baseline": "rerank_qwen3_best"
+    },
+    {
+      "candidate": "rerank_qwen3_k20_tn40",
+      "baseline": "hybrid_title_docagg"
+    },
+    {
+      "candidate": "rerank_qwen3_k20_tn40",
+      "baseline": "rerank_qwen3_k50"
+    },
+    {
+      "candidate": "rerank_gte_k20_tn50",
+      "baseline": "rerank_qwen3_best"
+    },
+    {
+      "candidate": "production_hybrid_title_rerank",
+      "baseline": "production_hybrid_title_doc1"
+    },
+    {
+      "candidate": "production_hybrid_title_rerank",
+      "baseline": "rerank_qwen3_k20_tn40"
+    },
+    {
+      "candidate": "zh_dense_v1",
+      "baseline": "zh_bm25_v1"
+    },
+    {
+      "candidate": "zh_dense_v2_title",
+      "baseline": "zh_dense_v1"
+    },
+    {
+      "candidate": "zh_hybrid_v2_title",
+      "baseline": "zh_dense_v2_title"
+    },
+    {
+      "candidate": "zh_hybrid_v2_title",
+      "baseline": "zh_bm25_v2_title"
+    },
+    {
+      "candidate": "zh_hybrid_v2_rule",
+      "baseline": "zh_hybrid_v2_title"
+    },
+    {
+      "candidate": "zh_hybrid_v2_doc1",
+      "baseline": "zh_hybrid_v2_rule"
+    },
+    {
+      "candidate": "zh_hybrid_v2_rerank",
+      "baseline": "zh_hybrid_v2_doc1"
+    },
+    {
+      "candidate": "zh_hybrid_v2_rerank",
+      "baseline": "zh_hybrid_v2_title"
+    }
+  ],
+  "excluded_or_incident_runs": {
+    "invalid_bug_run_70": "production_hybrid_title_doc1 首跑:Milvus v2 多向量字段未传 anns_field 导致 300/300 检索异常(已修 store.search_authorized 并重跑 #71/#78)",
+    "quota_degraded_rerank_runs": [
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68
+    ],
+    "quota_degraded_note": "DashScope rerank 返回 400 Arrearage(账户欠费/额度耗尽),按 prompt.md §3.1.1 立即停止继续该批实验;这些 run 的 rerank fallback 率 129/173/241/300/300/300/300,只作为事故留档,不参与任何提升结论。",
+    "resumed_after_recharge": "2026-12-19 21:31 +08:00 用户充值后恢复:沿用原模型 qwen3-rerank/gte-rerank-v2 与 text-embedding-v4 完成 rerank 网格剩余点(#89-#96)、生产 rerank(#97)、中文 golden v0 dense/hybrid/rerank(#98-#103);#62-#68 降级事故 run 仍不纳入结论。"
+  }
+}

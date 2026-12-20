@@ -2,6 +2,12 @@
 
 > 本轮运行：`lctx-e2e-e2e261218` ｜ 最终口径生成：2026-12-17（文档审查修订后） ｜ 关联：[根 README](../README.md) ｜ [评测分析总览](../评测分析/00-总览与指标口径.md) ｜ [冻结测试方案](../00-测试方案与场景确认/00-测试方案与口径.md)
 
+## COS 原始运行时记录（2026-12-20 全量快照）
+
+- 原始记录目录：[COS 261218 端到端测试](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/)
+- 说明 / 清单 / 校验：[README.md](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/README.md) · [manifest.json](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/manifest.json) · [SHA256SUMS](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/SHA256SUMS)
+- 原始数据（43 个用例群完整消息 + 对应 RAG 表，共 16 个 gzip JSONL，清单见 README/manifest）：[`biz_messages.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/biz_messages.jsonl.gz)（41,384 条）· [`biz_conversations.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文端到端测试/biz_conversations.jsonl.gz)（43 条）
+
 ## 文件清单
 
 - `per-case-results.jsonl`：43 条用例完整逐题结果（问题、真实回复、规则 checks 明细、`qwen-plus` 四维与理由、分数、耗时、token、gap/L5/摘要/记忆审计字段、答题时 DB 水位/计数/记忆/死信、checkpoints、传给裁判的上下文来源摘要）。最终判分为历史范围非循环证据 + 完整 system prompt；`dbState` 已合并 `pre-doc-audit` 的答题时快照（排除恢复默认 worker 后回填 facts/问答增量）。

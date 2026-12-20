@@ -4,6 +4,12 @@
 > 数据集：`long-context-memory-v1` v1.2（seed hash `6720b35155da00ce`，43 条，internal-use 合成数据）
 > 模型：回答 `deepseek-chat`（DeepSeek 配置名，实际调用）；裁判 `qwen-plus`（独立裁判，实际调用）；embedding `text-embedding-v4`（本次固定上下文沙盒评测**未调用**，仅配置留痕）。
 
+## COS 原始运行时记录（2026-12-20 全字段重导出）
+
+- 原始记录目录：[COS 261218 基准测试](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/)
+- 说明 / 清单 / 校验：[README.md](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/README.md) · [manifest.json](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/manifest.json) · [SHA256SUMS](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/SHA256SUMS)
+- 原始数据（全字段）：[`eval_runs.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/eval_runs.jsonl.gz)（Run 15–19，5 条）· [`eval_results.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261218超长群消息记忆与上下文基准测试/eval_results.jsonl.gz)（215 条）
+
 ## 文件清单
 
 | 路径 | 内容 |
