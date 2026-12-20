@@ -1,7 +1,9 @@
 # 09 · 中文业务 Golden Set v0 与验收体系
 
 > 所属评测：[261219BEIR检索与召回优化测试](../README.md) ｜ 总览：[00](./00-总览与前后效果对比.md) ｜ 对照优化方向：[08-中文业务Golden Set与生产验收体系](../../261219BEIR检索与召回测试基准/优化方向/08-中文业务Golden Set与生产验收体系.md)
-> 数据事实：`apps/rag-server/eval_datasets/zh-business-golden-v0/`（38 题/155 docs，dataset_id=9，seed_hash `51988254674b03ca`）；构建脚本 `apps/rag-server/tools/build_zh_business_golden_v0.py`；结果 `archive/run_83..86_report.json`；`archive/dataset_snapshot.json`
+> 数据事实：`apps/rag-server/eval_datasets/zh-business-golden-v0/`（38 题/155 docs，dataset_id=9，seed_hash `51988254674b03ca`）；构建脚本 `apps/rag-server/tools/build_zh_business_golden_v0.py`；结果 `archive/run_83..86_report.json`、`archive/run_98..103_report.json`；`archive/dataset_snapshot.json`
+
+> **实际评测覆盖与更正（必读）**：本数据集是**中文 v0 探索集**（38 题/155 docs，doc 级 gold、无人工 `gold_evidence`、无越权/注入/多轮切片），只在中文 10 组官方 run 使用（全部 `sandbox_baseline`），**BEIR 不适用、不可横比**。充值后已完成 dense/hybrid/rerank 补测 #98–#103（真实新嵌入索引 970,357 + 查询 844 tokens；#98 dense v1 96.86%、#99 dense v2 86.55%（-10.31pp p=0.001）、#100 hybrid v2 90.98%、#102 +doc1 91.92%、#103 +rerank 95.14% 仍低于 #98 96.86%）；本文件旧版“只跑 BM25 4 组 / dense、rerank 未测”的欠费阶段表述已过时。中文 10 组没有 `production_knowledge`、没有中文 analyzer 的生产验证；完整覆盖见 [10-审计](./10-代码改动与实际评测覆盖审计.md)。
 
 ## 0. 先讲人话：改动前后的业务逻辑流程
 
@@ -14,13 +16,13 @@
 - **构建与加载**：`tools/build_zh_business_golden_v0.py` 生成 `dataset.yaml/cases.jsonl/corpus.jsonl/PROVENANCE.md/LICENSE-NOTICE.md/CHANGELOG.md`；`rag_server.modules.evals.dataset_loader.load_dataset_dir` 校验通过；`GET /api/internal/agent-eval/datasets` 同步为 dataset_id=9；`quality_report` 给出 slices/gold_coverage=100%/warnings（含重复题检测）。
 - **验收体系**：沿用平台的 doc 级/证据级/切片/CI/归因口径与 `prompt.md` 门禁建议；第一阶段跑了 BM25 4 组（#83–#86）；**充值后续跑完成 dense/hybrid/rerank 6 组（#98–#103）**：真实新嵌入索引 970,357 + 查询 844 tokens（#98 781 + #101 3 题 63），dense_v1 96.86%、v2 dense 86.55%、hybrid v2 90.98%、hybrid+doc1 91.92%、hybrid+rerank 95.14%/Hit 100%；检索六项门禁指标在 v0 口径 PASS，但越权/注入/证据金标/多轮/top20 人工评估仍未验收。
 
-**效果**：从“无中文检索金标”变为有可版本化、可复现、带许可证与切片的 v0 探索集，并完成不耗额度的 BM25 验证（v1 91.88%/97.37%、v2+title 89.11%/97.37%）；但 38 题规模、doc 级 gold、无证据金标/越权/注入/多轮切片决定了它**不能作为生产验收门禁**；已补完 dense/hybrid/rerank，后续仍需扩题到 100–300 题并补越权/注入/多轮/人工证据金标；且 v2 dense 显著低于 v1（-10.31pp p=0.001），原因待分离。
+**效果**：从“无中文检索金标”变为有可版本化、可复现、带许可证与切片的 v0 探索集，并完成 BM25（v1 91.88%/97.37%、v2+title 89.11%/97.37%）与充值后 dense/hybrid/rerank（#98–#103）验证；但 38 题规模、doc 级 gold、无证据金标/越权/注入/多轮切片决定了它**不能作为生产验收门禁**；已补完 dense/hybrid/rerank，后续仍需扩题到 100–300 题并补越权/注入/多轮/人工证据金标；且 v2 dense 显著低于 v1（-10.31pp p=0.001），原因待分离。
 
 ## 1. 一页速览（先看结论）
 
 | 项 | 内容 |
 |---|---|
-| 改了什么 | 新增中文 golden v0 数据集（38 题/155 docs，schema 3.0，切片+许可证+provenance）与确定性构建脚本；评测平台同步为 dataset_id=9 并跑 4 组 BM25 验证 |
+| 改了什么 | 新增中文 golden v0 数据集（38 题/155 docs，schema 3.0，切片+许可证+provenance）与确定性构建脚本；评测平台同步为 dataset_id=9；官方共 10 组（BM25 #83–#86 + dense/hybrid/rerank #98–#103） |
 | 改前痛点 | 无中文检索金标/切片/门禁；无法用中文验证结构切分/查询规则；中文业务达标无口径 |
 | 改后效果 | v0 校验通过（gold_coverage 100%）；BM25 v1 91.88%/97.37%、v2 89.11%/97.37%（与 v1 Hit 相同、nDCG -2.77pp 不显著）；rule 模式指标不变；建立后续补测清单 |
 | 证据 | `archive/run_83..86_report.json`、`archive/dataset_snapshot.json`（file hashes）、`screenshots/06-zh-golden-v0.png`、`eval_datasets/zh-business-golden-v0/PROVENANCE.md` |
@@ -78,7 +80,7 @@ flowchart TD
 | 中文语料 | `eval_datasets/zh-business-golden-v0/corpus.jsonl`（155 行）；PG `rag.agent_eval_corpus`（dataset_id=9） | 复制自 backend-expert-zh-docs-v1；许可证与来源见 `LICENSE-NOTICE.md`/`PROVENANCE.md` |
 | 用例/切片/gold | `cases.jsonl`（38 行，`slices` + `relevant_doc_ids` + `ground_truth.gold_docs`）；PG `rag.agent_eval_cases` | doc 级 gold；无人工 `gold_evidence`（EvidenceRecall 不适用） |
 | 数据集清单/哈希 | `dataset.yaml`；`archive/dataset_snapshot.json`（zh_* 文件 sha256） | seed_hash `51988254674b03ca`；version 0.1；schema 3.0 |
-| 评测结果 | PG `rag.agent_eval_runs/results`（run #83–#86）；`archive/run_83..86_report.json/results.jsonl` | 独立批次，不与 BEIR 横比；`exploration_runs_index.json` 亦登记 |
+| 评测结果 | PG `rag.agent_eval_runs/results`（run #83–#86、#98–#103）；`archive/run_83..86_report.json/results.jsonl`、`archive/run_98..103_report.json/results.jsonl` | 独立批次，不与 BEIR 横比；`exploration_runs_index.json` 亦登记 |
 | 质量告警 | `quality_report`（在 dataset fixture / `GET /datasets` 的 qualityReport） | multi_gold=2<5 warning、无 gold_evidence warning、重复题已修正（ZH-G10/ZH-E06 原重复，已改 E06） |
 
 ### 3.3 文件/函数与关键实现
@@ -96,12 +98,13 @@ flowchart TD
 | BM25 v2 结构切分+标题/章节 | — | nDCG@10 89.11%、Hit@10 97.37%、Recall@10 97.37%、MRR 86.40%（4,816 chunks）；vs v1 Δ-2.77pp p=0.227 不显著 | `archive/run_84_report.json`、`comparisons.json` |
 | query rule 模式 | — | #85 与 #84 指标完全一致（该集规则未触发有效改写） | `archive/run_85_report.json` |
 | docagg=1 | — | #86 与 #84 指标完全一致（BM25 下 top10 已每文档 1 条） | `archive/run_86_report.json` |
+| dense/hybrid/rerank 补测 | — | #98 dense_v1 96.86%；#99 dense v2 86.55%（vs #98 -10.31pp p=0.001）；#100 hybrid v2 90.98%；#102 +doc1 91.92%；#103 +rerank 95.14%/Hit 100%（仍低于 #98 96.86%） | `archive/run_98..103_report.json`、[../评测分析/06-中文GoldenSet-v0评测分析.md](../评测分析/06-中文GoldenSet-v0评测分析.md) |
 | 单测/回归 | 旧 230 | 245 passed；中文数据构建脚本 ruff 通过 | `pytest` |
 
 ## 5. 边界与未覆盖项
 
 1. **不是生产验收门禁**：38 题、单 trial、无人工证据 span、multi_gold 仅 2 题、无 multi_turn/cross_language/unauthorized/injection 切片；`entity_abbr` 用宽正则（38/38）口径偏宽；不能据此宣称中文业务 Recall@10≥92%/MRR≥0.85/零命中≤2%/越权 0 等达标。
-2. **dense/rerank 未测**：DashScope Arrearage 欠费导致新文本 embedding/rerank 调用停止；中文 v0 只验证了不耗外部额度的 BM25 链路。充值恢复后需按原模型 `text-embedding-v4` 建索引、补 dense/hybrid/title/rerank + 查询规则对比与门禁签收。
+2. **已补测但仍未覆盖**：充值后已完成 dense/hybrid/rerank #98–#103（真实新嵌入索引 970,357 tokens），但中文仍只有 38 题、doc 级 gold、无人工证据 span/越权/注入/多轮切片、无 `production_knowledge` 与中文 Milvus analyzer 验证；v2 dense 显著下降的原因未分离；六项检索门禁 PASS 不能代替生产验收。
 3. **v2 BM25 暂降**：v2 结构切分在 BM25-only 下 nDCG 低于 v1（-2.77pp，p=0.227 不显著）；chunk 数 4,816 偏多（平均约 189 字），需调 target/max token 并复测，不可据此判定 v2 无效。
 4. **数据合规**：语料为官方开源中文文档（固定 commit/许可证保留在源数据集 provenance）；新集 PROVENANCE 已注明来源；内部评测可用，如对外分发需携带原许可证声明。
 5. **后续扩容计划（仍未执行）**：扩至 100–300 题；补表格/长文/FAQ/多轮/口语/错别字/跨语言/多跳/无答案/越权/注入/相反断言切片与人工证据金标；拆 dev/holdout；3 trials 稳定性；生产 shadow replay 回流。充值后已完成 dense/hybrid/rerank #98–#103、真实冷查询基准与复跑验证 #104（见分析 08）。

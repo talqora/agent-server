@@ -12,11 +12,13 @@
 - 说明 / 清单 / 校验：[README.md](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回优化测试/README.md) · [manifest.json](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回优化测试/manifest.json) · [SHA256SUMS](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回优化测试/SHA256SUMS)
 - 原始数据（全字段，含 `retrieved_contexts.content` 正文）：[`eval_runs.jsonl.gz`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回优化测试/eval_runs.jsonl.gz)（Run 34–104，71 条）· [`eval_results.jsonl.zst`](https://talqora-biz-1374053421.cos.ap-nanjing.myqcloud.com/评测/261219BEIR检索与召回优化测试/eval_results.jsonl.zst)（17,632 条，zstd -19 压缩，`zstd -dc` 解压）
 
+> 归档审查修正（2026-12-20）：`archive/runs_index.json` 原先只剩最后一批 #89–#103 的 15 条，已按 `archive/run_*_report.json` 补齐全部 30 个官方 run 并更新 `SHA256SUMS`；根因是 `tools/export_eval_runs.py` 分批导出时重写 `runs_index.json`，工具已改为按 `runId` 合并旧条目。`run_*_report.json`/`run_*_results.jsonl` 逐题原始值已与运行库逐项核对一致（30 run、6,380 条结果，0 处不一致）。
+
 ## 文件说明
 
 | 文件 | 说明 |
 |---|---|
-| `runs_index.json` | 导出 run 索引（runId/specHash/evalSpec 关键字段/文件名） |
+| `runs_index.json` | 30 个官方 run 导出索引（runId/specHash/evalSpec 关键字段/文件名） |
 | `run_<id>_report.json` | **原始 run 级存档**：API `data.run` 原样导出（eval_spec、metrics/report、切片、归因、延迟/token/缓存/optimization）；字段定义见下「原始实验存档说明」 |
 | `cold_query_latency.json` | 真实冷查询基准：生产 v2 KB38 + 真实 text-embedding-v4 API（无缓存）+ 可选 qwen3-rerank 分阶段 P50/P95 与 SLO 判定 |
 | `run_<id>_results.jsonl` | **原始逐题精简存档**：每行一条 case×trial（caseKey/slices/retrievedContexts 元数据/metrics/trace/attribution）；字段定义见下「原始实验存档说明」 |

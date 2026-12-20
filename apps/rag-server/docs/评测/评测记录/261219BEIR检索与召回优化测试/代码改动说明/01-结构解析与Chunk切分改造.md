@@ -3,6 +3,8 @@
 > 所属评测：[261219BEIR检索与召回优化测试](../README.md) ｜ 总览：[00](./00-总览与前后效果对比.md) ｜ 对照优化方向：[10-chunk切分与文档解析结构改造](../../261219BEIR检索与召回测试基准/优化方向/10-chunk切分与文档解析结构改造.md) ｜ [04-标题富化](./04-标题路径与检索文本富化.md)
 > 代码事实：`apps/rag-server/src/rag_server/modules/knowledge/parser.py`、`splitter.py`、`ingestion.py`、`db/models.py`、`alembic/versions/j1e4f8a2b3c5_knowledge_chunk_structure_fields.py`；单测 `tests/test_knowledge_optimizations.py`、`tests/test_splitter.py`、`tests/test_parser.py`
 
+> **评测生效范围（必读，避免误读）**：本改动实现了 `DocumentIR` + `splitter-v2`，但 **BEIR 20 个官方 run 全部固定 `splitter-v1`（与旧基线 #29–#33 逐题可比、复用 v1 缓存/证据金标），没有任何 BEIR run 实际启用 splitter-v2**；BEIR #89/#97 等结果不能算作本改动收益。真正启用 v2 的只有中文 v0 #84–#86/#99–#103（38 题）；BEIR v2 目前只有离线派生统计（5,746 chunks，gold_evidence 862/863），尚未跑检索评测，需补做 E4。本改动目前在生产也默认关闭（`knowledge_chunker_version="splitter-v1"`）。另：`ingestion.py`/生产上传/COS/解析/状态机/backfill 未在官方 run 端到端执行；评测生产目标虽支持 v2 切分参数，但本轮 3 个生产 run 仍全部是 v1。完整覆盖矩阵见 [10-审计](./10-代码改动与实际评测覆盖审计.md)。
+
 ## 0. 先讲人话：改动前后的业务逻辑流程
 
 **改动前（`[现状已有]`）**：用户上传文档到 `rag-http` → 对象存储 COS → `rag-worker` 的 `KnowledgeIngestion.ingest_document` 调 `parser.parse_to_text`（PDF 逐页拼文本/DOCX 提取段落/md 原文）→ 得到**一整段纯文本**（没有标题层级/表格/FAQ/代码块结构）→ `splitter.split_text` 按 800 字符/100 字符重叠递归切分（分隔符只有段落、换行、空格、单字符）→ 只把 chunk 正文送 embedding，写 PG `rag.knowledge_base_chunks`（`content/token_count/vector_id/doc_id`）与 Milvus。结果是标题会独立成 28 字符孤块、中文长段在 800 字符处硬切、表格跨块无表头、FAQ 拆散，且没有任何 `section_path/chunk_type/search_text` 元数据。

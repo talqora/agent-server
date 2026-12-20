@@ -116,10 +116,21 @@ def main() -> None:
                 "finishedAt": run.get("finishedAt"),
             }
         )
-    (out_dir / "runs_index.json").write_text(
-        json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"exported {len(index)} runs to {out_dir}")
+    index_path = out_dir / "runs_index.json"
+    merged: dict[int, dict[str, Any]] = {}
+    if index_path.exists():
+        try:
+            for item in json.loads(index_path.read_text(encoding="utf-8")):
+                if isinstance(item, dict) and item.get("runId") is not None:
+                    merged[int(item["runId"])] = item
+        except Exception:
+            merged = {}
+    exported = len(index)
+    for item in index:
+        merged[int(item["runId"])] = item
+    index = [merged[rid] for rid in sorted(merged)]
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"exported {exported} runs to {out_dir} (runs_index now {len(index)} runs)")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,21 @@
 > 其他模型：**Rerank `qwen3-rerank`（主）/ `gte-rerank-v2`（对照）——BEIR 13 个 rerank run 与中文 #103（共 14 个）均实际调用（fallback=0），token 单列**；推理 `deepseek-chat`、裁判 `qwen-plus`、LLM 改写 `deepseek-chat` **未调用（仅配置留痕）**
 > 目标：`sandbox_baseline`（精确余弦/BM25/RRF/rerank/后处理）与 `production_knowledge`（真实 Milvus v2 + PG + 授权 filter，隔离评测租户）
 > 额外数据集：`zh-business-golden-v0`（38 题中文探索集，doc 级 gold、无人工证据 span；已补 dense/hybrid/rerank，独立批次不与 BEIR 横比）；另含真实冷查询延迟基准（生产 v2+真实 embedding API）
-> 规范依据：[`prompt.md`](../prompt.md) §3.1.1/§5.2/§6/§7 ｜ 结果摘要（充值后续跑后）：**BEIR 最高 #89(k20/tn40) nDCG@10 78.65%、Hit@10 91.00%、Recall@10 90.03%、MRR 75.63%、零命中 9.0%（27/300）**（与 #46 78.49% 差 +0.16pp p=1.0 不显著；相对 #33 基线 72.86% +5.79pp，按逐题结果重算 p=0.001、未列入 29 组 comparisons）；生产 rerank #97 78.27%/Hit 91.33%，**P95 700ms（缓存热查询）超 500ms**；中文 v0 dense_v1 96.86%、hybrid+rerank #103 95.14%/Hit 100%（v2 dense #99 显著低于 v1 -10.31pp p=0.001）；冷查询 P95 792ms（无 rerank）/1000ms（含 rerank）未达 ≤500ms
+> 规范依据：[`prompt.md`](../prompt.md) §3.1.1/§5.2/§6/§7 ｜ 结果摘要（充值后续跑后）：**BEIR 最高 #89(k20/tn40) nDCG@10 78.65%、Hit@10 91.00%、Recall@10 90.03%、MRR 75.63%、零命中 9.0%（27/300）**（**以上 BEIR 结果均在 `splitter-v1` 旧切分上取得，不含 `splitter-v2` 收益，见下方“评测业务逻辑”必读**；与 #46 78.49% 差 +0.16pp p=1.0 不显著；相对 #33 基线 72.86% +5.79pp，按逐题结果重算 p=0.001、未列入 29 组 comparisons）；生产 rerank #97 78.27%/Hit 91.33%，**P95 700ms（缓存热查询）超 500ms**；中文 v0 dense_v1 96.86%、hybrid+rerank #103 95.14%/Hit 100%（v2 dense #99 显著低于 v1 -10.31pp p=0.001）；冷查询 P95 792ms（无 rerank）/1000ms（含 rerank）未达 ≤500ms
+
+## 评测业务逻辑与实际生效配置（必读 / 更正）
+
+> **必须先看的边界**：本轮代码新增了 `DocumentIR`（`parser.py`）与 `splitter-v2`（`splitter.py`），但 **BEIR 20 个官方 run（含生产 #77/#78/#97）全部固定使用 `splitter-v1`（800/100 字符，12,281 chunks）**；`index_version=v2`（#78/#97）只是 Milvus 集合 schema/BM25 sparse，**不是** `splitter-v2`。因此 **BEIR #89 78.65% / #97 78.27% 等结果只代表旧 v1 切分上的检索链路优化（hybrid/title/rerank/doc cap/生产接入），不含任何 chunk 切分优化收益**；`splitter-v2` 未在 BEIR 上跑过检索评测（只有离线派生统计 5,746 chunks），这是本轮测试设计缺口。
+
+| 维度 | 本次评测实际执行 | 实际生效的优化代码 / 结论 |
+|---|---|---|
+| 任务类型 | retrieval-only：不生成答案、不调用裁判、不调用 LLM 改写；逐题计算文档级 + BEIR 证据级检索指标 | 不是端到端问答/生成质量评测 |
+| 执行路径 | `sandbox_baseline`：进程内 `SandboxExactTarget`（精确余弦/内存 BM25/RRF/DashScope rerank/packer，读取 SQLite 向量缓存）；`production_knowledge`：隔离评测租户 PG + Milvus v1/v2 集合 + 真实 `KnowledgeRetriever.retrieve_for_agent`（索引由 eval target 写入，未走生产上传/COS/解析/状态机） | 生产目标验证统一 retriever/BM25/rerank 路径；生产 ingestion 全链路未在本轮跑 |
+| BEIR 20 组（#72–#78、#45/#46/#49/#56、#89–#97） | 全部 `parser=builtin-v1`、`chunker_version=splitter-v1`、`chunk_size=800/chunk_overlap=100`、12,281 chunks；`include_section_path=false`；`index_version`：sandbox=v1，#78/#97 production=v2（仅 schema/BM25）；rerank 组 query=rule（只规范化极少数题，无 LLM） | **启用并验证**：hybrid/加权融合、title 进 search_text、rerank、doc cap、生产统一检索链路；**未启用**：`DocumentIR`/`splitter-v2` 切分、section_path、生产标题/BM25 全链路摄取 |
+| 中文 v0 10 组（#83–#86、#98–#103） | `#83/#98` 为 `splitter-v1`；`#84–#86/#99–#103` 为 `document-ir-v2` + `splitter-v2`（4,816 chunks，含 title+section_path）；其余为 BM25/dense/hybrid/doc cap/rerank 对照 | **实际启用并测试了** `splitter-v2`（仅 38 题中文 v0；#99 dense v2 显著低于 v1 -10.31pp，p=0.001；#103 95.14% 仍低于 #98 96.86%） |
+| 不能下结论 | BEIR 上 `splitter-v2`/DocumentIR 的收益或损失；BEIR 上切分+检索组合效果；生产上传摄取链路效果；LLM 改写/回答质量 | **不得把 BEIR 检索提升写成“切分优化收益”**；BEIR 切分优化尚未评测，需按 [chunk切分分析/02 E4](./chunk切分分析/02-chunk切分优化方向与实验方案.md) 补测（v1/v2 独立实验臂、重派生 gold_evidence）；**全部代码改动实际覆盖审计见 [代码改动说明/10-代码改动与实际评测覆盖审计.md](./代码改动说明/10-代码改动与实际评测覆盖审计.md)** |
+
+**为什么这样测（原因与问题）**：原方案为了让 BEIR 20 组与旧基线 #29–#33 逐题可比、复用 v1 向量缓存、沿用由 v1 切分派生的 `gold_evidence`，把 BEIR 全部固定在 `splitter-v1`，只在中文 v0 新数据集上验证 `splitter-v2`（且只测了 38 题，连 BEIR 的 BM25-only v2 都未跑）。保留 v1 作为对照本身合理，但**只测 v1、不设 v2 实验臂**导致切分优化在 BEIR 上完全没有验证；这是设计错误，不能以“保持可比”替代对切分改动的评测。
 
 ## 0. 先讲人话：改动前后的业务逻辑流程
 
@@ -19,7 +33,7 @@
 
 | 项 | 结论 |
 |---|---|
-| 优化落地 | 11 个优化方向全部落地到代码/配置/测试：DocumentIR+结构切分 v2、查询理解/守卫/LLM 改写接口、加权 RRF/文档级融合、生产 Milvus v2 BM25+标题检索文本、DashScope rerank+欠费熔断、文档聚合/相邻扩展/MMR/预算打包/citations 一致、统一端到端检索流程与 trace、评测平台扩展与延迟/token 可观测、中文 golden v0 与验收脚本、配置开关与灰度默认不变 |
+| 优化落地 | 11 个优化方向全部落地到代码/配置/测试（注意：落地≠全部被评测覆盖，BEIR 官方 run 未启用 splitter-v2）：DocumentIR+结构切分 v2、查询理解/守卫/LLM 改写接口、加权 RRF/文档级融合、生产 Milvus v2 BM25+标题检索文本、DashScope rerank+欠费熔断、文档聚合/相邻扩展/MMR/预算打包/citations 一致、统一端到端检索流程与 trace、评测平台扩展与延迟/token 可观测、中文 golden v0 与验收脚本、配置开关与灰度默认不变 |
 | 质量结果（BEIR 300 题） | dense 71.37%（#73）→ hybrid+title 72.86%（#74）→ +docagg 73.58%（#75）→ qwen3-rerank k50 77.80%（#45）→ k20/top50 78.49%（#46）→ **k20/top40 doc1 78.65%（#89，与 #46 差 +0.16pp p=1.0 不显著）**；优秀线（nDCG≥75/Hit≥88/Recall≥86/MRR≥73/零命中≤10%）全部通过；SOTA 线 MRR（75.63%<76%）与零命中（9.0%>8%）未达 |
 | 生产链路 | v2 集合（text+BM25 sparse）+标题+hybrid 并行召回+doc1 #78：73.46%/Hit 88.33%/P95 389ms；+qwen3-rerank #97：**78.27%/Hit 91.33%/Recall 90.37%**（vs #78 +4.82pp p=0.001；vs 沙盒 #89 -0.38pp p=0.363；Hit 决策 295/300 一致），但 **P95 700ms（缓存热查询）超 500ms** |
 | 中文 v0 | #98 dense_v1 96.86%/Hit 100%/MRR 96.14%；#99 dense v2+title 86.55%（vs #98 -10.31pp p=0.001 显著下降）；#103 hybrid v2+doc1+rerank 95.14%/Hit 100%/MRR 93.42%/P95 487ms（rerank tokens 183,888）；真实新嵌入索引 970,357 + 查询 844 tokens（#98 781 + #101 3 题 63）；v0 门禁指标 PASS 但证据/越权/注入/多轮/人工失败率未验收 |
@@ -88,6 +102,7 @@
 | [代码改动说明/07-生产检索接入与配置灰度.md](./代码改动说明/07-生产检索接入与配置灰度.md) | KnowledgeRetriever 统一流程、并发召回、v2 集合与迁移、配置开关默认不变、灰度/回滚 |
 | [代码改动说明/08-评测平台指标与可观测性扩展.md](./代码改动说明/08-评测平台指标与可观测性扩展.md) | eval_spec 新字段、runner/report 的 rerank/rewrite/pack/citation 指标与延迟、sandbox/production target |
 | [代码改动说明/09-中文业务GoldenSet与验收体系.md](./代码改动说明/09-中文业务GoldenSet与验收体系.md) | zh-business-golden-v0 构建脚本、schema v3、质量告警与验收门禁边界 |
+| [代码改动说明/10-代码改动与实际评测覆盖审计.md](./代码改动说明/10-代码改动与实际评测覆盖审计.md) | **代码改动 vs 官方 30 组实际启用/验证覆盖矩阵（A/B/C/D/E 分级）与所有口径歧义/过时表述更正** |
 | [评测分析/00-总览与指标口径.md](./评测分析/00-总览与指标口径.md) | 指标口径、模型/数据清单、总体表、执行时间线、证据链总览与边界 |
 | [评测分析/00-名词与公式口径.md](./评测分析/00-名词与公式口径.md) | 00 子文档：结果表每个名词/配置缩写/指标/统计量/门禁的精确含义与计算公式对照 |
 | [评测分析/01-检索算法消融与融合调权分析.md](./评测分析/01-检索算法消融与融合调权分析.md) | BM25/Dense/Hybrid+Title/文档聚合/文档级 RRF 消融、权重组、切片与归因 |
@@ -99,6 +114,7 @@
 | [评测分析/07-数据完整性与证据链审计.md](./评测分析/07-数据完整性与证据链审计.md) | 严格性审计、29 组配对统计、逐题证据链、归档/媒体 SHA256 完整性与审计缺口 |
 | [评测分析/08-生产SLO与最终验收分析.md](./评测分析/08-生产SLO与最终验收分析.md) | 真实冷查询延迟/并发基准、生产 rerank P95、独立复跑稳定性与最终验收结论/下一步 |
 | [评测分析/09-查询理解与改写原始数据与效果分析.md](./评测分析/09-查询理解与改写原始数据与效果分析.md) | rule/off 改写前后原始数据（5 个唯一变更案例）、30 官方 run 覆盖、3 组 off/rule 配对对照、类型/守卫分布与边界 |
+| [chunk切分分析/README.md](./chunk切分分析/README.md) | DB 原始数据导出（评测数据集/结果/KB37/38 chunks，COS archive/db_raw 102.8MB；仓库仅留 README 索引）+ chunk 切分专项分析（BEIR KB37/38、中文 v1/v2 全量统计、#98 vs #99 退化证据）与优化实验方案 |
 | [优化方向/00-总览与优化路线图.md](./优化方向/00-总览与优化路线图.md) | 后续优化总览：基线记分卡、下一轮 Exit Criteria、阶段路线、优先级与反模式 |
 | [优化方向/01-延迟与SLO治理.md](./优化方向/01-延迟与SLO治理.md) | 冷查询/生产 P95 分阶段归因、阶段预算、Milvus/embedding/缓存/deadline/rerank 预算与压测计划 |
 | [优化方向/02-候选召回瓶颈攻坚与检索质量优化.md](./优化方向/02-候选召回瓶颈攻坚与检索质量优化.md) | 26 个 F-RECALL 归因、查询扩展/LLM 改写、BEIR 切分/字段/analyzer 单因素消融、融合/新模型 PoC |
@@ -116,4 +132,4 @@
 - 文档规范：[`文档规范.md`](../../../文档规范.md)（本记录位于 `评测/` 暂缓目录，按用户指定路径创建，沿用评测记录目录结构；未改动标准目录现行设计）
 - 优化方向输入：[`261219BEIR检索与召回测试基准/优化方向/00-总体差距诊断与优化路线图.md`](../261219BEIR检索与召回测试基准/优化方向/00-总体差距诊断与优化路线图.md) 及分篇 01–11
 - 基准对照：[`261219BEIR检索与召回测试基准/README.md`](../261219BEIR检索与召回测试基准/README.md)（#29–#33 基线，旧 archive 可交叉核对 33 道全未命中题）
-- 本次边界：① 仅 BEIR SciFact 英文科学摘要 300 题单 trial + 中文 v0 38 题探索集（doc 级 gold/无人工证据 span），不外推业务全量；② retrieval 任务无生成/裁判；③ BEIR 官方 30 run 的 embedding 向量全部命中同模型缓存（`embedding_tokens=0`），不能声称“零成本”，缓存命中也不代表在线 embedding 延迟；中文 v0 真实新嵌入索引 970,357 + 查询 844 tokens（#98 781 + #101 3 题 63）；④ 生产 Milvus ANN 结果受索引/段状态影响（#77 vs #73 7 题差异；#97 vs #89 -0.38pp 不显著）；⑤ 欠费事故与续跑完整留档：事故 #62–#68/#70 排除，充值后 #89–#103 已完成，未再遇欠费；⑥ SLO 缺口：生产 rerank #97 P95 700ms（缓存热），冷查询 P95 792ms（无 rerank）/1000ms（含 rerank），纯检索 search P95 330–366ms，均未达 ≤500ms/≤200ms；⑦ 中文 v2 dense 显著下降原因未分离，v0 越权/注入/多轮/证据金标/top20 人工失败率仍未验收；生产默认开关未变（dense/v1/无 rerank），新能力需灰度开启。
+- 本次边界：① 仅 BEIR SciFact 英文科学摘要 300 题单 trial + 中文 v0 38 题探索集（doc 级 gold/无人工证据 span），不外推业务全量；② retrieval 任务无生成/裁判；③ BEIR 官方 30 run 的 embedding 向量全部命中同模型缓存（`embedding_tokens=0`），不能声称“零成本”，缓存命中也不代表在线 embedding 延迟；中文 v0 真实新嵌入索引 970,357 + 查询 844 tokens（#98 781 + #101 3 题 63）；④ 生产 Milvus ANN 结果受索引/段状态影响（#77 vs #73 7 题差异；#97 vs #89 -0.38pp 不显著）；⑤ 欠费事故与续跑完整留档：事故 #62–#68/#70 排除，充值后 #89–#103 已完成，未再遇欠费；⑥ SLO 缺口：生产 rerank #97 P95 700ms（缓存热），冷查询 P95 792ms（无 rerank）/1000ms（含 rerank），纯检索 search P95 330–366ms，均未达 ≤500ms/≤200ms；⑦ 中文 v2 dense 显著下降原因未分离，v0 越权/注入/多轮/证据金标/top20 人工失败率仍未验收；生产默认开关未变（dense/v1/无 rerank），新能力需灰度开启；⑧ **BEIR 20 个官方 run 全部固定 `splitter-v1`，没有任何 BEIR run 验证 `splitter-v2`/DocumentIR，BEIR 指标不能归因于切分优化——这是本轮测试设计缺口，必须补做 BEIR v2 对照并重派生 gold_evidence**。
