@@ -18,7 +18,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pymilvus import CollectionSchema, DataType, FieldSchema, MilvusClient
+from pymilvus import (
+    CollectionSchema,
+    DataType,
+    FieldSchema,
+    Function,
+    FunctionType,
+    MilvusClient,
+)
 from pymilvus.milvus_client.index import IndexParams
 
 logger = logging.getLogger("rag_server.knowledge.store")
@@ -26,7 +33,7 @@ logger = logging.getLogger("rag_server.knowledge.store")
 
 @dataclass(frozen=True)
 class KnowledgePoint:
-    """写入向量库的一个点:主键 + 向量 + owner/kb/chunk 定位字段."""
+    """写入向量库的一个点:主键 + 向量 + owner/kb/chunk 定位字段(+v2 BM25 文本)."""
 
     id: str
     vector: list[float]
@@ -34,6 +41,7 @@ class KnowledgePoint:
     kb_id: int
     chunk_id: int
     chunk_index: int
+    text: str = ""
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,9 @@ class KnowledgeChunkStore:
         collection: str = "knowledge_base_chunks",
         vector_size: int,
         metric_type: str = "COSINE",
+        schema_version: int = 1,
+        analyzer: str = "english",
+        text_max_length: int = 8192,
     ) -> None:
         # 兼容 host:port 写法:pymilvus MilvusClient 需要 scheme 前缀
         normalized = address if "://" in address else f"http://{address}"
@@ -63,17 +74,32 @@ class KnowledgeChunkStore:
         self._collection = collection
         self._vector_size = vector_size
         self._metric = metric_type
+        self._schema_version = max(1, int(schema_version or 1))
+        self._analyzer = str(analyzer or "english")
+        self._text_max_length = max(256, int(text_max_length or 65535))
 
     @property
     def collection(self) -> str:
         return self._collection
+
+    @property
+    def schema_version(self) -> int:
+        return self._schema_version
+
+    @property
+    def analyzer(self) -> str:
+        return self._analyzer
 
     # 【RAG-03】启动时幂等确保知识库 Milvus 集合存在、维度匹配且已加载。
     #
     # 【执行流程】查集合是否存在→不存在建 schema/AUTOINDEX/Strong 集合→存在则校验 vector 维度与配置一致→
     # 最后 ensure load;Milvus 异常直接抛出使启动失败。
     async def ensure_collection(self) -> None:
-        """幂等:不存在则建集合 + 索引;无论新建与否都确保已 load."""
+        """幂等:不存在则建集合 + 索引;无论新建与否都确保已 load.
+
+        schema_version=1 为旧版(dense 单路);schema_version=2 新增 text 字段 +
+        Milvus BM25 Function 生成的 sparse 字段与 SPARSE_INVERTED_INDEX,供混合检索使用。
+        """
         has = await asyncio.to_thread(self._client.has_collection, self._collection)
         if not has:
             fields = [
@@ -84,11 +110,39 @@ class KnowledgeChunkStore:
                 FieldSchema(name="chunk_id", dtype=DataType.INT64),
                 FieldSchema(name="chunk_index", dtype=DataType.INT64),
             ]
+            if self._schema_version >= 2:
+                fields.extend(
+                    [
+                        FieldSchema(
+                            name="text",
+                            dtype=DataType.VARCHAR,
+                            max_length=self._text_max_length,
+                            enable_analyzer=True,
+                            analyzer_params={"type": self._analyzer},
+                        ),
+                        FieldSchema(name="sparse", dtype=DataType.SPARSE_FLOAT_VECTOR),
+                    ]
+                )
             schema = CollectionSchema(fields=fields)
+            if self._schema_version >= 2:
+                schema.add_function(
+                    Function(
+                        name="bm25_fn",
+                        function_type=FunctionType.BM25,
+                        input_field_names=["text"],
+                        output_field_names=["sparse"],
+                    )
+                )
             index_params = IndexParams()
             index_params.add_index(
                 field_name="vector", index_type="AUTOINDEX", metric_type=self._metric
             )
+            if self._schema_version >= 2:
+                index_params.add_index(
+                    field_name="sparse",
+                    index_type="SPARSE_INVERTED_INDEX",
+                    metric_type="BM25",
+                )
 
             def _create() -> None:
                 self._client.create_collection(
@@ -100,11 +154,33 @@ class KnowledgeChunkStore:
 
             await asyncio.to_thread(_create)
             logger.info(
-                "Milvus collection %s 已创建(dim=%s)", self._collection, self._vector_size
+                "Milvus collection %s 已创建(dim=%s schema_v=%s analyzer=%s)",
+                self._collection,
+                self._vector_size,
+                self._schema_version,
+                self._analyzer,
             )
         else:
             await self._verify_dimension()
+            if self._schema_version >= 2:
+                await self._verify_bm25_schema()
         await asyncio.to_thread(self._client.load_collection, self._collection)
+
+    async def _verify_bm25_schema(self) -> None:
+        """v2 集合必须含 text/sparse 字段,否则提示版本不匹配而不是运行时才报错."""
+        desc: Any = await asyncio.to_thread(self._client.describe_collection, self._collection)
+        if not isinstance(desc, dict):
+            return
+        names = {
+            str(raw.get("name"))
+            for raw in (desc.get("fields") or [])
+            if isinstance(raw, dict)
+        }
+        if not {"text", "sparse"}.issubset(names):
+            raise RuntimeError(
+                f"Milvus collection {self._collection} 缺少 BM25 字段(text/sparse),"
+                "需要新的 v2 集合名重建索引"
+            )
 
     async def _verify_dimension(self) -> None:
         """已存在集合:读取向量字段维度,与配置不一致则启动报错."""
@@ -152,8 +228,9 @@ class KnowledgeChunkStore:
         """批量写入(upsert 按主键幂等;集合 Strong 一致,返回后即可检索)."""
         if not points:
             return
-        data = [
-            {
+        data = []
+        for p in points:
+            row: dict[str, Any] = {
                 "id": p.id,
                 "vector": p.vector,
                 "owner_user_id": p.owner_user_id,
@@ -161,8 +238,9 @@ class KnowledgeChunkStore:
                 "chunk_id": p.chunk_id,
                 "chunk_index": p.chunk_index,
             }
-            for p in points
-        ]
+            if self._schema_version >= 2:
+                row["text"] = (p.text or " ")[: self._text_max_length]
+            data.append(row)
         await asyncio.to_thread(self._client.upsert, self._collection, data)
 
     # 【RAG-37】知识向量检索唯一出口:强制按 owner_user_id 与授权 kb_id 过滤。
@@ -192,6 +270,7 @@ class KnowledgeChunkStore:
                 self._client.search(
                     collection_name=self._collection,
                     data=[vector],
+                    anns_field="vector",
                     limit=safe_top_k,
                     filter=filter_expr,
                     output_fields=["owner_user_id", "kb_id", "chunk_id", "chunk_index"],
@@ -200,6 +279,47 @@ class KnowledgeChunkStore:
             )
 
         results = await asyncio.to_thread(_search)
+        return self._hits_from_milvus(results)
+
+    async def search_authorized_sparse(
+        self,
+        owner_user_id: int,
+        kb_ids: Sequence[int],
+        query_text: str,
+        top_k: int,
+    ) -> list[KnowledgeHit]:
+        """授权 BM25 稀疏检索(v2 集合):filter 与 dense 检索完全一致,前置 owner+kb 过滤。"""
+        safe_owner = int(owner_user_id)
+        if safe_owner <= 0:
+            raise ValueError("owner_user_id 必须为正整数")
+        allowed = sorted({int(kb) for kb in kb_ids if int(kb) > 0})
+        text = str(query_text or "").strip()
+        if not allowed or top_k <= 0 or not text:
+            return []
+        if self._schema_version < 2:
+            raise RuntimeError("知识库集合为 v1 schema,不支持 BM25 sparse 检索")
+        safe_top_k = max(1, int(top_k))
+        kb_expr = ", ".join(str(kb) for kb in allowed)
+        filter_expr = f"owner_user_id == {safe_owner} and kb_id in [{kb_expr}]"
+
+        def _search() -> list[Any]:
+            return list(
+                self._client.search(
+                    collection_name=self._collection,
+                    data=[text],
+                    anns_field="sparse",
+                    limit=safe_top_k,
+                    filter=filter_expr,
+                    output_fields=["owner_user_id", "kb_id", "chunk_id", "chunk_index"],
+                    search_params={"metric_type": "BM25"},
+                )
+            )
+
+        results = await asyncio.to_thread(_search)
+        return self._hits_from_milvus(results)
+
+    @staticmethod
+    def _hits_from_milvus(results: Any) -> list[KnowledgeHit]:
         hits: list[KnowledgeHit] = []
         for raw in results[0] if results else []:
             entity = raw.get("entity", {})

@@ -213,6 +213,17 @@ class KnowledgeBaseChunk(Base):
     vector_id: Mapped[str] = mapped_column(String(64))
     # 稳定外部文档标识(评测语料映射/引用); 普通用户知识可留空
     doc_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    # 结构/富化元数据(261219 优化方向 04/10;可空,旧数据兼容)
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    section_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    chunk_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    parent_chunk_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    parser_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    chunker_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

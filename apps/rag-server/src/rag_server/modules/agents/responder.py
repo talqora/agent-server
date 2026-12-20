@@ -36,6 +36,7 @@ from rag_server.modules.agents.prompts import (
     truncate_reply,
 )
 from rag_server.modules.agents.repository import AgentRepository
+from rag_server.modules.knowledge.query_processor import aprocess_query as process_retrieval_query
 from rag_server.modules.knowledge.retriever import RetrievedChunk
 from rag_server.settings import Settings
 
@@ -802,6 +803,28 @@ class AgentResponder:
         )
         if not query:
             query = clean_query_text(_fallback_query(msgs, bot_ids=bot_ids, member_types=member_types))
+        # 【RAG-305】检索 query 与长消息展示视图分离:用 query_processor 抽取问题段/规则改写,
+        # 不再把头+中+尾截断视图直接送检索;展示视图 query 仍用于生成本轮上下文。
+        history_items: list[dict[str, str]] = []
+        for msg in msgs[-8:]:
+            if current_msg_id is not None and _message_id(msg) == current_msg_id:
+                continue
+            content = clean_query_text(_message_text(msg))
+            if content:
+                history_items.append({"role": "user", "content": content})
+        processed_retrieval = await process_retrieval_query(
+            current_text or query,
+            history=history_items,
+            mode=str(getattr(self._settings, "knowledge_query_rewrite_mode", "rule") or "off"),
+            llm=self._llm,
+            timeout_ms=int(getattr(self._settings, "knowledge_query_rewrite_timeout_ms", 1500) or 1500),
+            max_chars=int(getattr(self._settings, "knowledge_query_rewrite_max_chars", 300) or 300),
+            history_turns=int(getattr(self._settings, "knowledge_query_rewrite_history_turns", 4) or 4),
+            cache_ttl_s=int(
+                getattr(self._settings, "knowledge_query_rewrite_cache_ttl_s", 3600) or 3600
+            ),
+        )
+        retrieval_query = processed_retrieval.retrieval_query or query
 
         summary_text, summary_through_seq = await self._read_summary(int(agent.id), conv_id)
         gap_detection_enabled = self._summary_store is not None
@@ -844,7 +867,7 @@ class AgentResponder:
                     knowledge = await self._retriever.retrieve_for_agent(
                         int(agent.id),
                         int(agent.owner_user_id),
-                        query,
+                        retrieval_query,
                         self._settings.rag_top_k,
                         expand_context=True,
                     )

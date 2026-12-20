@@ -69,6 +69,62 @@ def _slice_metrics(
     return out
 
 
+def _stage_latency_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """汇总 rerank/rewrite 分阶段延迟 P50/P95(无调用时为 0)。"""
+    rerank_vals = sorted(
+        float((row.get("metrics") or {}).get("rerank_latency_ms") or 0.0)
+        for row in results
+        if (row.get("metrics") or {}).get("rerank_used")
+    )
+    rewrite_vals = sorted(
+        float((row.get("metrics") or {}).get("rewrite_latency_ms") or 0.0)
+        for row in results
+        if (row.get("metrics") or {}).get("rewrite_calls")
+    )
+    out: dict[str, Any] = {
+        "avg_rerank_latency_ms": round(mean(rerank_vals) or 0) if rerank_vals else 0,
+        "p50_rerank_latency_ms": round(percentile(rerank_vals, 50)) if rerank_vals else 0,
+        "p95_rerank_latency_ms": round(percentile(rerank_vals, 95)) if rerank_vals else 0,
+        "avg_rewrite_latency_ms": round(mean(rewrite_vals) or 0) if rewrite_vals else 0,
+        "p95_rewrite_latency_ms": round(percentile(rewrite_vals, 95)) if rewrite_vals else 0,
+    }
+    return out
+
+
+def _optimization_summary(results: list[dict[str, Any]]) -> dict[str, Any]:
+    """汇总降级/fallback/引用一致性与候选覆盖(未启用时返回 0/None)。"""
+    total = len(results)
+    rerank_fallback = sum(1 for r in results if (r.get("metrics") or {}).get("rerank_fallback"))
+    rerank_used = sum(1 for r in results if (r.get("metrics") or {}).get("rerank_used"))
+    rewrite_fallback = sum(1 for r in results if (r.get("metrics") or {}).get("rewrite_fallback"))
+    citation_vals = [
+        bool((r.get("metrics") or {}).get("citation_bounds_ok"))
+        for r in results
+        if (r.get("metrics") or {}).get("citation_bounds_ok") is not None
+    ]
+    cand_hits = [
+        bool((r.get("metrics") or {}).get("candidate_gold_hit"))
+        for r in results
+        if (r.get("metrics") or {}).get("candidate_gold_hit") is not None
+    ]
+    return {
+        "rerank_used_cases": rerank_used,
+        "rerank_fallback_cases": rerank_fallback,
+        "rerank_fallback_rate": round(rerank_fallback / total, 4) if total else 0.0,
+        "rewrite_fallback_cases": rewrite_fallback,
+        "citation_bounds_ok_cases": sum(1 for v in citation_vals if v),
+        "citation_bounds_checked_cases": len(citation_vals),
+        "citation_bounds_ok_rate": (
+            round(sum(1 for v in citation_vals if v) / len(citation_vals), 4)
+            if citation_vals
+            else None
+        ),
+        "candidate_gold_hit_rate": (
+            round(sum(1 for v in cand_hits if v) / len(cand_hits), 4) if cand_hits else None
+        ),
+    }
+
+
 def aggregate_results(
     results: list[dict[str, Any]],
     *,
@@ -188,6 +244,10 @@ def aggregate_results(
         "embedding_calls": sum(int((row.get("metrics") or {}).get("embedding_calls") or 0) for row in results),
         "embedding_cache_hits": sum(int((row.get("metrics") or {}).get("embedding_cache_hits") or 0) for row in results),
         "embedding_cache_misses": sum(int((row.get("metrics") or {}).get("embedding_cache_misses") or 0) for row in results),
+        "rerank_tokens": sum(int((row.get("metrics") or {}).get("rerank_tokens") or 0) for row in results),
+        "rerank_calls": sum(int((row.get("metrics") or {}).get("rerank_calls") or 0) for row in results),
+        "rewrite_tokens": sum(int((row.get("metrics") or {}).get("rewrite_tokens") or 0) for row in results),
+        "rewrite_calls": sum(int((row.get("metrics") or {}).get("rewrite_calls") or 0) for row in results),
     }
     token_sums["total_tokens"] = token_sums["prompt_tokens"] + token_sums["completion_tokens"]
     token_sums["judge_tokens"] = token_sums["judge_prompt_tokens"] + token_sums["judge_completion_tokens"]
@@ -256,8 +316,10 @@ def aggregate_results(
             "p95_retrieval_latency_ms": round(percentile(retrieval_latencies, 95)),
             "avg_total_latency_ms": round(mean(total_latencies) or 0),
             "p95_total_latency_ms": round(percentile(total_latencies, 95)),
+            **_stage_latency_metrics(results),
         },
         "tokens": token_sums,
+        "optimization": _optimization_summary(results),
         "warnings": warnings,
     }
     return result

@@ -10,6 +10,7 @@ from agent_core.llm import ChatCompletionMessageParam, LlmClient
 
 from rag_server.errors import NotFoundError
 from rag_server.modules.agents.repository import AgentRepository
+from rag_server.modules.knowledge.packer import PackerOptions, pack_chunks
 from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
 from rag_server.modules.knowledge.retriever import KnowledgeRetriever, RetrievedChunk
 from rag_server.modules.knowledge.schemas import (
@@ -143,22 +144,41 @@ class KnowledgeChatService:
             instructions = str(agent.instructions or "")
 
         try:
+            history = [
+                {"role": str(msg.role), "content": str(msg.content)}
+                for msg in req.messages[:-1]
+            ]
             chunks = await self._retriever.retrieve(
-                owner_user_id, kb_ids, last_question, int(self._settings.rag_top_k)
+                owner_user_id,
+                kb_ids,
+                last_question,
+                int(self._settings.rag_top_k),
+                history=history,
             )
         except Exception:
             logger.warning("知识库对话检索失败,降级无参考资料", exc_info=True)
             chunks = []
+        # 引用只来自实际进入 prompt 的打包块(预算 4000 字符),避免引用被截断的块
+        packed = pack_chunks(
+            chunks,
+            PackerOptions(
+                dedup_enabled=True,
+                budget_max_chars=REFERENCE_MAX_CHARS,
+                per_doc_max_chars=REFERENCE_MAX_CHARS,
+                citation_excerpt_chars=EXCERPT_MAX_CHARS,
+            ),
+        )
+        chunks = packed.chunks
         citations = [
             KnowledgeChatCitationOut(
-                kb_id=chunk.kb_id,
-                kb_name=chunk.kb_name,
-                title=chunk.title,
-                chunk_id=chunk.chunk_id,
-                score=float(chunk.score),
-                excerpt=chunk.content.strip()[:EXCERPT_MAX_CHARS],
+                kb_id=int(item["kb_id"]),
+                kb_name=str(item["kb_name"]),
+                title=str(item["title"]),
+                chunk_id=int(item["chunk_id"]),
+                score=float(item["score"]),
+                excerpt=str(item["excerpt"]),
             )
-            for chunk in chunks
+            for item in packed.citations
         ]
         messages = build_chat_messages(req, chunks, instructions)
         try:

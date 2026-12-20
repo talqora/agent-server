@@ -272,6 +272,16 @@ class KnowledgeBaseRepository:
         token_count: int,
         vector_id: str,
         doc_id: str | None = None,
+        search_text: str | None = None,
+        title: str | None = None,
+        section_path: str | None = None,
+        chunk_type: str | None = None,
+        parent_chunk_id: int | None = None,
+        page_start: int | None = None,
+        page_end: int | None = None,
+        content_hash: str | None = None,
+        parser_version: str | None = None,
+        chunker_version: str | None = None,
     ) -> KnowledgeBaseChunk:
         async with self._sf() as session:
             chunk = KnowledgeBaseChunk(
@@ -283,6 +293,16 @@ class KnowledgeBaseRepository:
                 token_count=token_count,
                 vector_id=vector_id,
                 doc_id=doc_id,
+                search_text=search_text,
+                title=title,
+                section_path=section_path,
+                chunk_type=chunk_type,
+                parent_chunk_id=parent_chunk_id,
+                page_start=page_start,
+                page_end=page_end,
+                content_hash=content_hash,
+                parser_version=parser_version,
+                chunker_version=chunker_version,
             )
             session.add(chunk)
             await session.commit()

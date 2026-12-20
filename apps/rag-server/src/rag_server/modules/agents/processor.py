@@ -102,7 +102,10 @@ class RunProcessor:
         self._responder: AgentResponder | None = None
         if ctx.biz_client is not None:
             retriever = KnowledgeRetriever(
-                repo=self._knowledge_repo, llm=ctx.llm, store=ctx.knowledge_store
+                repo=self._knowledge_repo,
+                llm=ctx.llm,
+                store=ctx.knowledge_store,
+                settings=ctx.settings,
             )
             self._responder = AgentResponder(
                 repo=self._repo,

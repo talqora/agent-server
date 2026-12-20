@@ -165,7 +165,7 @@ def main() -> None:
         "attribution": attribution,
         "distinct_docs_top10": distinct_docs,
         "transitions": transitions,
-        "all_runs_miss": {"count": len(allmiss), "cases": allmiss[:30]},
+        "all_runs_miss": {"count": len(allmiss), "cases": allmiss},
         "overlap": {
             "cases": len(keys_all),
             "all_runs_hit": sum(

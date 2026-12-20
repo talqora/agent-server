@@ -110,6 +110,52 @@ class Settings(BaseServiceSettings):
 
     # ── 知识检索 ──
     rag_top_k: int = 6
+    # 知识库检索链路优化开关(默认值保持旧行为,便于灰度与回滚;见 261219 优化方向 02/03/04/05/06/07/11)
+    knowledge_retrieval_mode: str = "dense"          # dense | hybrid
+    knowledge_candidate_k: int = 0                   # 0=沿用 top_k(旧行为);建议 50
+    knowledge_rrf_k: int = 60
+    knowledge_dense_weight: float = 1.0
+    knowledge_bm25_weight: float = 1.0
+    knowledge_fusion: str = "rrf"                    # rrf | doc_rrf
+    knowledge_max_chunks_per_doc: int = 0            # 0=不限制(旧行为);1=每文档最多 1 chunk
+    knowledge_max_chunks_per_doc_cap: int = 3        # 防止配置过大
+    knowledge_query_type_routing: bool = False
+    knowledge_query_route_bm25_boost: float = 1.5
+    # 索引/切分/检索文本富化
+    knowledge_chunker_version: str = "splitter-v1"   # splitter-v1 | splitter-v2
+    knowledge_chunk_target_tokens: int = 500
+    knowledge_chunk_max_tokens: int = 800
+    knowledge_chunk_overlap_tokens: int = 50
+    knowledge_parser_version: str = "builtin-v1"     # builtin-v1 | document-ir-v2
+    knowledge_index_version: str = "v1"              # v1(旧 schema) | v2(text+BM25 sparse)
+    knowledge_collection_v2: str = ""                # 空=自动用 {milvus_collection}_v2
+    knowledge_bm25_analyzer: str = "english"         # Milvus BM25 analyzer(中文可配 chinese)
+    knowledge_include_title: bool = False
+    knowledge_include_section_path: bool = False
+    # 查询理解/改写(规则默认开启,LLM 改写默认关闭)
+    knowledge_query_rewrite_mode: str = "rule"       # off | rule | llm
+    knowledge_query_rewrite_model: str = "deepseek-chat"
+    knowledge_query_rewrite_timeout_ms: int = 1500
+    knowledge_query_rewrite_max_chars: int = 300
+    knowledge_query_rewrite_cache_ttl_s: int = 3600
+    knowledge_query_rewrite_history_turns: int = 4
+    # Rerank(默认关闭;DashScope 兼容 API 或本地 lexical)
+    knowledge_rerank_enabled: bool = False
+    knowledge_rerank_provider: str = "dashscope"     # dashscope | lexical
+    knowledge_rerank_model: str = "qwen3-rerank"
+    knowledge_rerank_base_url: str = (
+        "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"
+    )
+    knowledge_rerank_api_key: str = ""               # 空=复用 llm_embed_api_key / llm_api_key
+    knowledge_rerank_top_n: int = 50
+    knowledge_rerank_timeout_ms: int = 2000
+    knowledge_rerank_fail_open: bool = True
+    knowledge_rerank_concurrency: int = 4
+    knowledge_rerank_doc_max_chars: int = 2000
+    # 打包/预算/引用一致性(默认关闭;聊天入口独立按 REFERENCE_MAX_CHARS 打包)
+    knowledge_packing_enabled: bool = False
+    knowledge_packing_max_chars: int = 3000
+    knowledge_packing_per_doc_max_chars: int = 1200
 
     # ── Token 计费(与 talqora biz 互通)──
     # 关闭后 LLM 调用不再查额度/上报(billing_enabled=false)

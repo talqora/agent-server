@@ -68,7 +68,9 @@ def _service(ctx: CtxDep, producer: Any) -> KnowledgeBaseService:
 def _chat_service(ctx: CtxDep) -> KnowledgeChatService:
     repo = KnowledgeBaseRepository(ctx.session_factory)
     agent_repo = AgentRepository(ctx.session_factory)
-    retriever = KnowledgeRetriever(repo=repo, llm=ctx.llm, store=ctx.knowledge_store)
+    retriever = KnowledgeRetriever(
+        repo=repo, llm=ctx.llm, store=ctx.knowledge_store, settings=ctx.settings
+    )
     return KnowledgeChatService(
         repo=repo,
         agent_repo=agent_repo,

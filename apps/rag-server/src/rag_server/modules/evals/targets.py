@@ -42,9 +42,27 @@ from rag_server.modules.evals.cache import (
     default_cache_dir,
 )
 from rag_server.modules.evals.sandbox import SandboxRetriever
+from rag_server.modules.knowledge.parser import parse_to_document
 from rag_server.modules.knowledge.repository import KnowledgeBaseRepository
-from rag_server.modules.knowledge.retriever import KnowledgeRetriever, RetrievedChunk
-from rag_server.modules.knowledge.splitter import SplitOptions, estimate_tokens, split_text
+from rag_server.modules.knowledge.rerank import (
+    RerankConfig,
+    Reranker,
+    build_reranker,
+    rerank_config_from_settings,
+)
+from rag_server.modules.knowledge.retriever import (
+    KnowledgeRetriever,
+    RetrievalOptions,
+    RetrievedChunk,
+)
+from rag_server.modules.knowledge.splitter import (
+    SplitOptions,
+    StructuredSplitOptions,
+    build_search_text,
+    estimate_tokens,
+    split_document,
+    split_text,
+)
 from rag_server.modules.knowledge.store import KnowledgeChunkStore, KnowledgePoint
 from rag_server.settings import Settings
 
@@ -434,6 +452,13 @@ class SandboxExactTarget:
         retrieval = spec.get("retrieval") or {}
         index = spec.get("index") or {}
         options = spec.get("options") or {}
+        rerank_spec = dict(spec.get("rerank") or {})
+        query_spec = dict(spec.get("query") or {})
+        post = dict(spec.get("postprocess") or {})
+        rerank_cfg = rerank_config_from_settings(settings, overrides=rerank_spec)
+        self._reranker: Reranker | None = (
+            build_reranker(rerank_cfg) if rerank_cfg.enabled else None
+        )
         cache_dir = default_cache_dir(settings)
         self._retriever = SandboxRetriever(
             llm=llm,
@@ -448,6 +473,51 @@ class SandboxExactTarget:
             candidate_k=retrieval.get("candidate_k"),
             cache_path=str(cache_dir / "embeddings.sqlite3"),
             embed_concurrency=int(getattr(settings, "eval_embed_concurrency", 8) or 8),
+            chunker_version=str(index.get("chunker_version") or "splitter-v1"),
+            include_section_path=bool(
+                index.get("include_section_path", options.get("include_section_path", False))
+            ),
+            dense_weight=float(
+                retrieval.get("dense_weight", options.get("dense_weight", 1.0)) or 1.0
+            ),
+            bm25_weight=float(
+                retrieval.get("bm25_weight", options.get("bm25_weight", 1.0)) or 1.0
+            ),
+            fusion=str(retrieval.get("fusion") or options.get("fusion") or "rrf"),
+            max_chunks_per_doc=int(
+                retrieval.get("max_chunks_per_doc")
+                or post.get("max_chunks_per_doc")
+                or options.get("max_chunks_per_doc")
+                or 0
+            ),
+            mmr_enabled=bool(
+                retrieval.get("mmr_enabled", post.get("mmr_enabled", options.get("mmr_enabled", False)))
+            ),
+            rerank_config=rerank_cfg if rerank_cfg.enabled else None,
+            reranker=self._reranker,
+            query_rewrite_mode=str(
+                query_spec.get("rewrite_mode")
+                or options.get("query_rewrite_mode")
+                or "off"
+            ),
+            query_type_routing=bool(
+                retrieval.get("query_type_routing", query_spec.get("query_type_routing", False))
+            ),
+            route_bm25_boost=float(
+                retrieval.get("route_bm25_boost")
+                or query_spec.get("route_bm25_boost")
+                or 1.5
+            ),
+            packing_enabled=bool(
+                post.get("packing_enabled", options.get("packing_enabled", False))
+            ),
+            packing_max_chars=int(
+                post.get("packing_max_chars") or options.get("packing_max_chars") or 0
+            ),
+            per_doc_max_chars=int(
+                post.get("per_doc_max_chars") or options.get("per_doc_max_chars") or 1200
+            ),
+            rerank_top_n=rerank_cfg.top_n if rerank_cfg.enabled else None,
         )
         self._spec = spec
         self._prepare_stats: dict[str, Any] = {}
@@ -505,7 +575,6 @@ class ProductionKnowledgeTarget:
         self._sf = session_factory
         self._knowledge_repo = knowledge_repo
         self._agent_repo = agent_repo
-        self._store = store
         self._corpus = corpus
         self._fixture = fixture
         self._spec = spec
@@ -513,14 +582,43 @@ class ProductionKnowledgeTarget:
         self._dataset_version = dataset_version
         self._dataset_seed_hash = dataset_seed_hash
         index = spec.get("index") or {}
+        retrieval = spec.get("retrieval") or {}
         self._chunk_size = int(index.get("chunk_size") or settings.chunk_size)
         self._chunk_overlap = int(index.get("chunk_overlap") or settings.chunk_overlap)
-        self._mode = str((spec.get("retrieval") or {}).get("mode") or "dense")
-        if self._mode != "dense":
-            # 生产当前只支持 dense 检索；hybrid 尚未实现时显式报错而不是假装等价
-            raise ValueError(
-                f"production_knowledge 目标当前仅支持 dense 模式（生产检索链路尚未实现 hybrid），收到 mode={self._mode}"
+        self._chunker_version = str(index.get("chunker_version") or "splitter-v1")
+        self._include_title = bool(index.get("include_title", False))
+        self._include_section_path = bool(index.get("include_section_path", False))
+        self._index_version = str(index.get("index_version") or "v1").lower()
+        self._bm25_analyzer = str(
+            index.get("bm25_analyzer")
+            or getattr(settings, "knowledge_bm25_analyzer", "english")
+            or "english"
+        )
+        self._mode = str(retrieval.get("mode") or "dense").lower()
+        if self._mode not in ("dense", "hybrid"):
+            raise ValueError(f"production_knowledge 目标仅支持 dense/hybrid，收到 mode={self._mode}")
+        if self._mode == "hybrid" and self._index_version != "v2":
+            raise ValueError("production_knowledge hybrid 需要 index_version=v2（含 BM25 sparse 字段的集合）")
+        self._collection = str(
+            index.get("collection")
+            or getattr(settings, "milvus_collection", "knowledge_base_chunks")
+            or "knowledge_base_chunks"
+        )
+        if self._index_version == "v2":
+            self._store = KnowledgeChunkStore(
+                address=settings.milvus_address,
+                token=settings.milvus_token,
+                collection=self._collection,
+                vector_size=int(settings.milvus_vector_size),
+                schema_version=2,
+                analyzer=self._bm25_analyzer,
             )
+        else:
+            self._store = store
+        rerank_spec = dict(spec.get("rerank") or {})
+        rerank_cfg = rerank_config_from_settings(settings, overrides=rerank_spec)
+        self._rerank_config: RerankConfig | None = rerank_cfg if rerank_cfg.enabled else None
+        self._reranker: Reranker | None = build_reranker(rerank_cfg) if rerank_cfg.enabled else None
         embed_model = str(getattr(llm, "embed_model", "") or "unknown")
         embed_dim = int(getattr(settings, "milvus_vector_size", 1024) or 1024)
         self._cache = EmbeddingCache(
@@ -553,7 +651,7 @@ class ProductionKnowledgeTarget:
         return int(owner.id)
 
     def _index_fingerprint(self) -> str:
-        payload = {
+        payload: dict[str, Any] = {
             "dataset_seed_hash": self._dataset_seed_hash,
             "chunk_size": self._chunk_size,
             "chunk_overlap": self._chunk_overlap,
@@ -561,10 +659,28 @@ class ProductionKnowledgeTarget:
             "embedding_dim": self._embed_dim,
             "retrieval_mode": self._mode,
         }
+        # 默认(旧)配置不追加字段,保持旧 dense 索引指纹可复用;启用优化时才切换新 KB
+        if self._chunker_version != "splitter-v1":
+            payload["chunker_version"] = self._chunker_version
+        if self._include_title:
+            payload["include_title"] = True
+        if self._include_section_path:
+            payload["include_section_path"] = True
+        if self._index_version != "v1":
+            payload["index_version"] = self._index_version
+            payload["collection"] = self._collection
+            payload["bm25_analyzer"] = self._bm25_analyzer
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
     def _build_chunk_plan(self) -> list[dict[str, Any]]:
         opts = SplitOptions(chunk_size=self._chunk_size, chunk_overlap=self._chunk_overlap)
+        v2_opts = StructuredSplitOptions(
+            target_tokens=int(getattr(self._settings, "knowledge_chunk_target_tokens", 500) or 500),
+            max_tokens=int(getattr(self._settings, "knowledge_chunk_max_tokens", 800) or 800),
+            overlap_tokens=int(getattr(self._settings, "knowledge_chunk_overlap_tokens", 50) or 50),
+            include_title=self._include_title,
+            include_section_path=self._include_section_path,
+        )
         plan: list[dict[str, Any]] = []
         for doc in self._corpus:
             doc_id = str(doc.get("id") or "").strip()
@@ -572,8 +688,40 @@ class ProductionKnowledgeTarget:
             text = str(doc.get("text") or "").strip()
             if not doc_id or not text:
                 continue
+            if self._chunker_version == "splitter-v2":
+                doc_ir = parse_to_document(text.encode("utf-8"), f"{doc_id}.md", title=title)
+                drafts = split_document(doc_ir, v2_opts)
+                for piece_idx, draft in enumerate(drafts):
+                    plan.append(
+                        {
+                            "doc_id": doc_id,
+                            "title": title,
+                            "doc_text": text,
+                            "chunk_index": piece_idx,
+                            "content": draft.content,
+                            "search_text": draft.search_text,
+                            "section_path": draft.section_path or None,
+                            "chunk_type": draft.chunk_type,
+                            "token_count": draft.token_count,
+                            "content_hash": draft.content_hash,
+                            "parser_version": str(doc_ir.meta.get("parser_version") or "document-ir-v2"),
+                            "chunker_version": "splitter-v2",
+                            "page_start": draft.page_start,
+                            "page_end": draft.page_end,
+                            "context_id": f"{doc_id}#{piece_idx}",
+                        }
+                    )
+                continue
             pieces = split_text(text, opts)
             for piece_idx, piece in enumerate(pieces):
+                search_text = build_search_text(
+                    title,
+                    "",
+                    piece,
+                    include_title=self._include_title,
+                    include_section_path=False,
+                    title_max_chars=0,
+                )
                 plan.append(
                     {
                         "doc_id": doc_id,
@@ -581,6 +729,15 @@ class ProductionKnowledgeTarget:
                         "doc_text": text,
                         "chunk_index": piece_idx,
                         "content": piece,
+                        "search_text": search_text,
+                        "section_path": None,
+                        "chunk_type": "legacy",
+                        "token_count": estimate_tokens(piece),
+                        "content_hash": None,
+                        "parser_version": "builtin-v1",
+                        "chunker_version": "splitter-v1",
+                        "page_start": None,
+                        "page_end": None,
                         "context_id": f"{doc_id}#{piece_idx}",
                     }
                 )
@@ -622,6 +779,9 @@ class ProductionKnowledgeTarget:
         started = time.perf_counter()
         if not self._corpus:
             raise RuntimeError("production_knowledge 目标需要 corpus 语料")
+        if self._index_version == "v2":
+            # 新建/加载含 BM25 sparse 的 v2 集合(幂等;集合名来自 eval_spec.index.collection)
+            await self._store.ensure_collection()
         plan = self._build_chunk_plan()
         total_chunks = len(plan)
         fp = self._index_fingerprint()
@@ -648,6 +808,12 @@ class ProductionKnowledgeTarget:
             "reused": reuse,
             "embedding_model": self._embed_model,
             "embedding_dim": self._embed_dim,
+            "index_version": self._index_version,
+            "collection": self._collection,
+            "chunker_version": self._chunker_version,
+            "include_title": self._include_title,
+            "include_section_path": self._include_section_path,
+            "bm25_analyzer": self._bm25_analyzer,
         }
         if reuse:
             build_stats["build_ms"] = int((time.perf_counter() - started) * 1000)
@@ -662,10 +828,10 @@ class ProductionKnowledgeTarget:
             await session.execute(delete(KnowledgeBaseDocument).where(KnowledgeBaseDocument.kb_id == kb_id))
             await session.commit()
 
-        # 计算/复用 embedding（与沙盒共用 SQLite 缓存）
+        # 计算/复用 embedding（与沙盒共用 SQLite 缓存;输入为 search_text,默认即正文）
         cache_stats: dict[str, Any] = {"hits": 0, "misses": 0, "tokens": 0, "embed_ms": 0, "calls": 0}
         embed_client = CachedEmbeddingClient(self._llm, cache=self._cache, stats=cache_stats)
-        texts = [item["content"] for item in plan]
+        texts = [str(item.get("search_text") or item["content"]) for item in plan]
         batch_size = 10
         batches = [texts[i : i + batch_size] for i in range(0, len(texts), batch_size)]
         semaphore = asyncio.Semaphore(max(1, int(getattr(self._settings, "eval_embed_concurrency", 8) or 8)))
@@ -727,7 +893,7 @@ class ProductionKnowledgeTarget:
                     doc_id_by_corpus_id[item["doc_id"]] = int(row.id)
             await session.commit()
 
-        # 写 chunks + 收集向量点
+        # 写 chunks + 收集向量点(含结构/富化元数据与 v2 BM25 文本)
         chunk_rows_payload: list[dict[str, Any]] = []
         for item, vector in zip(plan, vectors, strict=True):
             source_id = doc_id_by_corpus_id[item["doc_id"]]
@@ -738,7 +904,14 @@ class ProductionKnowledgeTarget:
                     "source_id": source_id,
                     "chunk_index": int(item["chunk_index"]),
                     "content": str(item["content"]),
-                    "token_count": estimate_tokens(str(item["content"])),
+                    "search_text": str(item.get("search_text") or item["content"]),
+                    "title": str(item["title"])[:255] if item["title"] else None,
+                    "section_path": item.get("section_path"),
+                    "chunk_type": item.get("chunk_type"),
+                    "token_count": int(item.get("token_count") or estimate_tokens(str(item["content"]))),
+                    "content_hash": item.get("content_hash"),
+                    "parser_version": item.get("parser_version"),
+                    "chunker_version": item.get("chunker_version"),
                     "vector_id": str(uuid.uuid4()),
                     "doc_id": str(item["doc_id"]),
                     "_vector": vector,
@@ -748,30 +921,38 @@ class ProductionKnowledgeTarget:
         async with self._sf() as session:
             for idx in range(0, len(chunk_rows_payload), 400):
                 batch = chunk_rows_payload[idx : idx + 400]
-                rows = [
+                chunk_rows = [
                     KnowledgeBaseChunk(
                         kb_id=int(item["kb_id"]),
                         source_type=str(item["source_type"]),
                         source_id=int(item["source_id"]),
                         chunk_index=int(item["chunk_index"]),
                         content=str(item["content"]),
+                        search_text=str(item["search_text"]),
+                        title=item["title"],
+                        section_path=item["section_path"],
+                        chunk_type=item["chunk_type"],
                         token_count=int(item["token_count"]),
+                        content_hash=item["content_hash"],
+                        parser_version=item["parser_version"],
+                        chunker_version=item["chunker_version"],
                         vector_id=str(item["vector_id"]),
                         doc_id=str(item["doc_id"]),
                     )
                     for item in batch
                 ]
-                session.add_all(rows)
+                session.add_all(chunk_rows)
                 await session.flush()
-                for item, row in zip(batch, rows, strict=True):
+                for item, chunk_row in zip(batch, chunk_rows, strict=True):
                     points.append(
                         KnowledgePoint(
                             id=str(item["vector_id"]),
                             vector=item["_vector"],
                             owner_user_id=owner_id,
                             kb_id=kb_id,
-                            chunk_id=int(row.id),
+                            chunk_id=int(chunk_row.id),
                             chunk_index=int(item["chunk_index"]),
+                            text=str(item["search_text"]),
                         )
                     )
                 await session.commit()
@@ -781,25 +962,89 @@ class ProductionKnowledgeTarget:
         build_stats["pg_ms"] = int((t_mv - t_pg) * 1000)
         build_stats["milvus_ms"] = int((time.perf_counter() - t_mv) * 1000)
         build_stats["build_ms"] = int((time.perf_counter() - started) * 1000)
-        # 更新知识库描述记录指纹（可选用）
         logger.info(
-            "评测隔离生产索引就绪 kb=%s agent=%s chunks=%d fp=%s reuse=%s",
+            "评测隔离生产索引就绪 kb=%s agent=%s chunks=%d fp=%s reuse=%s index=%s collection=%s",
             kb_id,
             agent_id,
             total_chunks,
             fp,
             reuse,
+            self._index_version,
+            self._collection,
         )
         self._prepare_stats = build_stats
         self.prepare_stats = dict(build_stats)
 
     async def retrieve(self, case: dict[str, Any], spec: dict[str, Any]) -> RetrievalOutcome:
         retrieval = spec.get("retrieval") or {}
+        options_cfg = spec.get("options") or {}
+        query_cfg = spec.get("query") or {}
+        post_cfg = spec.get("postprocess") or {}
         top_k = int(retrieval.get("top_k") or 10)
-        expand_context = bool((spec.get("options") or {}).get("expand_context", False))
+        expand_context = bool(options_cfg.get("expand_context", False))
         query_stats: dict[str, Any] = {"hits": 0, "misses": 0, "tokens": 0, "embed_ms": 0, "calls": 0}
         cached_llm = CachedEmbeddingClient(self._llm, cache=self._cache, stats=query_stats)
-        retriever = KnowledgeRetriever(repo=self._knowledge_repo, llm=cached_llm, store=self._store)
+        retriever = KnowledgeRetriever(
+            repo=self._knowledge_repo,
+            llm=cached_llm,  # type: ignore[arg-type]
+            store=self._store,
+            settings=self._settings,
+            reranker=self._reranker,
+        )
+        candidate_k = int(retrieval.get("candidate_k") or 0)
+        rerank_enabled = bool(self._rerank_config and self._rerank_config.enabled)
+        if (
+            "candidate_k" not in options_cfg
+            and self._mode == "dense"
+            and not rerank_enabled
+            and int(retrieval.get("max_chunks_per_doc") or 0) == 0
+            and not expand_context
+        ):
+            # 旧 dense 生产链路:保持 candidate=top_k 行为
+            candidate_k = 0
+        if self._mode == "hybrid" and candidate_k <= 0:
+            candidate_k = 20
+        retrieval_options = RetrievalOptions(
+            mode=self._mode,
+            candidate_k=candidate_k,
+            rrf_k=int(retrieval.get("rrf_k") or 60),
+            dense_weight=float(retrieval.get("dense_weight", 1.0) or 1.0),
+            bm25_weight=float(retrieval.get("bm25_weight", 1.0) or 1.0),
+            fusion=str(retrieval.get("fusion") or "rrf"),
+            max_chunks_per_doc=int(
+                retrieval.get("max_chunks_per_doc")
+                or post_cfg.get("max_chunks_per_doc")
+                or 0
+            ),
+            adjacent_expand=int(
+                retrieval.get("adjacent_expand") or post_cfg.get("adjacent_expand") or 0
+            ),
+            mmr_enabled=bool(
+                retrieval.get("mmr_enabled", post_cfg.get("mmr_enabled", False))
+            ),
+            rerank=self._rerank_config if rerank_enabled else None,
+            query_rewrite_mode=str(
+                query_cfg.get("rewrite_mode") or options_cfg.get("query_rewrite_mode") or "off"
+            ),
+            query_type_routing=bool(
+                retrieval.get("query_type_routing", query_cfg.get("query_type_routing", False))
+            ),
+            route_bm25_boost=float(
+                retrieval.get("route_bm25_boost")
+                or query_cfg.get("route_bm25_boost")
+                or 1.5
+            ),
+            packing_enabled=bool(
+                post_cfg.get("packing_enabled", options_cfg.get("packing_enabled", False))
+            ),
+            packing_max_chars=int(
+                post_cfg.get("packing_max_chars") or options_cfg.get("packing_max_chars") or 0
+            ),
+            per_doc_max_chars=int(
+                post_cfg.get("per_doc_max_chars") or options_cfg.get("per_doc_max_chars") or 1200
+            ),
+            legacy_expand=expand_context,
+        )
         raw_trace: dict[str, Any] = {}
         t0 = time.perf_counter()
         chunks = await retriever.retrieve_for_agent(
@@ -809,9 +1054,16 @@ class ProductionKnowledgeTarget:
             top_k,
             expand_context=expand_context,
             trace_out=raw_trace,
+            options=retrieval_options,
+            include_query_text=True,
         )
         total_ms = int((time.perf_counter() - t0) * 1000)
         contexts = [chunk_to_context(chunk, rank) for rank, chunk in enumerate(chunks, start=1)]
+        candidate_docs = list(raw_trace.get("candidate_doc_ids") or [])
+        if not candidate_docs:
+            candidate_docs = list(
+                dict.fromkeys(ctx.get("doc_id") for ctx in contexts if ctx.get("doc_id"))
+            )
         trace = {
             "eval_target": "production_knowledge",
             "is_production": True,
@@ -823,18 +1075,27 @@ class ProductionKnowledgeTarget:
                 "embedding_dim": self._embed_dim,
                 "chunk_size": self._chunk_size,
                 "chunk_overlap": self._chunk_overlap,
+                "chunker_version": self._chunker_version,
+                "include_title": self._include_title,
+                "include_section_path": self._include_section_path,
+                "index_version": self._index_version,
+                "collection": self._collection,
+                "bm25_analyzer": self._bm25_analyzer,
                 "corpus_docs": len(self._corpus),
                 "chunks": self._prepare_stats.get("chunks", 0),
                 "top_k": top_k,
+                "candidate_k": int(raw_trace.get("candidate_k") or candidate_k or top_k),
                 "expand_context": expand_context,
                 "prepare": self._prepare_stats,
                 "query_embed": query_stats,
                 "productions": raw_trace,
                 "timings_ms": {"retrieve_total": total_ms, **(raw_trace.get("timings_ms") or {})},
             },
-            "candidate_doc_ids": list(
-                dict.fromkeys(ctx.get("doc_id") for ctx in contexts if ctx.get("doc_id"))
-            ),
+            "query_processing": raw_trace.get("query_processing") or {},
+            "rerank": raw_trace.get("rerank") or {"used": False, "fallback": False},
+            "packing": raw_trace.get("packing") or {},
+            "postprocess": raw_trace.get("postprocess") or {},
+            "candidate_doc_ids": candidate_docs,
             "tenant": {
                 "owner_user_id": self._owner_user_id,
                 "agent_id": self._agent_id,

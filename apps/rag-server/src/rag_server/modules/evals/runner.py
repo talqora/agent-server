@@ -137,6 +137,38 @@ def _embedding_metrics_from_trace(trace: dict[str, Any]) -> dict[str, int]:
     }
 
 
+def _stage_metrics_from_trace(trace: dict[str, Any]) -> dict[str, Any]:
+    """从 trace 提取 rerank/rewrite/pack 用量、降级与引用一致性,聚合进逐题 metrics。"""
+    retrieval = trace.get("retrieval") or {}
+    productions = retrieval.get("productions") or {}
+    rerank = retrieval.get("rerank") or trace.get("rerank") or productions.get("rerank") or {}
+    query_processing = (
+        retrieval.get("query_processing")
+        or trace.get("query_processing")
+        or productions.get("query_processing")
+        or {}
+    )
+    packing = retrieval.get("packing") or trace.get("packing") or productions.get("packing") or {}
+    timings = retrieval.get("timings_ms") or {}
+    return {
+        "rerank_used": bool(rerank.get("used")),
+        "rerank_fallback": bool(rerank.get("fallback")),
+        "rerank_error": rerank.get("error"),
+        "rerank_calls": int(rerank.get("calls", 0) or 0),
+        "rerank_tokens": int(rerank.get("tokens", 0) or 0),
+        "rerank_latency_ms": int(timings.get("rerank", rerank.get("latency_ms", 0)) or 0),
+        "rerank_model": str(rerank.get("model") or ""),
+        "rewrite_calls": int(query_processing.get("rewrite_calls", 0) or 0),
+        "rewrite_tokens": int(query_processing.get("rewrite_tokens", 0) or 0),
+        "rewrite_fallback": bool(query_processing.get("fallback_used")),
+        "rewrite_latency_ms": int(timings.get("rewrite", query_processing.get("rewrite_latency_ms", 0)) or 0),
+        "query_type": str(query_processing.get("query_type") or ""),
+        "citation_bounds_ok": bool(packing.get("citation_bounds_ok", False)) if packing else None,
+        "packing_kept_count": int(packing.get("kept_count", 0) or 0),
+        "packing_docs_covered": int(packing.get("docs_covered", 0) or 0),
+    }
+
+
 class AgentEvalRunner:
     def __init__(
         self,
@@ -272,6 +304,17 @@ class AgentEvalRunner:
                 for case in cases:
                     tasks.append(asyncio.create_task(_guarded(case, trial_index)))
             raw_results = await asyncio.gather(*tasks)
+            # 欠费/额度耗尽熔断:任意用例命中则把整轮 run 标 failed 并保留已有进度,等待用户充值
+            quota_errors = [
+                str(row.get("error_msg") or "")
+                for row in raw_results
+                if "RerankQuotaError" in str(row.get("error_msg") or "")
+            ]
+            if quota_errors:
+                raise RuntimeError(
+                    "STOP_QUOTA_OR_ARREARAGE: rerank 欠费/额度耗尽,已停止本轮剩余验证并保留已落盘进度;"
+                    f" 等待用户充值/提额后同模型同参数续跑(示例错误: {quota_errors[0][:200]})"
+                )
             raw_results.sort(
                 key=lambda row: (int(row.get("order_index") or 0), int(row.get("trial_index") or 1))
             )
@@ -450,8 +493,18 @@ class AgentEvalRunner:
                 "context_source": context_source,
                 "retrieval_applicable": retrieval_applicable,
                 **_embedding_metrics_from_trace(trace),
+                **_stage_metrics_from_trace(trace),
             }
         )
+        candidate_doc_ids = [str(x) for x in (trace.get("candidate_doc_ids") or [])]
+        gold_doc_ids = [
+            str(item.get("doc_id") if isinstance(item, dict) else item)
+            for item in gold_docs
+        ]
+        gold_doc_ids = [g for g in gold_doc_ids if g]
+        if gold_doc_ids:
+            metrics["candidate_doc_count"] = len(candidate_doc_ids)
+            metrics["candidate_gold_hit"] = bool(set(candidate_doc_ids) & set(gold_doc_ids))
 
         if retrieval_error:
             passed = False
