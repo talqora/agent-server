@@ -53,6 +53,23 @@ def compute_spec_hash(spec: dict[str, Any]) -> str:
     ).hexdigest()[:16]
 
 
+def _opt_int(options: dict[str, Any], key: str, default: int) -> int:
+    """读取整数选项:显式 0 必须保留(如 chunk_overlap_tokens=0),不能因 falsy 回落默认值。"""
+    value = options.get(key)
+    if value is None or value == "":
+        return int(default)
+    return int(value)
+
+
+def _rewrite_prompt_sha() -> str:
+    try:
+        from rag_server.modules.knowledge.query_processor import LLM_REWRITE_SYSTEM_PROMPT
+
+        return hashlib.sha256(LLM_REWRITE_SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:16]
+    except Exception:
+        return ""
+
+
 def build_eval_spec(
     *,
     dataset_row: Any,
@@ -83,6 +100,17 @@ def build_eval_spec(
     )
     chunk_size = int(options.get("chunk_size") or getattr(settings, "chunk_size", 800) or 800)
     chunk_overlap = int(options.get("chunk_overlap") or getattr(settings, "chunk_overlap", 100) or 100)
+    chunk_target_tokens = _opt_int(
+        options, "chunk_target_tokens", int(getattr(settings, "knowledge_chunk_target_tokens", 500) or 500)
+    )
+    chunk_max_tokens = _opt_int(
+        options, "chunk_max_tokens", int(getattr(settings, "knowledge_chunk_max_tokens", 800) or 800)
+    )
+    chunk_overlap_tokens = _opt_int(
+        options,
+        "chunk_overlap_tokens",
+        int(getattr(settings, "knowledge_chunk_overlap_tokens", 50) if getattr(settings, "knowledge_chunk_overlap_tokens", 50) is not None else 50),
+    )
     candidate_k = int(options.get("candidate_k") or 20)
     rrf_k = int(options.get("rrf_k") or 60)
     dense_weight = float(options.get("dense_weight", 1.0))
@@ -142,6 +170,26 @@ def build_eval_spec(
     if rerank_opts.get("base_url"):
         rerank_spec["base_url"] = str(rerank_opts.get("base_url") or "")
     query_rewrite_mode = str(options.get("query_rewrite_mode") or "off")
+    rewrite_model = str(
+        options.get("query_rewrite_model")
+        or getattr(settings, "knowledge_query_rewrite_model", "")
+        or ""
+    )
+    rewrite_temperature = float(
+        options.get("query_rewrite_temperature")
+        if options.get("query_rewrite_temperature") is not None
+        else getattr(settings, "knowledge_query_rewrite_temperature", 0.0) or 0.0
+    )
+    rewrite_max_tokens = int(
+        options.get("query_rewrite_max_tokens")
+        or getattr(settings, "knowledge_query_rewrite_max_tokens", 512)
+        or 512
+    )
+    rewrite_timeout_ms = int(
+        options.get("query_rewrite_timeout_ms")
+        or getattr(settings, "knowledge_query_rewrite_timeout_ms", 1500)
+        or 1500
+    )
     spec: dict[str, Any] = {
         "spec_version": "3",
         "task": task,
@@ -191,13 +239,26 @@ def build_eval_spec(
                 or getattr(settings, "knowledge_bm25_analyzer", "english")
                 or "english"
             ),
-            "chunk_target_tokens": int(options.get("chunk_target_tokens") or 500),
-            "chunk_max_tokens": int(options.get("chunk_max_tokens") or 800),
-            "chunk_overlap_tokens": int(options.get("chunk_overlap_tokens") or 50),
+            "chunk_target_tokens": chunk_target_tokens,
+            "chunk_max_tokens": chunk_max_tokens,
+            "chunk_overlap_tokens": chunk_overlap_tokens,
         },
         "rerank": rerank_spec,
         "query": {
             "rewrite_mode": query_rewrite_mode,
+            "rewrite_model": rewrite_model,
+            "rewrite_timeout_ms": rewrite_timeout_ms,
+            "rewrite_max_chars": int(getattr(settings, "knowledge_query_rewrite_max_chars", 300) or 300),
+            "rewrite_history_turns": int(getattr(settings, "knowledge_query_rewrite_history_turns", 4) or 4),
+            "rewrite_cache_ttl_s": int(getattr(settings, "knowledge_query_rewrite_cache_ttl_s", 3600) or 3600),
+            "rewrite_temperature": rewrite_temperature,
+            "rewrite_max_tokens": rewrite_max_tokens,
+            "rewrite_disable_thinking": bool(
+                options.get("query_rewrite_disable_thinking")
+                if options.get("query_rewrite_disable_thinking") is not None
+                else getattr(settings, "knowledge_query_rewrite_disable_thinking", True)
+            ),
+            "rewrite_prompt_sha": _rewrite_prompt_sha(),
             "query_type_routing": query_type_routing,
             "route_bm25_boost": route_bm25_boost,
         },
@@ -205,8 +266,10 @@ def build_eval_spec(
             "max_chunks_per_doc": max_chunks_per_doc,
             "adjacent_expand": adjacent_expand,
             "mmr_enabled": mmr_enabled,
+            "mmr_lambda": float(options.get("mmr_lambda") or 0.7),
             "packing_enabled": bool(options.get("packing_enabled", False)),
             "packing_max_chars": int(options.get("packing_max_chars") or 0),
+            "per_doc_max_chars": int(options.get("per_doc_max_chars") or 1200),
         },
         "generation": {
             "answer_model": str(getattr(llm, "chat_model", "") or ""),

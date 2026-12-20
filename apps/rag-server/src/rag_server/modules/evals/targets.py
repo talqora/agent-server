@@ -17,6 +17,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import Sequence
@@ -548,6 +549,118 @@ class SandboxExactTarget:
 # ── ProductionKnowledge（真实 Milvus+PG+授权链路，隔离评测租户） ──
 
 
+def _pct(sorted_values: list[float], q: float) -> float:
+    if not sorted_values:
+        return 0.0
+    idx = min(len(sorted_values) - 1, max(0, round((len(sorted_values) - 1) * q)))
+    return float(sorted_values[idx])
+
+
+def _suffix_prefix_overlap(prev_text: str, next_text: str, limit: int = 300) -> int:
+    a = prev_text[-limit:]
+    b = next_text[:limit]
+    max_k = min(len(a), len(b))
+    for k in range(max_k, 0, -1):
+        if a.endswith(b[:k]):
+            return k
+    return 0
+
+
+def _chunk_quality_stats(plan: list[dict[str, Any]], *, max_tokens: int) -> dict[str, Any]:
+    """切分/索引质量诊断(块级/结构/overlap/搜索文本开销/重复)。"""
+    total = len(plan)
+    if total == 0:
+        return {"chunk_count": 0}
+    tokens = sorted(float(item.get("token_count") or 0) for item in plan)
+    chars = sorted(float(len(str(item.get("content") or ""))) for item in plan)
+    search_chars = [len(str(item.get("search_text") or "")) for item in plan]
+    content_chars_list = [len(str(item.get("content") or "")) for item in plan]
+    overheads = [
+        (s - c) / s if s > 0 else 0.0
+        for s, c in zip(search_chars, content_chars_list, strict=True)
+    ]
+    chunk_types: dict[str, int] = {}
+    hashes: dict[str, int] = {}
+    for item in plan:
+        ctype = str(item.get("chunk_type") or "unknown")
+        chunk_types[ctype] = chunk_types.get(ctype, 0) + 1
+        h = str(item.get("content_hash") or "")
+        if not h:
+            h = hashlib.sha1(str(item.get("content") or "").encode("utf-8")).hexdigest()[:16]
+        hashes[h] = hashes.get(h, 0) + 1
+    duplicate_chunks = sum(v - 1 for v in hashes.values() if v > 1)
+
+    by_doc: dict[str, list[dict[str, Any]]] = {}
+    for item in plan:
+        by_doc.setdefault(str(item.get("doc_id") or ""), []).append(item)
+    adjacent_pairs = 0
+    overlap_pairs = 0
+    overlap_total_chars = 0
+    sentence_end_ok = 0
+    non_last_chunks = 0
+    sentence_end_re = re.compile(r"[.!?。！？;；]\s*$")
+    for items in by_doc.values():
+        items_sorted = sorted(items, key=lambda x: int(x.get("chunk_index") or 0))
+        for i in range(len(items_sorted) - 1):
+            prev_c = str(items_sorted[i].get("content") or "")
+            next_c = str(items_sorted[i + 1].get("content") or "")
+            adjacent_pairs += 1
+            non_last_chunks += 1
+            if sentence_end_re.search(prev_c.strip()):
+                sentence_end_ok += 1
+            ov = _suffix_prefix_overlap(prev_c, next_c, limit=300)
+            if ov >= 20:
+                overlap_pairs += 1
+                overlap_total_chars += ov
+    return {
+        "chunk_count": total,
+        "docs_with_chunks": len(by_doc),
+        "avg_chunks_per_doc": round(total / len(by_doc), 3) if by_doc else 0.0,
+        "max_chunks_per_doc": max((len(v) for v in by_doc.values()), default=0),
+        "content_chars_avg": round(sum(chars) / total, 2),
+        "content_chars_p50": round(_pct(chars, 0.5), 2),
+        "content_chars_p95": round(_pct(chars, 0.95), 2),
+        "content_chars_max": round(max(chars), 2),
+        "content_tokens_avg": round(sum(tokens) / total, 2),
+        "content_tokens_p50": round(_pct(tokens, 0.5), 2),
+        "content_tokens_p95": round(_pct(tokens, 0.95), 2),
+        "content_tokens_max": round(max(tokens), 2),
+        "small_chunk_lt50_tokens_ratio": round(
+            sum(1 for v in tokens if v < 50) / total, 4
+        ),
+        "small_chunk_lt50_chars_ratio": round(
+            sum(1 for v in chars if v < 50) / total, 4
+        ),
+        "over_max_tokens_ratio": round(
+            sum(1 for v in tokens if v > float(max_tokens)) / total, 4
+        ),
+        "search_text_overhead_ratio_mean": round(sum(overheads) / total, 4),
+        "search_text_overhead_gt50_ratio": round(
+            sum(1 for v in overheads if v > 0.5) / total, 4
+        ),
+        "title_included_ratio": round(
+            sum(
+                1
+                for item in plan
+                if str(item.get("title") or "")
+                and str(item.get("search_text") or "").startswith(str(item.get("title") or ""))
+            )
+            / total,
+            4,
+        ),
+        "section_path_present_ratio": round(
+            sum(1 for item in plan if str(item.get("section_path") or "").strip()) / total, 4
+        ),
+        "chunk_type_distribution": dict(sorted(chunk_types.items())),
+        "duplicate_content_ratio": round(duplicate_chunks / total, 4),
+        "overlap_pair_ratio": round(overlap_pairs / adjacent_pairs, 4) if adjacent_pairs else 0.0,
+        "overlap_mean_chars": round(overlap_total_chars / overlap_pairs, 2) if overlap_pairs else 0.0,
+        "sentence_end_ratio_non_last": round(sentence_end_ok / non_last_chunks, 4)
+        if non_last_chunks
+        else 0.0,
+    }
+
+
 class ProductionKnowledgeTarget:
     kind = "production_knowledge"
     is_production = True
@@ -586,6 +699,22 @@ class ProductionKnowledgeTarget:
         self._chunk_size = int(index.get("chunk_size") or settings.chunk_size)
         self._chunk_overlap = int(index.get("chunk_overlap") or settings.chunk_overlap)
         self._chunker_version = str(index.get("chunker_version") or "splitter-v1")
+        self._parser_version = str(index.get("parser_version") or "document-ir-v2")
+        self._chunk_target_tokens = int(
+            index["chunk_target_tokens"]
+            if index.get("chunk_target_tokens") is not None
+            else getattr(settings, "knowledge_chunk_target_tokens", 500)
+        )
+        self._chunk_max_tokens = int(
+            index["chunk_max_tokens"]
+            if index.get("chunk_max_tokens") is not None
+            else getattr(settings, "knowledge_chunk_max_tokens", 800)
+        )
+        self._chunk_overlap_tokens = int(
+            index["chunk_overlap_tokens"]
+            if index.get("chunk_overlap_tokens") is not None
+            else getattr(settings, "knowledge_chunk_overlap_tokens", 50)
+        )
         self._include_title = bool(index.get("include_title", False))
         self._include_section_path = bool(index.get("include_section_path", False))
         self._index_version = str(index.get("index_version") or "v1").lower()
@@ -633,6 +762,7 @@ class ProductionKnowledgeTarget:
         self._agent_id = 0
         self._prepare_stats: dict[str, Any] = {}
         self.prepare_stats: dict[str, Any] = {}
+        self._chunk_stats: dict[str, Any] = {}
 
     async def _ensure_eval_owner(self, session: AsyncSession) -> int:
         row = await session.scalar(select(User).where(User.username == _EVAL_OWNER_USERNAME))
@@ -670,14 +800,20 @@ class ProductionKnowledgeTarget:
             payload["index_version"] = self._index_version
             payload["collection"] = self._collection
             payload["bm25_analyzer"] = self._bm25_analyzer
+        if self._chunker_version == "splitter-v2":
+            # 切分参数直接进入指纹: 不同 target/max/overlap 必须落在独立隔离 KB/索引
+            payload["chunk_target_tokens"] = int(self._chunk_target_tokens)
+            payload["chunk_max_tokens"] = int(self._chunk_max_tokens)
+            payload["chunk_overlap_tokens"] = int(self._chunk_overlap_tokens)
+            payload["parser_version"] = self._parser_version
         return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
     def _build_chunk_plan(self) -> list[dict[str, Any]]:
         opts = SplitOptions(chunk_size=self._chunk_size, chunk_overlap=self._chunk_overlap)
         v2_opts = StructuredSplitOptions(
-            target_tokens=int(getattr(self._settings, "knowledge_chunk_target_tokens", 500) or 500),
-            max_tokens=int(getattr(self._settings, "knowledge_chunk_max_tokens", 800) or 800),
-            overlap_tokens=int(getattr(self._settings, "knowledge_chunk_overlap_tokens", 50) or 50),
+            target_tokens=self._chunk_target_tokens,
+            max_tokens=self._chunk_max_tokens,
+            overlap_tokens=self._chunk_overlap_tokens,
             include_title=self._include_title,
             include_section_path=self._include_section_path,
         )
@@ -784,6 +920,8 @@ class ProductionKnowledgeTarget:
             await self._store.ensure_collection()
         plan = self._build_chunk_plan()
         total_chunks = len(plan)
+        chunk_stats = _chunk_quality_stats(plan, max_tokens=self._chunk_max_tokens)
+        self._chunk_stats = chunk_stats
         fp = self._index_fingerprint()
         kb_name = f"__eval__:{self._dataset_slug}:{self._dataset_version}:{fp}"
         async with self._sf() as session:
@@ -811,9 +949,14 @@ class ProductionKnowledgeTarget:
             "index_version": self._index_version,
             "collection": self._collection,
             "chunker_version": self._chunker_version,
+            "parser_version": self._parser_version,
             "include_title": self._include_title,
             "include_section_path": self._include_section_path,
             "bm25_analyzer": self._bm25_analyzer,
+            "chunk_target_tokens": self._chunk_target_tokens,
+            "chunk_max_tokens": self._chunk_max_tokens,
+            "chunk_overlap_tokens": self._chunk_overlap_tokens,
+            "chunk_stats": chunk_stats,
         }
         if reuse:
             build_stats["build_ms"] = int((time.perf_counter() - started) * 1000)
@@ -1075,7 +1218,11 @@ class ProductionKnowledgeTarget:
                 "embedding_dim": self._embed_dim,
                 "chunk_size": self._chunk_size,
                 "chunk_overlap": self._chunk_overlap,
+                "chunk_target_tokens": self._chunk_target_tokens,
+                "chunk_max_tokens": self._chunk_max_tokens,
+                "chunk_overlap_tokens": self._chunk_overlap_tokens,
                 "chunker_version": self._chunker_version,
+                "parser_version": self._parser_version,
                 "include_title": self._include_title,
                 "include_section_path": self._include_section_path,
                 "index_version": self._index_version,
@@ -1096,6 +1243,12 @@ class ProductionKnowledgeTarget:
             "packing": raw_trace.get("packing") or {},
             "postprocess": raw_trace.get("postprocess") or {},
             "candidate_doc_ids": candidate_docs,
+            "candidate_context_ids": list(raw_trace.get("candidate_context_ids") or []),
+            "candidate_chunk_ids": list(raw_trace.get("candidate_chunk_ids") or []),
+            "candidate_count": int(raw_trace.get("candidate_count") or 0),
+            "pre_rerank_top10": list(raw_trace.get("pre_rerank_top10") or []),
+            "rerank_input_count": int(raw_trace.get("rerank_input_count") or 0),
+            "rerank_scored_count": int(raw_trace.get("rerank_scored_count") or 0),
             "tenant": {
                 "owner_user_id": self._owner_user_id,
                 "agent_id": self._agent_id,

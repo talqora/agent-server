@@ -233,6 +233,16 @@ class KnowledgeRetriever:
             max_chars=int(getattr(self._settings, "knowledge_query_rewrite_max_chars", 300) or 300),
             history_turns=int(getattr(self._settings, "knowledge_query_rewrite_history_turns", 4) or 4),
             cache_ttl_s=int(getattr(self._settings, "knowledge_query_rewrite_cache_ttl_s", 3600) or 3600),
+            llm_model=str(getattr(self._settings, "knowledge_query_rewrite_model", "") or ""),
+            temperature=float(
+                getattr(self._settings, "knowledge_query_rewrite_temperature", 0.0)
+                if getattr(self._settings, "knowledge_query_rewrite_temperature", 0.0) is not None
+                else 0.0
+            ),
+            max_tokens=int(getattr(self._settings, "knowledge_query_rewrite_max_tokens", 512) or 512),
+            disable_thinking=bool(
+                getattr(self._settings, "knowledge_query_rewrite_disable_thinking", True)
+            ),
         )
         retrieval_query = processed.retrieval_query.strip() or text
         rewrite_ms = int((time.perf_counter() - t_rewrite) * 1000)
@@ -506,6 +516,29 @@ class KnowledgeRetriever:
         fusion_ms = int((time.perf_counter() - t_fusion) * 1000)
 
         candidate_doc_ids = list(dict.fromkeys(c.doc_id for c in ordered_candidates))
+        candidate_context_ids = [
+            (
+                f"{c.doc_id}#{int(c.row.chunk_index)}"
+                if getattr(c.row, "doc_id", "")
+                else f"src:{c.row.kb_id}:{c.row.source_type}:{c.row.source_id}#{int(c.row.chunk_index)}"
+            )
+            for c in ordered_candidates
+        ]
+        candidate_chunk_ids = [int(c.hit.chunk_id) for c in ordered_candidates]
+        candidate_count = len(ordered_candidates)
+        pre_rerank_top10 = [
+            {
+                "chunk_id": int(c.hit.chunk_id),
+                "doc_id": c.doc_id,
+                "context_id": (
+                    f"{c.doc_id}#{int(c.row.chunk_index)}"
+                    if getattr(c.row, "doc_id", "")
+                    else ""
+                ),
+                "score": round(float(c.fused_score), 6),
+            }
+            for c in ordered_candidates[: max(1, int(top_k))]
+        ]
         fused_top = [
             {
                 "chunk_id": c.hit.chunk_id,
@@ -522,6 +555,8 @@ class KnowledgeRetriever:
         t_rerank = time.perf_counter()
         rerank_trace: dict[str, Any] = {"used": False, "fallback": False, "error": None}
         rerank_score_by_id: dict[int, float] = {}
+        rerank_input_count = 0
+        rerank_scored_count = 0
         reranker = self._reranker
         rerank_cfg = opts.rerank
         if reranker is None and rerank_cfg is not None and rerank_cfg.enabled:
@@ -530,6 +565,7 @@ class KnowledgeRetriever:
             rerank_items: list[RerankItem] = []
             top_n = max(1, int(rerank_cfg.top_n or len(ordered_candidates)))
             rerank_pool = ordered_candidates[:top_n]
+            rerank_input_count = len(rerank_pool)
             orig_positions = {id(cand): idx for idx, cand in enumerate(ordered_candidates)}
             for cand in rerank_pool:
                 row = cand.row
@@ -546,6 +582,7 @@ class KnowledgeRetriever:
                 outcome = await reranker.rerank(retrieval_query, rerank_items, top_n=top_n)
                 order_map = {cid: idx for idx, cid in enumerate(outcome.ordered_chunk_ids)}
                 rerank_score_by_id = dict(outcome.scores)
+                rerank_scored_count = len(rerank_score_by_id)
                 reranked_pool = sorted(
                     rerank_pool,
                     key=lambda c: (
@@ -646,8 +683,8 @@ class KnowledgeRetriever:
             per_doc_max_chars=int(opts.per_doc_max_chars or 1200),
         )
         packed = pack_chunks(results, packer_opts)
+        packed_before_top_k = len(packed.chunks)
         results = list(packed.chunks[: max(1, int(top_k))])
-        # 旧 expand_context 行为(±3 相邻扩展+词面重排)保持兼容
         if expand_context and opts.adjacent_expand == 0 and results:
             query_terms = _lexical_terms(retrieval_query)
             source_groups = {}
@@ -697,6 +734,10 @@ class KnowledgeRetriever:
             results.sort(key=lambda item: item.score, reverse=True)
         pack_trace = packed.to_trace()
         pack_trace["returned_chunk_ids"] = [int(c.chunk_id) for c in results]
+        pack_trace["packed_before_top_k"] = int(packed_before_top_k)
+        pack_trace["truncated_by_top_k"] = max(0, int(packed_before_top_k) - len(results))
+        pack_trace["returned_chars"] = sum(len(str(c.content or "")) for c in results)
+        pack_trace["citation_count"] = len(packed.citations)
 
         # 8) trace 汇总(保留旧字段名,新增分阶段与降级字段)
         trace["timings_ms"] = {
@@ -723,6 +764,12 @@ class KnowledgeRetriever:
         trace["route_counts"] = {"dense": len(dense_hits), "bm25": len(bm25_hits)}
         trace["fused_top"] = fused_top
         trace["candidate_doc_ids"] = candidate_doc_ids
+        trace["candidate_context_ids"] = candidate_context_ids
+        trace["candidate_chunk_ids"] = candidate_chunk_ids
+        trace["candidate_count"] = int(candidate_count)
+        trace["pre_rerank_top10"] = pre_rerank_top10
+        trace["rerank_input_count"] = int(rerank_input_count)
+        trace["rerank_scored_count"] = int(rerank_scored_count)
         trace["hybrid_fallback"] = bm25_error is not None
         if bm25_error:
             trace["bm25_error"] = bm25_error

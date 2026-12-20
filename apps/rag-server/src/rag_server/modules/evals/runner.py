@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 import time
 from typing import Any
@@ -126,6 +127,49 @@ def _case_snapshot(case: dict[str, Any]) -> dict[str, Any]:
     return {key: case.get(key) for key in keys}
 
 
+def _apply_gold_evidence_override(
+    cases: list[dict[str, Any]], options: dict[str, Any]
+) -> dict[str, Any] | None:
+    """按 options.gold_evidence_override_path 加载派生证据金标并覆盖逐题 gold_evidence。
+
+    仅替换指标计算用的 case['gold_evidence']（派生版本/hash/覆盖数写入 run metrics），
+    不修改数据集文件与 case_snapshot。
+    """
+    path_text = str(options.get("gold_evidence_override_path") or "").strip()
+    if not path_text:
+        return None
+    from pathlib import Path
+
+    path = Path(path_text).expanduser()
+    if not path.is_file():
+        raise RuntimeError(f"gold_evidence_override_path 不存在: {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    derived_cases = dict(payload.get("cases") or {})
+    raw_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    covered = 0
+    for case in cases:
+        key = str(case.get("case_key") or "")
+        if key in derived_cases:
+            case["gold_evidence"] = list(derived_cases[key] or [])
+            covered += 1
+    meta = {
+        "applied": True,
+        "path": str(path),
+        "sha256": raw_sha,
+        "version": str(payload.get("version") or ""),
+        "derived_at": str(payload.get("derived_at") or ""),
+        "cases_in_file": len(derived_cases),
+        "cases_covered": covered,
+        "total_questions": len(cases),
+        "source_evidence_entries": int(payload.get("source_evidence_entries") or 0),
+        "matched_evidence_entries": int(payload.get("matched_evidence_entries") or 0),
+        "unmatched_evidence_entries": int(payload.get("unmatched_evidence_entries") or 0),
+        "coverage": payload.get("coverage"),
+        "evidence_policy": str(payload.get("evidence_policy") or ""),
+    }
+    return meta
+
+
 def _embedding_metrics_from_trace(trace: dict[str, Any]) -> dict[str, int]:
     retrieval = trace.get("retrieval") or {}
     query_embed = retrieval.get("query_embed") or {}
@@ -162,10 +206,28 @@ def _stage_metrics_from_trace(trace: dict[str, Any]) -> dict[str, Any]:
         "rewrite_tokens": int(query_processing.get("rewrite_tokens", 0) or 0),
         "rewrite_fallback": bool(query_processing.get("fallback_used")),
         "rewrite_latency_ms": int(timings.get("rewrite", query_processing.get("rewrite_latency_ms", 0)) or 0),
+        "rewrite_llm_used": bool(query_processing.get("llm_used")),
+        "rewrite_changed": bool(query_processing.get("changed")),
+        "rewrite_guard_ok": (
+            bool((query_processing.get("guard_result") or {}).get("ok"))
+            if query_processing
+            else None
+        ),
+        "rewrite_reason": str(query_processing.get("rewrite_reason") or ""),
+        "rewrite_llm_model": str(query_processing.get("llm_model") or ""),
         "query_type": str(query_processing.get("query_type") or ""),
         "citation_bounds_ok": bool(packing.get("citation_bounds_ok", False)) if packing else None,
         "packing_kept_count": int(packing.get("kept_count", 0) or 0),
         "packing_docs_covered": int(packing.get("docs_covered", 0) or 0),
+        "packing_input_count": int(packing.get("input_count", 0) or 0),
+        "packing_dedup_dropped": int(packing.get("dedup_dropped", 0) or 0),
+        "packing_doc_cap_dropped": int(packing.get("doc_cap_dropped", 0) or 0),
+        "packing_budget_dropped": int(packing.get("budget_dropped", 0) or 0),
+        "packing_budget_max_chars_dropped": int(packing.get("budget_max_chars_dropped", 0) or 0),
+        "packing_per_doc_budget_dropped": int(packing.get("per_doc_budget_dropped", 0) or 0),
+        "packing_truncated_by_top_k": int(packing.get("truncated_by_top_k", 0) or 0),
+        "packing_returned_chars": int(packing.get("returned_chars", 0) or 0),
+        "packing_mmr_reordered": bool(packing.get("mmr_reordered")),
     }
 
 
@@ -249,6 +311,9 @@ class AgentEvalRunner:
                 primary_metric = f"hit@{cutoff}"
 
             fixture = dict(dataset.fixture or {})
+            gold_override_meta = _apply_gold_evidence_override(
+                cases, dict(spec.get("options") or {})
+            )
             corpus = await self._repo.list_corpus(int(dataset.id)) if (
                 fixture.get("corpus_hash") or getattr(dataset, "corpus_hash", None)
             ) else []
@@ -369,6 +434,8 @@ class AgentEvalRunner:
                     "eval_spec": spec,
                 }
             )
+            if gold_override_meta is not None:
+                metrics["gold_evidence_override"] = gold_override_meta
             await self._repo.finish_run(run_id, metrics)
             logger.info(
                 "评测完成 run=%s task=%s primary=%s value=%s pass_rate=%s",
@@ -497,6 +564,7 @@ class AgentEvalRunner:
             }
         )
         candidate_doc_ids = [str(x) for x in (trace.get("candidate_doc_ids") or [])]
+        candidate_context_ids = [str(x) for x in (trace.get("candidate_context_ids") or [])]
         gold_doc_ids = [
             str(item.get("doc_id") if isinstance(item, dict) else item)
             for item in gold_docs
@@ -505,6 +573,38 @@ class AgentEvalRunner:
         if gold_doc_ids:
             metrics["candidate_doc_count"] = len(candidate_doc_ids)
             metrics["candidate_gold_hit"] = bool(set(candidate_doc_ids) & set(gold_doc_ids))
+            metrics["candidate_doc_recall"] = round(
+                len(set(candidate_doc_ids) & set(gold_doc_ids)) / len(set(gold_doc_ids)), 4
+            )
+        if gold_evidence:
+            ev_docs = {str(ev.get("doc_id") or "") for ev in gold_evidence if isinstance(ev, dict)}
+            ev_ctxs = {
+                str(ev.get("context_id") or "")
+                for ev in gold_evidence
+                if isinstance(ev, dict) and ev.get("context_id")
+            }
+            ev_docs.discard("")
+            ev_ctxs.discard("")
+            metrics["candidate_evidence_hit"] = bool(
+                (set(candidate_doc_ids) & ev_docs) or (set(candidate_context_ids) & ev_ctxs)
+            )
+            metrics["candidate_evidence_doc_hit"] = bool(set(candidate_doc_ids) & ev_docs)
+        top_ctx = retrieval_contexts[:10]
+        top_doc_ids = [str(ctx.get("doc_id") or "") for ctx in top_ctx]
+        top_chunk_ids = [ctx.get("chunk_id") for ctx in top_ctx if ctx.get("chunk_id") is not None]
+        doc_counts: dict[str, int] = {}
+        for doc_id in top_doc_ids:
+            if doc_id:
+                doc_counts[doc_id] = doc_counts.get(doc_id, 0) + 1
+        metrics["returned_count"] = len(retrieval_contexts)
+        metrics["distinct_docs_top10"] = len(doc_counts)
+        metrics["max_chunks_per_doc_top10"] = max(doc_counts.values(), default=0)
+        metrics["duplicate_chunk_rate_top10"] = (
+            round(1 - len(set(top_chunk_ids)) / len(top_chunk_ids), 4) if top_chunk_ids else 0.0
+        )
+        metrics["candidate_count"] = int(trace.get("candidate_count") or len(candidate_doc_ids))
+        metrics["rerank_input_count"] = int(trace.get("rerank_input_count") or 0)
+        metrics["rerank_scored_count"] = int(trace.get("rerank_scored_count") or 0)
 
         if retrieval_error:
             passed = False

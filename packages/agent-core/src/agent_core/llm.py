@@ -92,6 +92,8 @@ class LlmClient:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
+        model: str | None = None,
+        extra_body: dict[str, Any] | None = None,
     ) -> ChatResult:
         """非流式 chat,额外返回 prompt/completion tokens 与端到端耗时。"""
         kwargs: dict[str, Any] = {}
@@ -99,10 +101,12 @@ class LlmClient:
             kwargs["temperature"] = temperature
         if max_tokens is not None:
             kwargs["max_tokens"] = int(max_tokens)
+        if extra_body:
+            kwargs["extra_body"] = extra_body
         await self._ensure_quota()
         start = time.perf_counter()
         resp = await self._client.chat.completions.create(
-            model=self.chat_model, messages=list(messages), stream=False, **kwargs
+            model=model or self.chat_model, messages=list(messages), stream=False, **kwargs
         )
         latency_ms = max(0, int((time.perf_counter() - start) * 1000))
         prompt, completion = self._usage_of(resp)
@@ -120,10 +124,16 @@ class LlmClient:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
+        model: str | None = None,
+        extra_body: dict[str, Any] | None = None,
     ) -> str:
         """非流式 chat,返回 assistant 文本。temperature 不传则由模型侧默认(0-2)。"""
         result = await self.chat_with_usage(
-            messages, temperature=temperature, max_tokens=max_tokens
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            model=model,
+            extra_body=extra_body,
         )
         return result.content
 

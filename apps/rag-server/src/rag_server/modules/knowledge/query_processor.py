@@ -13,12 +13,20 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
+
+LLM_REWRITE_SYSTEM_PROMPT = (
+    "你是检索查询改写器。只输出 JSON,不要解释。规则:保留否定词/数字/实体/引号;"
+    "不得引入原文没有的事实;仅当需要消解指代/口语/错别字/跨语言时改写;"
+    '输出格式:{"query_type":"...","standalone_query":"...","variants":[],'
+    '"constraints":{"negations":[],"entities":[],"numbers":[]},"reason":"...","confidence":0.0}'
+)
 
 _MENTION_RE = re.compile(r"(?:^|\s)@[\w\u4e00-\u9fff][\w\u4e00-\u9fff.\-]*")
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -89,6 +97,7 @@ class ProcessedQuery:
     rewrite_calls: int = 0
     history_used: int = 0
     llm_used: bool = False
+    llm_model: str = ""
 
     @property
     def query_hash(self) -> str:
@@ -106,12 +115,14 @@ class ProcessedQuery:
             "rewrite_reason": self.reason,
             "guard_result": dict(self.guard_result),
             "fallback_used": bool(self.fallback_used),
+            "changed": bool(self.retrieval_query != self.original),
             "variants_count": len(self.variants),
             "rewrite_latency_ms": int(self.latency_ms),
             "rewrite_tokens": int(self.tokens),
             "rewrite_calls": int(self.rewrite_calls),
             "history_used": int(self.history_used),
             "llm_used": bool(self.llm_used),
+            "llm_model": self.llm_model,
             "constraints": dict(self.constraints),
         }
         if include_text:
@@ -316,6 +327,20 @@ def _parse_llm_json(content: str) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def _filter_chat_kwargs(chat_fn: Any, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """只传目标 chat 函数支持的参数(兼容测试 FakeLLM 只接受 messages)。"""
+    if not kwargs:
+        return {}
+    try:
+        sig = inspect.signature(chat_fn)
+    except (TypeError, ValueError):
+        return kwargs
+    params = sig.parameters
+    if any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return kwargs
+    return {k: v for k, v in kwargs.items() if k in params}
+
+
 async def llm_rewrite(
     query: str,
     *,
@@ -324,28 +349,37 @@ async def llm_rewrite(
     timeout_ms: int = 1500,
     max_chars: int = 300,
     model: str = "",
+    temperature: float = 0.0,
+    max_tokens: int = 512,
+    disable_thinking: bool = True,
 ) -> tuple[str, str, list[str], int, int]:
     """L1 受控 LLM 改写:严格 JSON 输出 + 超时 + 守卫;返回 (改写, 原因, 变体, tokens, calls)。"""
     if llm is None:
         return query, "llm_unavailable", [], 0, 0
-    system = (
-        "你是检索查询改写器。只输出 JSON,不要解释。规则:保留否定词/数字/实体/引号;"
-        "不得引入原文没有的事实;仅当需要消解指代/口语/错别字/跨语言时改写;"
-        '输出格式:{"query_type":"...","standalone_query":"...","variants":[],'
-        '"constraints":{"negations":[],"entities":[],"numbers":[]},"reason":"...","confidence":0.0}'
-    )
+    system = LLM_REWRITE_SYSTEM_PROMPT
     history_text = "\n".join(
         f"{item.get('role', 'user')}: {str(item.get('content') or '')[:300]}"
         for item in list(history or [])[-6:]
     )
     user = f"历史:\n{history_text or '(无)'}\n当前问题:\n{query}"
+    chat_options: dict[str, Any] = {
+        "temperature": float(temperature),
+        "max_tokens": int(max_tokens),
+    }
+    if model:
+        chat_options["model"] = str(model)
+    if disable_thinking:
+        # Ollama OpenAI 兼容端点: think=false 关闭思考模式(非 Ollama 服务忽略 extra_body)
+        chat_options["extra_body"] = {"think": False}
+    call_kwargs = _filter_chat_kwargs(llm.chat, chat_options)
     try:
         chat_out = await asyncio.wait_for(
             llm.chat(
                 [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
-                ]
+                ],
+                **call_kwargs,
             ),
             timeout=max(0.1, timeout_ms / 1000.0),
         )
@@ -496,6 +530,9 @@ async def aprocess_query(
     history_turns: int = 4,
     cache_ttl_s: int = 3600,
     llm_model: str = "",
+    temperature: float = 0.0,
+    max_tokens: int = 512,
+    disable_thinking: bool = True,
 ) -> ProcessedQuery:
     """异步查询处理入口:支持 mode=llm 的受控改写 + 缓存 + 守卫回退。"""
     started = time.perf_counter()
@@ -526,7 +563,8 @@ async def aprocess_query(
             latency_ms=int((time.perf_counter() - started) * 1000),
         )
     base_reason = "question_segment_extracted" if extracted else "normalized_only"
-    cache_key = _rewrite_cache_key(segment, history_list, llm_model, max_chars)
+    effective_model = str(llm_model or getattr(llm, "chat_model", "") or "")
+    cache_key = _rewrite_cache_key(segment, history_list, effective_model, max_chars)
     now = time.time()
     cached = _REWRITE_CACHE.get(cache_key)
     if cached and cached[0] > now:
@@ -548,6 +586,7 @@ async def aprocess_query(
             rewrite_calls=0,
             history_used=len(history_list) if _PRONOUN_RE.search(segment) else 0,
             llm_used=cached_result.llm_used,
+            llm_model=cached_result.llm_model,
         )
     rewritten, rewrite_reason, variants, tokens, calls = await llm_rewrite(
         segment,
@@ -555,12 +594,16 @@ async def aprocess_query(
         llm=llm,
         timeout_ms=timeout_ms,
         max_chars=max_chars,
-        model=llm_model,
+        model=effective_model,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        disable_thinking=disable_thinking,
     )
     llm_used = calls > 0 and rewrite_reason != "llm_timeout" and not rewrite_reason.startswith("llm_error")
     retrieval_query = segment
     reason = base_reason
     fallback_used = False
+    error_markers = ("llm_timeout", "llm_unavailable", "llm_parse_failed", "llm_empty_query", "llm_too_long")
     if rewritten != segment:
         guard = check_guard(segment, rewritten, max_chars=max(max_chars, len(segment) * 2))
         if guard["ok"]:
@@ -570,9 +613,12 @@ async def aprocess_query(
             fallback_used = True
             variants = []
             reason = f"{base_reason}+llm_guard_failed:{','.join(guard['failures'][:3])}"
-    elif rewrite_reason != "no_rewrite_rule_matched":
+    elif rewrite_reason in error_markers or rewrite_reason.startswith("llm_error"):
         fallback_used = True
         reason = f"{base_reason}+llm:{rewrite_reason}"
+    else:
+        # LLM 正常返回且判定无需改写(standalone_query 与原 query 相同)不算回退
+        reason = f"{base_reason}+llm:unchanged:{rewrite_reason}"
     guard_result = check_guard(
         retrieval_query, retrieval_query, max_chars=max(max_chars, len(retrieval_query) * 2)
     )
@@ -593,6 +639,7 @@ async def aprocess_query(
         rewrite_calls=calls,
         history_used=len(history_list) if _PRONOUN_RE.search(segment) else 0,
         llm_used=llm_used,
+        llm_model=effective_model,
     )
     if calls > 0 and cache_ttl_s > 0:
         if len(_REWRITE_CACHE) >= _REWRITE_CACHE_MAX:

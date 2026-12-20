@@ -100,11 +100,22 @@ def pack_chunks(chunks: Sequence[Any], options: PackerOptions | None = None) -> 
     stats: dict[str, Any] = {
         "input_count": input_count,
         "dedup_dropped": 0,
+        "duplicate_chunk_id_dropped": 0,
+        "duplicate_content_dropped": 0,
         "doc_cap_dropped": 0,
         "budget_dropped": 0,
+        "budget_max_chars_dropped": 0,
+        "per_doc_budget_dropped": 0,
+        "mmr_reordered": False,
         "kept_count": 0,
         "docs_covered": 0,
         "citation_bounds_ok": False,
+        "dedup_enabled": bool(opts.dedup_enabled),
+        "max_chunks_per_doc": int(opts.max_chunks_per_doc or 0),
+        "mmr_enabled": bool(opts.mmr_enabled),
+        "mmr_lambda": float(opts.mmr_lambda),
+        "budget_max_chars": int(opts.budget_max_chars or 0),
+        "per_doc_max_chars": int(opts.per_doc_max_chars or 0),
     }
     # 1) 去重:同 chunk_id 或同文档内相同正文只保留一次
     seen_ids: set[int] = set()
@@ -116,10 +127,12 @@ def pack_chunks(chunks: Sequence[Any], options: PackerOptions | None = None) -> 
         ch = _content_hash(str(getattr(chunk, "content", "") or ""))
         if cid and cid in seen_ids:
             stats["dedup_dropped"] += 1
+            stats["duplicate_chunk_id_dropped"] += 1
             dropped.append({"chunk_id": cid, "reason": "duplicate_chunk_id"})
             continue
         if opts.dedup_enabled and (dk, ch) in seen_hashes:
             stats["dedup_dropped"] += 1
+            stats["duplicate_content_dropped"] += 1
             dropped.append({"chunk_id": cid, "reason": "duplicate_content"})
             continue
         if cid:
@@ -145,6 +158,7 @@ def pack_chunks(chunks: Sequence[Any], options: PackerOptions | None = None) -> 
 
     # 3) 可选 MMR 多样性重排(按 token Jaccard 去冗余;默认关闭)
     if opts.mmr_enabled and len(capped) > 1:
+        stats["mmr_reordered"] = True
         remaining = list(capped)
         selected: list[Any] = []
         lam = float(opts.mmr_lambda)
@@ -189,6 +203,7 @@ def pack_chunks(chunks: Sequence[Any], options: PackerOptions | None = None) -> 
             dk = _doc_key(chunk)
             if kept and used + piece_len > opts.budget_max_chars:
                 stats["budget_dropped"] += 1
+                stats["budget_max_chars_dropped"] += 1
                 dropped.append(
                     {
                         "chunk_id": int(getattr(chunk, "chunk_id", 0) or 0),
@@ -198,6 +213,7 @@ def pack_chunks(chunks: Sequence[Any], options: PackerOptions | None = None) -> 
                 continue
             if kept and opts.per_doc_max_chars > 0 and doc_chars.get(dk, 0) >= opts.per_doc_max_chars:
                 stats["budget_dropped"] += 1
+                stats["per_doc_budget_dropped"] += 1
                 dropped.append(
                     {
                         "chunk_id": int(getattr(chunk, "chunk_id", 0) or 0),

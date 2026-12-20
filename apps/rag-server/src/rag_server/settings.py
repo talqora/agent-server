@@ -139,6 +139,9 @@ class Settings(BaseServiceSettings):
     knowledge_query_rewrite_max_chars: int = 300
     knowledge_query_rewrite_cache_ttl_s: int = 3600
     knowledge_query_rewrite_history_turns: int = 4
+    knowledge_query_rewrite_temperature: float = 0.0
+    knowledge_query_rewrite_max_tokens: int = 512
+    knowledge_query_rewrite_disable_thinking: bool = True
     # Rerank(默认关闭;DashScope 兼容 API 或本地 lexical)
     knowledge_rerank_enabled: bool = False
     knowledge_rerank_provider: str = "dashscope"     # dashscope | local | lexical

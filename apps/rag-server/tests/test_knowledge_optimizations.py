@@ -166,6 +166,208 @@ async def test_async_query_rewrite_llm_guard_timeout_and_cache() -> None:
     assert timeout_out.fallback_used is True and "llm_timeout" in timeout_out.reason
 
 
+class _CaptureRewriteLLM:
+    def __init__(self, content: str) -> None:
+        self.content = content
+        self.kwargs: dict[str, Any] = {}
+        self.chat_model = "qwen3.5:4b"
+
+    async def chat(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+        self.kwargs = kwargs
+        return SimpleNamespace(content=self.content, prompt_tokens=7, completion_tokens=3)
+
+
+async def test_llm_rewrite_passes_model_params_and_unchanged_is_not_fallback() -> None:
+    same = '{"query_type":"fact_lookup","standalone_query":"Aspirin inhibits PGE2",' \
+           '"variants":[],"reason":"no_change_needed"}'
+    capture = _CaptureRewriteLLM(same)
+    out = await aprocess_query(
+        "Aspirin inhibits PGE2",
+        mode="llm",
+        llm=capture,
+        llm_model="qwen3.5:4b",
+        temperature=0.0,
+        max_tokens=512,
+        disable_thinking=True,
+    )
+    assert capture.kwargs.get("model") == "qwen3.5:4b"
+    assert capture.kwargs.get("temperature") == 0.0
+    assert capture.kwargs.get("max_tokens") == 512
+    assert capture.kwargs.get("extra_body") == {"think": False}
+    assert out.retrieval_query == "Aspirin inhibits PGE2"
+    assert out.fallback_used is False
+    assert "unchanged" in out.reason
+    assert out.llm_used is True and out.tokens == 10
+    trace = out.to_trace(include_text=True)
+    assert trace["llm_model"] == "qwen3.5:4b" and trace["changed"] is False
+
+
+def test_eval_spec_preserves_zero_overlap_and_records_postprocess_rewrite_fields() -> None:
+    dataset_row = SimpleNamespace(slug="beir-scifact", version="1.1", schema_version="3.0", task="retrieval", status="capability", language="en")
+    fixture = {
+        "retrieval": {"k_values": [1, 3, 5, 10], "retrieval_cutoff": 10},
+        "primary_metric": "ndcg@10",
+        "seed_hash": "hash",
+        "corpus_count": 10,
+    }
+    llm = SimpleNamespace(chat_model="qwen3.5:9b", embed_model="qwen3-embedding:0.6b")
+    settings = SimpleNamespace(
+        chunk_size=800,
+        chunk_overlap=100,
+        milvus_collection="c",
+        milvus_vector_size=1024,
+        knowledge_chunk_target_tokens=500,
+        knowledge_chunk_max_tokens=800,
+        knowledge_chunk_overlap_tokens=50,
+        knowledge_bm25_analyzer="english",
+        knowledge_query_rewrite_model="qwen3.5:4b",
+        knowledge_query_rewrite_timeout_ms=2000,
+        knowledge_query_rewrite_max_chars=300,
+        knowledge_query_rewrite_history_turns=4,
+        knowledge_query_rewrite_cache_ttl_s=3600,
+        knowledge_query_rewrite_temperature=0.0,
+        knowledge_query_rewrite_max_tokens=512,
+        knowledge_query_rewrite_disable_thinking=True,
+        eval_case_concurrency=1,
+        eval_answer_temperature=0.0,
+        rag_top_k=6,
+    )
+    spec = build_eval_spec(
+        dataset_row=dataset_row,
+        fixture=fixture,
+        cases=[{"case_key": "1"}],
+        adapter="production_knowledge",
+        effective_adapter="production_knowledge",
+        options={
+            "mode": "hybrid",
+            "chunker_version": "splitter-v2",
+            "include_title": True,
+            "include_section_path": True,
+            "chunk_target_tokens": 500,
+            "chunk_max_tokens": 800,
+            "chunk_overlap_tokens": 0,
+            "packing_enabled": True,
+            "packing_max_chars": 2000,
+            "per_doc_max_chars": 1200,
+            "query_rewrite_mode": "llm",
+        },
+        trials=1,
+        llm=llm,
+        settings=settings,
+    )
+    assert spec["index"]["chunk_overlap_tokens"] == 0
+    assert spec["index"]["chunk_target_tokens"] == 500
+    assert spec["postprocess"]["per_doc_max_chars"] == 1200
+    assert spec["postprocess"]["mmr_lambda"] == 0.7
+    assert spec["query"]["rewrite_model"] == "qwen3.5:4b"
+    assert spec["query"]["rewrite_timeout_ms"] == 2000
+    assert spec["query"]["rewrite_max_tokens"] == 512
+    assert spec["query"]["rewrite_disable_thinking"] is True
+    assert len(spec["query"]["rewrite_prompt_sha"]) == 16
+    assert spec["generation"]["answer_model"] == "qwen3.5:9b"
+
+
+def test_production_target_chunk_plan_uses_spec_chunk_params(tmp_path: Any) -> None:
+    from rag_server.modules.evals.targets import ProductionKnowledgeTarget
+    from rag_server.modules.knowledge.parser import parse_to_document
+    from rag_server.modules.knowledge.splitter import StructuredSplitOptions, split_document
+
+    text = " ".join(f"Sentence number {i} discusses biomaterials in detail." for i in range(30))
+    corpus = [{"id": "d1", "title": "Doc Title", "text": text}]
+    spec = {
+        "index": {
+            "chunker_version": "splitter-v2",
+            "parser_version": "document-ir-v2",
+            "chunk_target_tokens": 60,
+            "chunk_max_tokens": 100,
+            "chunk_overlap_tokens": 10,
+            "include_title": True,
+            "include_section_path": True,
+            "index_version": "v1",
+        },
+        "retrieval": {"mode": "dense"},
+    }
+    settings = SimpleNamespace(
+        chunk_size=800,
+        chunk_overlap=100,
+        knowledge_chunk_target_tokens=999,
+        knowledge_chunk_max_tokens=999,
+        knowledge_chunk_overlap_tokens=999,
+        milvus_vector_size=1024,
+        eval_vector_cache_dir=str(tmp_path),
+        knowledge_bm25_analyzer="english",
+        knowledge_rerank_enabled=False,
+        milvus_collection="c",
+    )
+    llm = SimpleNamespace(embed_model="qwen3-embedding:0.6b")
+    target = ProductionKnowledgeTarget(
+        llm=llm,
+        settings=settings,  # type: ignore[arg-type]
+        session_factory=None,  # type: ignore[arg-type]
+        knowledge_repo=None,  # type: ignore[arg-type]
+        agent_repo=None,  # type: ignore[arg-type]
+        store=None,  # type: ignore[arg-type]
+        corpus=corpus,
+        fixture={},
+        spec=spec,
+        dataset_slug="fp-test",
+        dataset_version="1.0",
+        dataset_seed_hash="seed",
+    )
+    plan = target._build_chunk_plan()
+    expected = split_document(
+        parse_to_document(text.encode(), "d1.md", title="Doc Title"),
+        StructuredSplitOptions(target_tokens=60, max_tokens=100, overlap_tokens=10, include_title=True, include_section_path=True),
+    )
+    assert [p["content"] for p in plan] == [d.content for d in expected]
+    assert [p["search_text"] for p in plan] == [d.search_text for d in expected]
+    fp_a = target._index_fingerprint()
+    spec2 = {**spec, "index": {**spec["index"], "chunk_max_tokens": 120}}
+    target2 = ProductionKnowledgeTarget(
+        llm=llm,
+        settings=settings,  # type: ignore[arg-type]
+        session_factory=None,  # type: ignore[arg-type]
+        knowledge_repo=None,  # type: ignore[arg-type]
+        agent_repo=None,  # type: ignore[arg-type]
+        store=None,  # type: ignore[arg-type]
+        corpus=corpus,
+        fixture={},
+        spec=spec2,
+        dataset_slug="fp-test",
+        dataset_version="1.0",
+        dataset_seed_hash="seed",
+    )
+    assert target2._index_fingerprint() != fp_a
+
+
+async def test_gold_evidence_override_applies_derived_quotes(tmp_path: Any) -> None:
+    import json as _json
+
+    from rag_server.modules.evals.runner import _apply_gold_evidence_override
+
+    path = tmp_path / "gold_evidence_v2.json"
+    path.write_text(
+        _json.dumps(
+            {
+                "version": "v2-test",
+                "derived_at": "2026-12-20T00:00:00+08:00",
+                "source_evidence_entries": 2,
+                "matched_evidence_entries": 1,
+                "unmatched_evidence_entries": 1,
+                "coverage": 0.5,
+                "evidence_policy": "quote-only",
+                "cases": {"1": [{"doc_id": "d1", "quote": "q1"}]},
+            }
+        ),
+        encoding="utf-8",
+    )
+    cases = [{"case_key": "1", "gold_evidence": [{"doc_id": "d1", "chunk_index": 9}]}, {"case_key": "2", "gold_evidence": [{"doc_id": "d2"}]}]
+    meta = _apply_gold_evidence_override(cases, {"gold_evidence_override_path": str(path)})
+    assert meta is not None and meta["cases_covered"] == 1 and meta["matched_evidence_entries"] == 1
+    assert cases[0]["gold_evidence"] == [{"doc_id": "d1", "quote": "q1"}]
+    assert cases[1]["gold_evidence"] == [{"doc_id": "d2"}]
+
+
 # ── 后处理/打包 ──
 
 
