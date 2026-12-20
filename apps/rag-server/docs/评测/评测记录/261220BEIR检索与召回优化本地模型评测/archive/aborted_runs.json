@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-20T19:33:40+08:00",
+  "runs": [
+    {
+      "runId": 112,
+      "label": "local_rerank_k50_tn50_doc1",
+      "reason": "初版 llama-server 未显式 -dev MTL0/-ngl all 且 -b/-ub 512，CPU 路径过慢；人工要求中止并在 DB error_msg 记 ABORTED，但 worker 最终仍落库 status=completed、300/300 条且 296 条 rerank_fallback（质量失真），已人工排除，不纳入官方 18 run；改为显式 Metal+2048 batch 后重跑为 #114",
+      "excluded": true,
+      "rerunAs": 114
+    },
+    {
+      "runId": 113,
+      "label": "local_rerank_k50_tn50_doc1",
+      "reason": "并发 5 下本地 rerank 出现 timeout after 3000ms fallback；人工要求中止并在 DB error_msg 记 ABORTED，但 worker 最终仍落库 status=completed、300/300 条且 298 条 rerank_fallback（质量失真），已人工排除，不纳入官方 18 run；改 EVAL_CASE_CONCURRENCY=1 后重跑为 #114",
+      "excluded": true,
+      "rerunAs": 114
+    }
+  ]
+}

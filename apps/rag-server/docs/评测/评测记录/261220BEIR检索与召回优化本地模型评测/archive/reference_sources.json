@@ -1,0 +1,160 @@
+{
+  "generatedAt": "2026-12-20T19:40:53+08:00",
+  "local_model_weights": {
+    "embedding": {
+      "name": "qwen3-embedding:0.6b",
+      "runtime": "Ollama",
+      "dim": 1024,
+      "quant": "Q8_0"
+    },
+    "rerank": {
+      "name": "Qwen3-Reranker-0.6B",
+      "file": "/Users/jaytu/models/Qwen3-Reranker-0.6B.Q8_0.gguf",
+      "bytes": 639153344,
+      "sha256": "6ddab39a36c6c87fdb76f0e5f05657012d5dbc97034c0983c157f17ef9f34d55",
+      "quant": "Q8_0"
+    }
+  },
+  "api_reference_runs": [
+    {
+      "runId": 45,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_45_report.json",
+      "reportSha256": "6b214406bd6c41ffeb1ea1657728f0e06b136172190cc840936247feb8906298",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_45_results.jsonl",
+      "resultsSha256": "47180e1a9d4a78ad17b0720f7864db417022a7fc6d11bf03f0f9ca8cf34bd54d"
+    },
+    {
+      "runId": 46,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_46_report.json",
+      "reportSha256": "03f3b0d977619a0efa8a35759c9265a00c9509d89485fe20cc088e0ae0a8f17b",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_46_results.jsonl",
+      "resultsSha256": "2d4096fbab241282b9267a275ce5b506f43de81fea4d2cff12e8da593b069169"
+    },
+    {
+      "runId": 49,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_49_report.json",
+      "reportSha256": "74607249e147cad414dc13a73472db6990d0cb01d016baf2262ba6fa3f48abc0",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_49_results.jsonl",
+      "resultsSha256": "58ca6ab13037d337e353bc6a87eb55acb45f52f7a4e6860ee18a2b9c1d0fea1e"
+    },
+    {
+      "runId": 56,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_56_report.json",
+      "reportSha256": "de17c6a3602812b18246740030c8050dbcfa33db07382087cd7fcfda8c6360ef",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_56_results.jsonl",
+      "resultsSha256": "be67bdda0afa744ada2a2bade134665862b29171f74fecfef6baf3be2bd01dc7"
+    },
+    {
+      "runId": 72,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_72_report.json",
+      "reportSha256": "82dc56cb0a01ce5807cd166973fffd0fbf3dfd6b7c07ccb09a04ca049818d9d2",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_72_results.jsonl",
+      "resultsSha256": "b4f0b8c4f6d20ff5308f017e36cdb676c243ece272cf7cc90da611cc06ac1b11"
+    },
+    {
+      "runId": 73,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_73_report.json",
+      "reportSha256": "100df2d5bf968d0c8b671d68049ded1246a754465d96360e58f3aa0562502173",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_73_results.jsonl",
+      "resultsSha256": "245eff472f2426d06a88150b731452c5185f662fc1dcd0e1dd726756a82ffda8"
+    },
+    {
+      "runId": 74,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_74_report.json",
+      "reportSha256": "ca4a2f134ecbb7dae4fd074cf8a87491b3d6565709655e95cf2d229188e73999",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_74_results.jsonl",
+      "resultsSha256": "b36e813dfd202d731ec9338a3f0dec2803d8f9e13408495d456ea29209632b80"
+    },
+    {
+      "runId": 75,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_75_report.json",
+      "reportSha256": "acb76c24f850eff569f0f4c8333ca051205d5c11bcfdcbf6d2e59fd2651c4920",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_75_results.jsonl",
+      "resultsSha256": "387085b1f8d20ccf84746543901a0035a4ce19d12a3859808cd96d9e2355a33d"
+    },
+    {
+      "runId": 76,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_76_report.json",
+      "reportSha256": "62598397de2c67cfef8a0e2877c20b1bb6b52eabacc312d65b9985d4962370a0",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_76_results.jsonl",
+      "resultsSha256": "fb4c2ecda07cd9757ff994058758a3c6bcfbfba249d6245ec70f57cf3befd422"
+    },
+    {
+      "runId": 77,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_77_report.json",
+      "reportSha256": "34ac86c9f59f1ea7e52da546b405a94e27946cc2d389a70c2d9e2882ec56be1e",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_77_results.jsonl",
+      "resultsSha256": "1734bb733fa8cf7d231a91945addc49adca187d522cf0899263e2e24e96eebd0"
+    },
+    {
+      "runId": 78,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_78_report.json",
+      "reportSha256": "8a1d8189e524b6f2bc218506a911211ff616d604b51ffccd45b592cf45f274fe",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_78_results.jsonl",
+      "resultsSha256": "30eab732b6623194586a105666488098c6f33c3632641c582ad5457598b8c264"
+    },
+    {
+      "runId": 89,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_89_report.json",
+      "reportSha256": "9752c26eea87e312104728b2817108451f1ef87c65735dd5118ed5605b5ad832",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_89_results.jsonl",
+      "resultsSha256": "1f4c5e8f239a9349782702f1c313d71a2877efac835d35df66a45a8e45fe94cc"
+    },
+    {
+      "runId": 90,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_90_report.json",
+      "reportSha256": "22fb1553219c500b4842c3765bc28a6b170617bc63b584369588cf380aec4ea1",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_90_results.jsonl",
+      "resultsSha256": "48022b7d5046f066876173ec18925bc1f44910c10040151542b06bb3069a295b"
+    },
+    {
+      "runId": 91,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_91_report.json",
+      "reportSha256": "41a4c76b4573c78909600485020b5b395c486197b119bb2214fe1ed6d23bcd22",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_91_results.jsonl",
+      "resultsSha256": "95aac39989321971a9f48fce84e2ed4a7ba796aede2f2f861f34819203c0105f"
+    },
+    {
+      "runId": 92,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_92_report.json",
+      "reportSha256": "84d99ea2b1f3dda062b558ce3d5dec21dd3e976275757309a43f1a31bfe6145e",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_92_results.jsonl",
+      "resultsSha256": "51f18aa94f7121d73c43fb0ed6586726b414b636f487403a274cfdd1a4fb360c"
+    },
+    {
+      "runId": 93,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_93_report.json",
+      "reportSha256": "8873e8cc64b3e9c4448bdadd88a66f83cefe43524d19825d9802ee4300997fb8",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_93_results.jsonl",
+      "resultsSha256": "a250e777ae0f32e1105e332c918710e44a6eae653c048445ef9f9ab9301e70eb"
+    },
+    {
+      "runId": 94,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_94_report.json",
+      "reportSha256": "89fa239a987c10ab6856a1712f34eb846d076fa31fc5ccc2763eb15e3ecbe3a2",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_94_results.jsonl",
+      "resultsSha256": "7539f49143179db727aa1f6576e7c7ab83c1046e3b7d469f673f48d1ea61952e"
+    },
+    {
+      "runId": 95,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_95_report.json",
+      "reportSha256": "899ffb8c584e9fcdda77f5dacdeb5b2a355c978fffa2a59750632b452afd07e8",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_95_results.jsonl",
+      "resultsSha256": "b22a693bdc0e7e840619b4409a82da21beccddd0bf70c002e20b023303796256"
+    },
+    {
+      "runId": 96,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_96_report.json",
+      "reportSha256": "ead9772c286f6379e06f9676513b06845080217cddafc1cb8f2b0f4943f153a0",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_96_results.jsonl",
+      "resultsSha256": "d69789a3d026b11deaca9b685d057ecc446079e64896c1045f4ba34d6c2d1999"
+    },
+    {
+      "runId": 97,
+      "reportPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_97_report.json",
+      "reportSha256": "12b41bbc55c9608f572dcfebbda4eb49debbd83043c8967d551bf0755f9e8074",
+      "resultsPath": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试/archive/run_97_results.jsonl",
+      "resultsSha256": "e9e25c0aec2e86edcee7e308172baf3f674cd0f90f63b985be7565524c029458"
+    }
+  ]
+}

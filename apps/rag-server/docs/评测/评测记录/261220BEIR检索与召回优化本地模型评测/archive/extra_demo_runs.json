@@ -1,0 +1,17 @@
+{
+  "note": "媒体采集过程中通过 monitor.html 真实创建的两个本地模型验证 run（配置同 local_hybrid_title_docagg/#108，仅用于真实创建/轮询录屏与截图演示，不计入官方 18 个本地 run 与 20 组配对对比）",
+  "runs": [
+    {
+      "runId": 125,
+      "label": "demo_local_hybrid_title_docagg_first_capture",
+      "status": "completed",
+      "reason": "第一次 capture_media 产生（截图命名冲突后重录，视频/截图采用 #126）"
+    },
+    {
+      "runId": 126,
+      "label": "demo_local_hybrid_title_docagg_capture",
+      "status": "completed",
+      "demoNdcg10": 0.7237
+    }
+  ]
+}

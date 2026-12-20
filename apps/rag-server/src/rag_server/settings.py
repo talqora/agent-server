@@ -141,7 +141,7 @@ class Settings(BaseServiceSettings):
     knowledge_query_rewrite_history_turns: int = 4
     # Rerank(默认关闭;DashScope 兼容 API 或本地 lexical)
     knowledge_rerank_enabled: bool = False
-    knowledge_rerank_provider: str = "dashscope"     # dashscope | lexical
+    knowledge_rerank_provider: str = "dashscope"     # dashscope | local | lexical
     knowledge_rerank_model: str = "qwen3-rerank"
     knowledge_rerank_base_url: str = (
         "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"

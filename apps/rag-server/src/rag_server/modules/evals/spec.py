@@ -139,6 +139,8 @@ def build_eval_spec(
         "concurrency": int(rerank_opts.get("concurrency") or 4),
         "doc_max_chars": int(rerank_opts.get("doc_max_chars") or 2000),
     }
+    if rerank_opts.get("base_url"):
+        rerank_spec["base_url"] = str(rerank_opts.get("base_url") or "")
     query_rewrite_mode = str(options.get("query_rewrite_mode") or "off")
     spec: dict[str, Any] = {
         "spec_version": "3",

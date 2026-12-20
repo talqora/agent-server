@@ -12,13 +12,14 @@ DashScope rerank HTTP 或本地 lexical 规则打分 → 校验返回下标与�
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import math
 import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, ClassVar, Protocol
 
 import httpx
 
@@ -50,7 +51,7 @@ class RerankQuotaError(RerankError):
 @dataclass(frozen=True)
 class RerankConfig:
     enabled: bool = False
-    provider: str = "dashscope"  # dashscope | lexical
+    provider: str = "dashscope"  # dashscope | local | lexical
     model: str = "qwen3-rerank"
     base_url: str = (
         "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"
@@ -69,6 +70,7 @@ class RerankConfig:
             "enabled": bool(self.enabled),
             "provider": self.provider,
             "model": self.model,
+            "base_url": self.base_url,
             "top_n": int(self.top_n),
             "timeout_ms": int(self.timeout_ms),
             "fail_open": bool(self.fail_open),
@@ -108,6 +110,8 @@ class RerankOutcome:
     tokens: int = 0
     calls: int = 0
     attempts: int = 0
+    cache_hits: int = 0
+    computed_docs: int = 0
 
     def to_trace(self) -> dict[str, Any]:
         return {
@@ -121,6 +125,8 @@ class RerankOutcome:
             "calls": int(self.calls),
             "attempts": int(self.attempts),
             "scored_count": len(self.scores),
+            "cache_hits": int(self.cache_hits),
+            "computed_docs": int(self.computed_docs),
         }
 
 
@@ -199,6 +205,8 @@ class LexicalReranker:
 class DashScopeReranker:
     """DashScope 文本 rerank HTTP 适配器(支持 qwen3-rerank / gte-rerank-v2)。"""
 
+    provider_name = "dashscope"
+
     def __init__(self, config: RerankConfig, *, client: httpx.AsyncClient | None = None) -> None:
         self.config = config
         self._semaphore = asyncio.Semaphore(max(1, int(config.concurrency or 4)))
@@ -230,6 +238,23 @@ class DashScopeReranker:
             return True, RerankError(f"rerank transient error: status={status_code} body={body[:200]}")
         return False, RerankError(f"rerank http error: status={status_code} body={body[:200]}")
 
+    def _request_payload(self, query: str, docs: list[str], limit: int) -> dict[str, Any]:
+        return {
+            "model": self.config.model,
+            "input": {"query": str(query or ""), "documents": docs},
+            "parameters": {"top_n": limit, "return_documents": False},
+        }
+
+    def _request_headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.config.api_key}",
+            "Content-Type": "application/json",
+        }
+
+    @staticmethod
+    def _extract_results(body: Any) -> Any:
+        return ((body.get("output") or {}).get("results")) if isinstance(body, dict) else None
+
     async def rerank(
         self, query: str, items: Sequence[RerankItem], *, top_n: int | None = None
     ) -> RerankOutcome:
@@ -240,22 +265,15 @@ class DashScopeReranker:
             return RerankOutcome(
                 ordered_chunk_ids=[],
                 used=True,
-                provider="dashscope",
+                provider=self.provider_name,
                 model=self.config.model,
                 latency_ms=0,
                 calls=0,
             )
         limit = max(1, min(int(top_n or self.config.top_n or len(items)), len(items)))
         docs = [item.text_for_rerank(self.config.doc_max_chars) for item in items]
-        payload: dict[str, Any] = {
-            "model": self.config.model,
-            "input": {"query": str(query or ""), "documents": docs},
-            "parameters": {"top_n": limit, "return_documents": False},
-        }
-        headers = {
-            "Authorization": f"Bearer {self.config.api_key}",
-            "Content-Type": "application/json",
-        }
+        payload = self._request_payload(query, docs, limit)
+        headers = self._request_headers()
         attempts = 0
         tokens = 0
         last_error: RerankError | None = None
@@ -301,7 +319,7 @@ class DashScopeReranker:
                 usage = body.get("usage") if isinstance(body, dict) else None
                 if isinstance(usage, dict):
                     tokens += int(usage.get("total_tokens", 0) or 0)
-                raw_results = ((body.get("output") or {}).get("results")) if isinstance(body, dict) else None
+                raw_results = self._extract_results(body)
                 if not isinstance(raw_results, list) or not raw_results:
                     last_error = RerankError("rerank empty results")
                     break
@@ -345,7 +363,7 @@ class DashScopeReranker:
                     scores=scores,
                     used=True,
                     fallback=False,
-                    provider="dashscope",
+                    provider=self.provider_name,
                     model=self.config.model,
                     latency_ms=int((time.perf_counter() - started) * 1000),
                     tokens=tokens,
@@ -355,6 +373,123 @@ class DashScopeReranker:
         raise last_error or RerankError("rerank failed")
 
 
+class LocalReranker(DashScopeReranker):
+    """本地 OpenAI/`llama.cpp` 风格 `/v1/rerank` 适配器(如 Qwen3-Reranker-0.6B)。
+
+    请求: `{"model", "query", "documents", "top_n"}`;
+    响应兼容 `{"results":[{"index","relevance_score"}], "usage":{...}}`(llama-server `/v1/rerank`)。
+    本地进程内按 (base_url, model, query, doc_text) 缓存确定性打分, 跨 run 复用同一 query/doc
+    时只对未缓存文档调用 llama-server; trace 记录 cache_hits/computed_docs 以便审计。
+    """
+
+    provider_name = "local"
+    _score_cache: ClassVar[dict[str, float]] = {}
+    _CACHE_LIMIT = 500_000
+
+    def _cache_key(self, query: str, doc: str) -> str:
+        return hashlib.sha256(
+            f"{self.config.base_url}|{self.config.model}|{query}|{doc}".encode()
+        ).hexdigest()
+
+    def _request_payload(self, query: str, docs: list[str], limit: int) -> dict[str, Any]:
+        return {
+            "model": self.config.model,
+            "query": str(query or ""),
+            "documents": docs,
+            "top_n": limit,
+        }
+
+    def _request_headers(self) -> dict[str, str]:
+        return {"Content-Type": "application/json"}
+
+    @staticmethod
+    def _extract_results(body: Any) -> Any:
+        if not isinstance(body, dict):
+            return None
+        return body.get("results") or ((body.get("output") or {}).get("results"))
+
+    async def rerank(
+        self, query: str, items: Sequence[RerankItem], *, top_n: int | None = None
+    ) -> RerankOutcome:
+        started = time.perf_counter()
+        if not items:
+            return RerankOutcome(
+                ordered_chunk_ids=[],
+                used=True,
+                provider=self.provider_name,
+                model=self.config.model,
+                latency_ms=0,
+                calls=0,
+            )
+        limit = max(1, min(int(top_n or self.config.top_n or len(items)), len(items)))
+        docs = [item.text_for_rerank(self.config.doc_max_chars) for item in items]
+        cached: dict[int, float] = {}
+        missing_positions: list[int] = []
+        missing_items: list[RerankItem] = []
+        for pos, (item, doc) in enumerate(zip(items, docs, strict=True)):
+            key = self._cache_key(str(query or ""), doc)
+            val = self._score_cache.get(key)
+            if val is None:
+                missing_positions.append(pos)
+                missing_items.append(
+                    RerankItem(
+                        chunk_id=pos,
+                        doc_id=item.doc_id,
+                        title=item.title,
+                        content=item.content,
+                        section_path=item.section_path,
+                    )
+                )
+            else:
+                cached[pos] = val
+        tokens = calls = attempts = 0
+        if missing_items:
+            outcome = await super().rerank(query, missing_items, top_n=limit)
+            tokens = int(outcome.tokens or 0)
+            calls = int(outcome.calls or 0)
+            attempts = int(outcome.attempts or 0)
+            for pos, score in outcome.scores.items():
+                if 0 <= int(pos) < len(docs):
+                    cached[int(pos)] = float(score)
+                self._score_cache[self._cache_key(str(query or ""), docs[int(pos)])] = float(score)
+            if len(self._score_cache) > self._CACHE_LIMIT:
+                # simple truncation: keep latter half to avoid unbounded memory
+                for k in list(self._score_cache.keys())[: self._CACHE_LIMIT // 2]:
+                    self._score_cache.pop(k, None)
+        scores: dict[int, float] = {}
+        valid = 0
+        for pos, item in enumerate(items):
+            score = cached.get(pos)
+            if score is None:
+                continue
+            valid += 1
+            scores[item.chunk_id] = float(score)
+        if valid == 0:
+            raise RerankError("rerank no valid scores")
+        order = sorted(
+            range(len(items)),
+            key=lambda i: (
+                -(cached.get(i, float("-inf"))),
+                i,
+            ),
+        )
+        ordered_ids = [items[i].chunk_id for i in order[:limit]]
+        return RerankOutcome(
+            ordered_chunk_ids=ordered_ids,
+            scores=scores,
+            used=True,
+            fallback=False,
+            provider=self.provider_name,
+            model=self.config.model,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            tokens=tokens,
+            calls=calls,
+            attempts=attempts,
+            cache_hits=len(docs) - len(missing_items),
+            computed_docs=len(missing_items),
+        )
+
+
 def build_reranker(config: RerankConfig) -> Reranker | None:
     """按配置构造 reranker;未启用返回 None。"""
     if not config.enabled:
@@ -362,6 +497,8 @@ def build_reranker(config: RerankConfig) -> Reranker | None:
     provider = str(config.provider or "dashscope").lower()
     if provider == "lexical":
         return LexicalReranker(config)
+    if provider == "local":
+        return LocalReranker(config)
     if provider == "dashscope":
         return DashScopeReranker(config)
     raise ValueError(f"不支持的 rerank provider: {provider}")

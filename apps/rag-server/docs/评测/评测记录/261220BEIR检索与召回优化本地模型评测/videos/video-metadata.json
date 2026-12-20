@@ -1,0 +1,26 @@
+{
+  "videos": [
+    {
+      "file": "01-local-model-batch-and-report-review.webm",
+      "runIds": [
+        126
+      ],
+      "scenario": "BEIR sandbox 本地模型验证 run（local_hybrid_title_docagg，同官方 local_hybrid_title_docagg/#108 配置；本地 qwen3-embedding:0.6b，无 rerank）",
+      "steps": [
+        "打开 monitor.html",
+        "点击创建并轮询本地 run（真实 POST /api/internal/agent-eval/runs）",
+        "运行中截图 12-monitor-running.png",
+        "轮询到 completed 截图 13-monitor-completed.png（nDCG 72.37%）",
+        "连续浏览总览/差距/延迟/模型/本地最佳 run #124/逐题证据案例/配对明细/归档页"
+      ],
+      "durationSeconds": 22.6,
+      "width": 1440,
+      "height": 900,
+      "bytes": 5465162,
+      "sha256": "9ab2bdc5709edef92ac759196929de59dda0c7eec621bdac12fc33cbc8f122a8",
+      "codec": "VP9/WebM (Chromium recordVideo; Chromium 验证可解码 duration=22.6s readyState=4 error=null)",
+      "notCropped": true,
+      "note": "未裁剪/未拼接/未遮盖；仅展示真实 run 完成与真实归档页；#126 为演示验证 run，不计入官方 18 run；官方 18 run 均已完成并独立归档。"
+    }
+  ]
+}

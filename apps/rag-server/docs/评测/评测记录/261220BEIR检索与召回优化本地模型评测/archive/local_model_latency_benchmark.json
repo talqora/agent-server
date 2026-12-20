@@ -1,0 +1,135 @@
+{
+  "generatedAt": "2026-12-20T19:34:27+08:00",
+  "embedding": {
+    "concurrency_1": {
+      "n": 30,
+      "latency_ms": {
+        "n": 30,
+        "avg": 105.0,
+        "p50": 18.7,
+        "p95": 23.6,
+        "max": 2595.3
+      },
+      "wall_ms": 3152.6,
+      "tokens_total": 1429,
+      "note": "Ollama qwen3-embedding:0.6b 1024d direct /v1/embeddings; unique suffix avoids cache"
+    },
+    "concurrency_5": {
+      "n": 30,
+      "latency_ms": {
+        "n": 30,
+        "avg": 73.5,
+        "p50": 78.3,
+        "p95": 79.9,
+        "max": 80.1
+      },
+      "wall_ms": 473.2,
+      "tokens_total": 1429,
+      "note": "Ollama qwen3-embedding:0.6b 1024d direct /v1/embeddings; unique suffix avoids cache"
+    }
+  },
+  "rerank": {
+    "concurrency_1": {
+      "n": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 847.4,
+        "p50": 838.6,
+        "p95": 899.3,
+        "max": 916.2
+      },
+      "wall_ms": 16949.6,
+      "tokens_total": 189840,
+      "tokens_per_req": 9492.0,
+      "top1_score_range": [
+        2.3707487343926914e-05,
+        0.16468288004398346
+      ],
+      "note": "llama-server Qwen3-Reranker-0.6B /v1/rerank; 40 docs x <=700 chars, top_n=40; no client-side cache (直接 HTTP)"
+    },
+    "concurrency_5": {
+      "n": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 3751.1,
+        "p50": 4159.9,
+        "p95": 4276.8,
+        "max": 4312.9
+      },
+      "wall_ms": 16649.5,
+      "tokens_total": 189840,
+      "tokens_per_req": 9492.0,
+      "top1_score_range": [
+        2.3707487343926914e-05,
+        0.16468288004398346
+      ],
+      "note": "llama-server Qwen3-Reranker-0.6B /v1/rerank; 40 docs x <=700 chars, top_n=40; no client-side cache (直接 HTTP)"
+    }
+  },
+  "api_reference_261219_cold_latency": {
+    "hybrid_doc1_c1": {
+      "n": 30,
+      "total_ms": {
+        "avg": 439.4,
+        "p50": 400.1,
+        "p95": 792.1,
+        "max": 804.5
+      },
+      "embed_ms": {
+        "avg": 173.6,
+        "p50": 149.0,
+        "p95": 403.0,
+        "max": 465.0
+      },
+      "rerank_ms": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      }
+    },
+    "hybrid_doc1_c5": {
+      "n": 30,
+      "total_ms": {
+        "avg": 481.4,
+        "p50": 404.5,
+        "p95": 612.0,
+        "max": 614.0
+      },
+      "embed_ms": {
+        "avg": 194.7,
+        "p50": 159.0,
+        "p95": 328.0,
+        "max": 385.0
+      },
+      "rerank_ms": {
+        "avg": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      }
+    },
+    "hybrid_doc1_rerank_c1": {
+      "n": 20,
+      "total_ms": {
+        "avg": 802.5,
+        "p50": 781.2,
+        "p95": 999.6,
+        "max": 1139.6
+      },
+      "embed_ms": {
+        "avg": 178.9,
+        "p50": 191.0,
+        "p95": 264.0,
+        "max": 272.0
+      },
+      "rerank_ms": {
+        "avg": 312.9,
+        "p50": 300.0,
+        "p95": 513.0,
+        "max": 545.0
+      }
+    }
+  },
+  "api_reference_note": "API 冷查询基准来自 261219BEIR检索与召回优化测试/archive/cold_query_latency.json（生产 KB38 + 真实 text-embedding-v4/qwen3-rerank，无缓存）"
+}

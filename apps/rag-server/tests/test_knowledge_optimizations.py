@@ -23,6 +23,7 @@ from rag_server.modules.knowledge.query_processor import (
 from rag_server.modules.knowledge.rerank import (
     DashScopeReranker,
     LexicalReranker,
+    LocalReranker,
     RerankConfig,
     RerankError,
     RerankItem,
@@ -248,6 +249,54 @@ def test_lexical_reranker_and_dashscope_mock_transport() -> None:
     res = asyncio.run(run())
     assert res.ordered_chunk_ids == [2, 1]
     assert res.tokens == 42 and res.calls == 1 and len(calls) == 1
+
+
+def test_local_reranker_v1_rerank_payload_and_usage() -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = __import__("json").loads(request.content.decode("utf-8"))
+        calls.append(body)
+        return httpx.Response(
+            200,
+            json={
+                "model": "Qwen3-Reranker-0.6B",
+                "usage": {"prompt_tokens": 12, "total_tokens": 12},
+                "results": [
+                    {"index": 0, "relevance_score": 0.1},
+                    {"index": 1, "relevance_score": 0.9},
+                ],
+            },
+        )
+
+    items = [
+        RerankItem(chunk_id=1, doc_id="d1", title="t1", content="c1"),
+        RerankItem(chunk_id=2, doc_id="d2", title="t2", content="c2"),
+    ]
+
+    async def run() -> Any:
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        reranker = LocalReranker(
+            RerankConfig(
+                enabled=True,
+                provider="local",
+                model="Qwen3-Reranker-0.6B",
+                base_url="http://127.0.0.1:18081/v1/rerank",
+                top_n=2,
+            ),
+            client=client,
+        )
+        try:
+            return await reranker.rerank("q", items, top_n=2)
+        finally:
+            await client.aclose()
+
+    res = asyncio.run(run())
+    assert res.ordered_chunk_ids == [2, 1]
+    assert res.provider == "local" and res.model == "Qwen3-Reranker-0.6B"
+    assert res.tokens == 12 and res.calls == 1 and not res.fallback
+    assert calls and calls[0]["query"] == "q" and calls[0]["top_n"] == 2
+    assert "documents" in calls[0] and calls[0]["model"] == "Qwen3-Reranker-0.6B"
 
 
 def test_dashscope_rerank_retry_quota_and_timeout() -> None:

@@ -1,0 +1,1237 @@
+{
+  "startedAt": "2026-12-20T19:22:36+08:00",
+  "apiBase": "http://localhost:3101/api/internal/agent-eval",
+  "expectedEmbeddingModel": "qwen3-embedding:0.6b",
+  "expectedRerankModel": "Qwen3-Reranker-0.6B",
+  "expectedRerankProvider": "local",
+  "services": {
+    "checkedAt": "2026-12-20T19:22:36+08:00",
+    "ollama": {
+      "models": [
+        "qwen2.5:7b",
+        "qwen3-embedding:0.6b"
+      ]
+    },
+    "rerank": {
+      "health": {
+        "status": "ok"
+      },
+      "base_url": "http://127.0.0.1:18081/v1/rerank"
+    }
+  },
+  "dataset": {
+    "id": 3,
+    "slug": "beir-scifact",
+    "version": "1.1",
+    "seed_hash": "0af6ee826e00d764",
+    "queries": 300,
+    "docs": 5183,
+    "chunks_v1": 12281
+  },
+  "policy": {
+    "requestedScope": "BEIR SciFact 300 queries, same eval logic/flow/configs as 261219 official BEIR; only model service replaced",
+    "embedding": "Ollama qwen3-embedding:0.6b (1024 dims)",
+    "rerank": "llama.cpp Qwen3-Reranker-0.6B /v1/rerank",
+    "noModelMix": true,
+    "noSilentRetryWithOtherModel": true,
+    "rerankFailOpenTrace": true
+  },
+  "runs": [
+    {
+      "label": "local_bm25",
+      "mapsToApiRun": 72,
+      "mapsToApiLabel": "bm25",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "bm25",
+          "include_title": false,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 105,
+          "specHash": "8c0f6ac8ba1f19cc",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": false,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:02:36+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 105,
+      "finalSpecHash": "8c0f6ac8ba1f19cc",
+      "observations": {
+        "runId": 105,
+        "specHash": "8c0f6ac8ba1f19cc",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:02:36+08:00"
+      },
+      "elapsedSeconds": 6.5,
+      "finishedAt": "2026-12-20T19:02:42+08:00"
+    },
+    {
+      "label": "local_dense",
+      "mapsToApiRun": 73,
+      "mapsToApiLabel": "dense",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "dense",
+          "include_title": false,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 106,
+          "specHash": "b775ddfca115ae6b",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": false,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:02:47+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 106,
+      "finalSpecHash": "b775ddfca115ae6b",
+      "observations": {
+        "runId": 106,
+        "specHash": "b775ddfca115ae6b",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:02:47+08:00"
+      },
+      "elapsedSeconds": 302.9,
+      "finishedAt": "2026-12-20T19:07:49+08:00"
+    },
+    {
+      "label": "local_hybrid_title",
+      "mapsToApiRun": 74,
+      "mapsToApiLabel": "hybrid_title",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "include_title": true,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 107,
+          "specHash": "c52888ad3ff8a932",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:08:05+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 107,
+      "finalSpecHash": "c52888ad3ff8a932",
+      "observations": {
+        "runId": 107,
+        "specHash": "c52888ad3ff8a932",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:08:05+08:00"
+      },
+      "elapsedSeconds": 302.3,
+      "finishedAt": "2026-12-20T19:13:07+08:00"
+    },
+    {
+      "label": "local_hybrid_title_docagg",
+      "mapsToApiRun": 75,
+      "mapsToApiLabel": "hybrid_title_docagg",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 108,
+          "specHash": "30d1a89431b36e6d",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:13:08+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 108,
+      "finalSpecHash": "30d1a89431b36e6d",
+      "observations": {
+        "runId": 108,
+        "specHash": "30d1a89431b36e6d",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:13:08+08:00"
+      },
+      "elapsedSeconds": 9.6,
+      "finishedAt": "2026-12-20T19:13:17+08:00"
+    },
+    {
+      "label": "local_hybrid_title_doc_rrf",
+      "mapsToApiRun": 76,
+      "mapsToApiLabel": "hybrid_title_doc_rrf",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "fusion": "doc_rrf",
+          "candidate_k": 50,
+          "include_title": true,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 109,
+          "specHash": "71ccdf521a37d72d",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:13:17+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 109,
+      "finalSpecHash": "71ccdf521a37d72d",
+      "observations": {
+        "runId": 109,
+        "specHash": "71ccdf521a37d72d",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:13:17+08:00"
+      },
+      "elapsedSeconds": 9.7,
+      "finishedAt": "2026-12-20T19:13:26+08:00"
+    },
+    {
+      "label": "local_production_dense",
+      "mapsToApiRun": 77,
+      "mapsToApiLabel": "production_dense",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "production_knowledge",
+        "trials": 1,
+        "options": {
+          "mode": "dense",
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 110,
+          "specHash": "5114fcb26f7212e6",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": false,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:13:27+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 110,
+      "finalSpecHash": "5114fcb26f7212e6",
+      "observations": {
+        "runId": 110,
+        "specHash": "5114fcb26f7212e6",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:13:27+08:00"
+      },
+      "elapsedSeconds": 27.9,
+      "finishedAt": "2026-12-20T19:13:54+08:00"
+    },
+    {
+      "label": "local_production_hybrid_title_doc1",
+      "mapsToApiRun": 78,
+      "mapsToApiLabel": "production_hybrid_title_doc1",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "production_knowledge",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "candidate_k": 20,
+          "bm25_analyzer": "english",
+          "include_title": true,
+          "index_version": "v2",
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 111,
+          "specHash": "776a64fc41691805",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v2",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": false,
+          "rerankProvider": "dashscope",
+          "rerankModel": "qwen3-rerank",
+          "rerankBaseUrl": null,
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:13:55+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 111,
+      "finalSpecHash": "776a64fc41691805",
+      "observations": {
+        "runId": 111,
+        "specHash": "776a64fc41691805",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v2",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankBaseUrl": null,
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:13:55+08:00"
+      },
+      "elapsedSeconds": 27.8,
+      "finishedAt": "2026-12-20T19:14:22+08:00"
+    },
+    {
+      "label": "local_rerank_k50_tn50_doc1",
+      "mapsToApiRun": 45,
+      "mapsToApiLabel": "rerank_qwen3_k50",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 50,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 50,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 114,
+          "specHash": "5da3f463ece95a12",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:22:37+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 114,
+      "finalSpecHash": "5da3f463ece95a12",
+      "observations": {
+        "runId": 114,
+        "specHash": "5da3f463ece95a12",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:22:37+08:00"
+      },
+      "elapsedSeconds": 397.7,
+      "finishedAt": "2026-12-20T19:29:14+08:00"
+    },
+    {
+      "label": "local_rerank_k20_tn50_doc1",
+      "mapsToApiRun": 46,
+      "mapsToApiLabel": "rerank_qwen3_best",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 50,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 115,
+          "specHash": "babe3c2fc53e9b55",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:29:15+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 115,
+      "finalSpecHash": "babe3c2fc53e9b55",
+      "observations": {
+        "runId": 115,
+        "specHash": "babe3c2fc53e9b55",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:29:15+08:00"
+      },
+      "elapsedSeconds": 12.7,
+      "finishedAt": "2026-12-20T19:29:27+08:00"
+    },
+    {
+      "label": "local_rerank_k20_tn20_doc0",
+      "mapsToApiRun": 56,
+      "mapsToApiLabel": "rerank_qwen3_doc0",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 20,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "include_title": true,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 116,
+          "specHash": "235ce0bd9e2b3e50",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:29:27+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 116,
+      "finalSpecHash": "235ce0bd9e2b3e50",
+      "observations": {
+        "runId": 116,
+        "specHash": "235ce0bd9e2b3e50",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:29:27+08:00"
+      },
+      "elapsedSeconds": 12.8,
+      "finishedAt": "2026-12-20T19:29:40+08:00"
+    },
+    {
+      "label": "local_rerank_k20_tn40_doc1",
+      "mapsToApiRun": 89,
+      "mapsToApiLabel": "rerank_qwen3_k20_tn40",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 40,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 117,
+          "specHash": "490182edfda45332",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:29:40+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 117,
+      "finalSpecHash": "490182edfda45332",
+      "observations": {
+        "runId": 117,
+        "specHash": "490182edfda45332",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:29:40+08:00"
+      },
+      "elapsedSeconds": 12.7,
+      "finishedAt": "2026-12-20T19:29:52+08:00"
+    },
+    {
+      "label": "local_rerank_k15_tn30_doc1",
+      "mapsToApiRun": 90,
+      "mapsToApiLabel": "rerank_qwen3_k15_tn30",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 30,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 15,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 118,
+          "specHash": "5efedac5b108703d",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:29:53+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 118,
+      "finalSpecHash": "5efedac5b108703d",
+      "observations": {
+        "runId": 118,
+        "specHash": "5efedac5b108703d",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:29:53+08:00"
+      },
+      "elapsedSeconds": 12.7,
+      "finishedAt": "2026-12-20T19:30:05+08:00"
+    },
+    {
+      "label": "local_rerank_k25_tn40_doc1",
+      "mapsToApiRun": 91,
+      "mapsToApiLabel": "rerank_qwen3_k25_tn40",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 40,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 25,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 119,
+          "specHash": "92ecf5807d0ebbe1",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:30:05+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 119,
+      "finalSpecHash": "92ecf5807d0ebbe1",
+      "observations": {
+        "runId": 119,
+        "specHash": "92ecf5807d0ebbe1",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:30:05+08:00"
+      },
+      "elapsedSeconds": 12.6,
+      "finishedAt": "2026-12-20T19:30:18+08:00"
+    },
+    {
+      "label": "local_rerank_k30_tn40_doc1",
+      "mapsToApiRun": 92,
+      "mapsToApiLabel": "rerank_qwen3_k30_tn40",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 40,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 30,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 120,
+          "specHash": "81c5cba2b7a9642c",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:30:18+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 120,
+      "finalSpecHash": "81c5cba2b7a9642c",
+      "observations": {
+        "runId": 120,
+        "specHash": "81c5cba2b7a9642c",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:30:18+08:00"
+      },
+      "elapsedSeconds": 12.7,
+      "finishedAt": "2026-12-20T19:30:30+08:00"
+    },
+    {
+      "label": "local_rerank_k30_tn50_doc1",
+      "mapsToApiRun": 93,
+      "mapsToApiLabel": "rerank_qwen3_k30_tn50",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 50,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 30,
+          "include_title": true,
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 121,
+          "specHash": "72db72f145b7f3a2",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:30:31+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 121,
+      "finalSpecHash": "72db72f145b7f3a2",
+      "observations": {
+        "runId": 121,
+        "specHash": "72db72f145b7f3a2",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:30:31+08:00"
+      },
+      "elapsedSeconds": 18.9,
+      "finishedAt": "2026-12-20T19:30:49+08:00"
+    },
+    {
+      "label": "local_rerank_k20_tn40_doc0",
+      "mapsToApiRun": 94,
+      "mapsToApiLabel": "rerank_qwen3_k20_tn40_doc0",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 40,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "include_title": true,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 122,
+          "specHash": "d16df8749f0f54bd",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:30:50+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 122,
+      "finalSpecHash": "d16df8749f0f54bd",
+      "observations": {
+        "runId": 122,
+        "specHash": "d16df8749f0f54bd",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:30:50+08:00"
+      },
+      "elapsedSeconds": 12.8,
+      "finishedAt": "2026-12-20T19:31:02+08:00"
+    },
+    {
+      "label": "local_rerank_k20_tn40_doc2",
+      "mapsToApiRun": 95,
+      "mapsToApiLabel": "rerank_qwen3_k20_tn40_doc2",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "sandbox_baseline",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 40,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "include_title": true,
+          "max_chunks_per_doc": 2,
+          "query_rewrite_mode": "rule"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 123,
+          "specHash": "3c54571b90652e11",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v1",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "rule",
+          "createdAt": "2026-12-20T19:31:02+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 123,
+      "finalSpecHash": "3c54571b90652e11",
+      "observations": {
+        "runId": 123,
+        "specHash": "3c54571b90652e11",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v1",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "rule",
+        "createdAt": "2026-12-20T19:31:02+08:00"
+      },
+      "elapsedSeconds": 12.7,
+      "finishedAt": "2026-12-20T19:31:15+08:00"
+    },
+    {
+      "label": "local_production_hybrid_title_rerank",
+      "mapsToApiRun": 97,
+      "mapsToApiLabel": "production_hybrid_title_rerank",
+      "payload": {
+        "datasetId": 3,
+        "adapter": "production_knowledge",
+        "trials": 1,
+        "options": {
+          "mode": "hybrid",
+          "rerank": {
+            "enabled": true,
+            "provider": "local",
+            "model": "Qwen3-Reranker-0.6B",
+            "base_url": "http://127.0.0.1:18081/v1/rerank",
+            "top_n": 50,
+            "timeout_ms": 3000,
+            "fail_open": true,
+            "concurrency": 4,
+            "doc_max_chars": 2000
+          },
+          "candidate_k": 20,
+          "bm25_analyzer": "english",
+          "include_title": true,
+          "index_version": "v2",
+          "max_chunks_per_doc": 1,
+          "query_rewrite_mode": "off"
+        }
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "runId": 124,
+          "specHash": "ef59f59b5c630ac0",
+          "embeddingModel": "qwen3-embedding:0.6b",
+          "embeddingDim": 1024,
+          "chunkerVersion": "splitter-v1",
+          "parserVersion": "builtin-v1",
+          "indexVersion": "v2",
+          "includeTitle": true,
+          "includeSectionPath": false,
+          "rerankEnabled": true,
+          "rerankProvider": "local",
+          "rerankModel": "Qwen3-Reranker-0.6B",
+          "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+          "queryRewriteMode": "off",
+          "createdAt": "2026-12-20T19:31:15+08:00"
+        }
+      ],
+      "status": "completed",
+      "finalRunId": 124,
+      "finalSpecHash": "ef59f59b5c630ac0",
+      "observations": {
+        "runId": 124,
+        "specHash": "ef59f59b5c630ac0",
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "indexVersion": "v2",
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankBaseUrl": "http://127.0.0.1:18081/v1/rerank",
+        "queryRewriteMode": "off",
+        "createdAt": "2026-12-20T19:31:15+08:00"
+      },
+      "elapsedSeconds": 141.2,
+      "finishedAt": "2026-12-20T19:33:36+08:00"
+    }
+  ],
+  "finishedAt": "2026-12-20T19:33:36+08:00",
+  "runIds": [
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ]
+}
