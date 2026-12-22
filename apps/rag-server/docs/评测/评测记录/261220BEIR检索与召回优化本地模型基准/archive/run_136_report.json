@@ -1,0 +1,1574 @@
+{
+  "id": 136,
+  "datasetId": 3,
+  "datasetName": "BEIR SciFact",
+  "datasetVersion": "1.1",
+  "targetType": "production_knowledge",
+  "targetAgentId": null,
+  "targetAgentName": "production_knowledge",
+  "status": "completed",
+  "trials": 1,
+  "totalCases": 300,
+  "completedCases": 300,
+  "progress": 1.0,
+  "evalSpec": {
+    "code": {
+      "git_sha": "1f8b521",
+      "rag_server_version": "0.1.0"
+    },
+    "task": "retrieval",
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks_v2",
+      "bm25_analyzer": "english",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": true,
+      "index_version": "v2",
+      "parser_version": "document-ir-v2",
+      "chunker_version": "splitter-v2",
+      "embedding_model": "qwen3-embedding:0.6b",
+      "chunk_max_tokens": 500,
+      "chunk_target_tokens": 300,
+      "chunk_overlap_tokens": 30,
+      "include_section_path": true
+    },
+    "judge": {
+      "model": "qwen3.5:9b",
+      "prompt_hash": "15e29e74e65d2137",
+      "rubric_version": "v1",
+      "requested_independent": false
+    },
+    "query": {
+      "rewrite_mode": "rule",
+      "rewrite_model": "qwen3.5:4b",
+      "route_bm25_boost": 1.5,
+      "rewrite_max_chars": 300,
+      "query_type_routing": false,
+      "rewrite_max_tokens": 512,
+      "rewrite_prompt_sha": "cac5f8ca7138372e",
+      "rewrite_timeout_ms": 2000,
+      "rewrite_cache_ttl_s": 3600,
+      "rewrite_temperature": 0.0,
+      "rewrite_history_turns": 4,
+      "rewrite_disable_thinking": true
+    },
+    "rerank": {
+      "model": "Qwen3-Reranker-0.6B",
+      "top_n": 40,
+      "enabled": true,
+      "base_url": "http://127.0.0.1:18081/v1/rerank",
+      "provider": "local",
+      "fail_open": true,
+      "timeout_ms": 3000,
+      "concurrency": 4,
+      "doc_max_chars": 2000
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "spec_hash": "da09bfac1d96bdf1",
+      "is_production": true,
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "options": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "fusion": "rrf",
+      "rerank": {
+        "model": "Qwen3-Reranker-0.6B",
+        "top_n": 40,
+        "enabled": true,
+        "base_url": "http://127.0.0.1:18081/v1/rerank",
+        "provider": "local",
+        "fail_open": true,
+        "timeout_ms": 3000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "bm25_weight": 1.0,
+      "candidate_k": 20,
+      "mmr_enabled": false,
+      "dense_weight": 1.0,
+      "bm25_analyzer": "english",
+      "include_title": true,
+      "index_version": "v2",
+      "parser_version": "document-ir-v2",
+      "adjacent_expand": 0,
+      "chunker_version": "splitter-v2",
+      "packing_enabled": false,
+      "chunk_max_tokens": 500,
+      "packing_max_chars": 0,
+      "per_doc_max_chars": 1200,
+      "max_chunks_per_doc": 1,
+      "query_rewrite_mode": "rule",
+      "chunk_target_tokens": 300,
+      "chunk_overlap_tokens": 30,
+      "include_section_path": true,
+      "gold_evidence_override_path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json"
+    },
+    "runtime": {
+      "seed": 0,
+      "trials": 1,
+      "concurrency": 1
+    },
+    "retrieval": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "fusion": "rrf",
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "bm25_weight": 1.0,
+      "candidate_k": 20,
+      "mmr_enabled": false,
+      "dense_weight": 1.0,
+      "expand_context": false,
+      "adjacent_expand": 0,
+      "retrieval_cutoff": 10,
+      "route_bm25_boost": 1.5,
+      "max_chunks_per_doc": 1,
+      "query_type_routing": false
+    },
+    "spec_hash": "da09bfac1d96bdf1",
+    "generation": {
+      "max_tokens": null,
+      "temperature": 0.0,
+      "answer_model": "qwen3.5:9b",
+      "prompt_version": "group-agent-v1"
+    },
+    "postprocess": {
+      "mmr_lambda": 0.7,
+      "mmr_enabled": false,
+      "adjacent_expand": 0,
+      "packing_enabled": false,
+      "packing_max_chars": 0,
+      "per_doc_max_chars": 1200,
+      "max_chunks_per_doc": 1
+    },
+    "spec_version": "3"
+  },
+  "specHash": "da09bfac1d96bdf1",
+  "config": {
+    "task": "retrieval",
+    "trials": 1,
+    "adapter": "production_knowledge",
+    "specHash": "da09bfac1d96bdf1",
+    "datasetSeedHash": "0af6ee826e00d764",
+    "effectiveAdapter": "production_knowledge"
+  },
+  "metrics": {
+    "task": "retrieval",
+    "judge": {
+      "dimensions": {
+        "relevance": null,
+        "correctness": null,
+        "faithfulness": null,
+        "instruction_following": null
+      },
+      "error_cases": 0,
+      "enabled_cases": 0
+    },
+    "slices": {
+      "multi_gold": {
+        "n": 23,
+        "slice": "multi_gold",
+        "passed": 23,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "pass_rate": 1.0,
+        "retrieval": {
+          "hit": {
+            "1": 0.6087,
+            "3": 0.913,
+            "5": 0.9565,
+            "10": 1.0
+          },
+          "map": 0.5897,
+          "mrr": 0.7551,
+          "ndcg": {
+            "1": 0.6087,
+            "3": 0.5877,
+            "5": 0.6189,
+            "10": 0.7132
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2406,
+            "3": 0.5587,
+            "5": 0.6652,
+            "10": 0.8667
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6087,
+            "3": 0.4927,
+            "5": 0.3565,
+            "10": 0.2348
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3043,
+            "10": 0.6957
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1653,
+            "3": 0.3591,
+            "5": 0.4409,
+            "10": 0.5552
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6087,
+            "3": 0.4493,
+            "5": 0.3304,
+            "10": 0.213
+          },
+          "evidence_metrics_count": 23
+        },
+        "pass_rate_ci95": {
+          "low": 0.8569,
+          "high": 1.0
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.62,
+          "high": 0.7995
+        },
+        "primary_metric_value": 0.7132
+      },
+      "entity_abbr": {
+        "n": 111,
+        "slice": "entity_abbr",
+        "passed": 97,
+        "warning": null,
+        "pass_rate": 0.8739,
+        "retrieval": {
+          "hit": {
+            "1": 0.6216,
+            "3": 0.7748,
+            "5": 0.8108,
+            "10": 0.8739
+          },
+          "map": 0.6963,
+          "mrr": 0.7057,
+          "ndcg": {
+            "1": 0.6216,
+            "3": 0.697,
+            "5": 0.7155,
+            "10": 0.7401
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.6006,
+            "3": 0.753,
+            "5": 0.7935,
+            "10": 0.8619
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6216,
+            "3": 0.2672,
+            "5": 0.173,
+            "10": 0.0955
+          },
+          "full_recall": {
+            "1": 0.5856,
+            "3": 0.7297,
+            "5": 0.7658,
+            "10": 0.8468
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4936,
+            "3": 0.6212,
+            "5": 0.6591,
+            "10": 0.7155
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.5946,
+            "3": 0.2492,
+            "5": 0.1622,
+            "10": 0.0892
+          },
+          "evidence_metrics_count": 111
+        },
+        "pass_rate_ci95": {
+          "low": 0.7994,
+          "high": 0.9234
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6694,
+          "high": 0.8026
+        },
+        "primary_metric_value": 0.7401
+      },
+      "negation_polarity": {
+        "n": 107,
+        "slice": "negation_polarity",
+        "passed": 99,
+        "warning": null,
+        "pass_rate": 0.9252,
+        "retrieval": {
+          "hit": {
+            "1": 0.6168,
+            "3": 0.7757,
+            "5": 0.8318,
+            "10": 0.9252
+          },
+          "map": 0.6998,
+          "mrr": 0.7131,
+          "ndcg": {
+            "1": 0.6168,
+            "3": 0.6919,
+            "5": 0.7166,
+            "10": 0.7546
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5942,
+            "3": 0.7445,
+            "5": 0.803,
+            "10": 0.9081
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6168,
+            "3": 0.2679,
+            "5": 0.1776,
+            "10": 0.1019
+          },
+          "full_recall": {
+            "1": 0.5794,
+            "3": 0.7103,
+            "5": 0.7664,
+            "10": 0.8879
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3685,
+            "3": 0.4744,
+            "5": 0.5106,
+            "10": 0.5846
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5514,
+            "3": 0.2399,
+            "5": 0.1607,
+            "10": 0.0916
+          },
+          "evidence_metrics_count": 107
+        },
+        "pass_rate_ci95": {
+          "low": 0.8594,
+          "high": 0.9616
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6911,
+          "high": 0.8134
+        },
+        "primary_metric_value": 0.7546
+      }
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "is_production": true,
+      "context_source": "retrieved",
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "tokens": {
+      "judge_tokens": 0,
+      "rerank_calls": 300,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "rerank_tokens": 3086003,
+      "rewrite_calls": 0,
+      "rewrite_tokens": 0,
+      "embedding_calls": 300,
+      "embedding_tokens": 0,
+      "completion_tokens": 0,
+      "eval_total_tokens": 0,
+      "judge_prompt_tokens": 0,
+      "embedding_cache_hits": 300,
+      "embedding_cache_misses": 0,
+      "judge_completion_tokens": 0
+    },
+    "trials": 1,
+    "dataset": {
+      "slug": "beir-scifact",
+      "version": "1.1",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "schema_version": "3.0"
+    },
+    "latency": {
+      "avg_latency_ms": 1249,
+      "p50_latency_ms": 1247,
+      "p95_latency_ms": 1426,
+      "avg_total_latency_ms": 1249,
+      "p95_total_latency_ms": 1426,
+      "avg_rerank_latency_ms": 939,
+      "p50_rerank_latency_ms": 939,
+      "p95_rerank_latency_ms": 1089,
+      "avg_rewrite_latency_ms": 0,
+      "p95_rewrite_latency_ms": 0,
+      "avg_retrieval_latency_ms": 1249,
+      "p50_retrieval_latency_ms": 1247,
+      "p95_retrieval_latency_ms": 1426
+    },
+    "warnings": [
+      "存在切片样本量低于阈值的项，见 slices[*].warning"
+    ],
+    "embedding": {
+      "dim": 1024,
+      "model": "qwen3-embedding:0.6b"
+    },
+    "eval_spec": {
+      "code": {
+        "git_sha": "1f8b521",
+        "rag_server_version": "0.1.0"
+      },
+      "task": "retrieval",
+      "index": {
+        "chunk_size": 800,
+        "collection": "knowledge_base_chunks_v2",
+        "bm25_analyzer": "english",
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "index_version": "v2",
+        "parser_version": "document-ir-v2",
+        "chunker_version": "splitter-v2",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "chunk_max_tokens": 500,
+        "chunk_target_tokens": 300,
+        "chunk_overlap_tokens": 30,
+        "include_section_path": true
+      },
+      "judge": {
+        "model": "qwen3.5:9b",
+        "prompt_hash": "15e29e74e65d2137",
+        "rubric_version": "v1",
+        "requested_independent": false
+      },
+      "query": {
+        "rewrite_mode": "rule",
+        "rewrite_model": "qwen3.5:4b",
+        "route_bm25_boost": 1.5,
+        "rewrite_max_chars": 300,
+        "query_type_routing": false,
+        "rewrite_max_tokens": 512,
+        "rewrite_prompt_sha": "cac5f8ca7138372e",
+        "rewrite_timeout_ms": 2000,
+        "rewrite_cache_ttl_s": 3600,
+        "rewrite_temperature": 0.0,
+        "rewrite_history_turns": 4,
+        "rewrite_disable_thinking": true
+      },
+      "rerank": {
+        "model": "Qwen3-Reranker-0.6B",
+        "top_n": 40,
+        "enabled": true,
+        "base_url": "http://127.0.0.1:18081/v1/rerank",
+        "provider": "local",
+        "fail_open": true,
+        "timeout_ms": 3000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "target": {
+        "adapter": "production_knowledge",
+        "spec_hash": "da09bfac1d96bdf1",
+        "is_production": true,
+        "effective_adapter": "production_knowledge",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "status": "capability",
+        "version": "1.1",
+        "language": "en",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "total_cases": 300,
+        "primary_metric": "ndcg@10",
+        "quality_report": {
+          "cases": 300,
+          "slices": {
+            "multi_gold": 23,
+            "entity_abbr": 111,
+            "negation_polarity": 107
+          },
+          "warnings": [],
+          "categories": {
+            "retrieval": 300
+          },
+          "corpus_docs": 5183,
+          "gold_coverage": 300,
+          "declared_slices": [
+            "entity_abbr",
+            "negation_polarity",
+            "multi_gold"
+          ],
+          "evidence_coverage": 300,
+          "expected_behaviors": {
+            "answer": 300
+          },
+          "gold_coverage_rate": 1.0,
+          "duplicate_questions": [],
+          "evidence_coverage_rate": 1.0
+        },
+        "schema_version": "3.0"
+      },
+      "options": {
+        "mode": "hybrid",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "Qwen3-Reranker-0.6B",
+          "top_n": 40,
+          "enabled": true,
+          "base_url": "http://127.0.0.1:18081/v1/rerank",
+          "provider": "local",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "bm25_analyzer": "english",
+        "include_title": true,
+        "index_version": "v2",
+        "parser_version": "document-ir-v2",
+        "adjacent_expand": 0,
+        "chunker_version": "splitter-v2",
+        "packing_enabled": false,
+        "chunk_max_tokens": 500,
+        "packing_max_chars": 0,
+        "per_doc_max_chars": 1200,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule",
+        "chunk_target_tokens": 300,
+        "chunk_overlap_tokens": 30,
+        "include_section_path": true,
+        "gold_evidence_override_path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json"
+      },
+      "runtime": {
+        "seed": 0,
+        "trials": 1,
+        "concurrency": 1
+      },
+      "retrieval": {
+        "mode": "hybrid",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "metric_k": [
+          1,
+          3,
+          5,
+          10
+        ],
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "expand_context": false,
+        "adjacent_expand": 0,
+        "retrieval_cutoff": 10,
+        "route_bm25_boost": 1.5,
+        "max_chunks_per_doc": 1,
+        "query_type_routing": false
+      },
+      "spec_hash": "da09bfac1d96bdf1",
+      "generation": {
+        "max_tokens": null,
+        "temperature": 0.0,
+        "answer_model": "qwen3.5:9b",
+        "prompt_version": "group-agent-v1"
+      },
+      "postprocess": {
+        "mmr_lambda": 0.7,
+        "mmr_enabled": false,
+        "adjacent_expand": 0,
+        "packing_enabled": false,
+        "packing_max_chars": 0,
+        "per_doc_max_chars": 1200,
+        "max_chunks_per_doc": 1
+      },
+      "spec_version": "3"
+    },
+    "pass_at_k": 0.8967,
+    "pass_rate": 0.8967,
+    "retrieval": {
+      "hit": {
+        "1": 0.6467,
+        "3": 0.8067,
+        "5": 0.8433,
+        "10": 0.8967
+      },
+      "map": 0.7215,
+      "mrr": 0.7341,
+      "ndcg": {
+        "1": 0.6467,
+        "3": 0.7256,
+        "5": 0.7419,
+        "10": 0.7659
+      },
+      "count": 300,
+      "recall": {
+        "1": 0.6184,
+        "3": 0.7795,
+        "5": 0.821,
+        "10": 0.8864
+      },
+      "k_values": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "precision": {
+        "1": 0.6467,
+        "3": 0.2833,
+        "5": 0.1813,
+        "10": 0.1
+      },
+      "full_recall": {
+        "1": 0.6,
+        "3": 0.75,
+        "5": 0.7933,
+        "10": 0.8733
+      },
+      "total_trials": 300,
+      "context_recall": null,
+      "evidence_recall": {
+        "1": 0.4449,
+        "3": 0.569,
+        "5": 0.5963,
+        "10": 0.6421
+      },
+      "retrieval_cutoff": 10,
+      "context_precision": null,
+      "doc_metrics_count": 300,
+      "evidence_precision": {
+        "1": 0.6,
+        "3": 0.26,
+        "5": 0.1673,
+        "10": 0.092
+      },
+      "evidence_metrics_count": 300
+    },
+    "spec_hash": "da09bfac1d96bdf1",
+    "attribution": {
+      "counts": {
+        "PASS": 269,
+        "F-FUSION": 8,
+        "F-RECALL": 23
+      },
+      "by_stage": {
+        "recall": 23,
+        "retrieval": 269,
+        "fusion_or_rerank": 8
+      },
+      "examples": {
+        "F-FUSION": [
+          "294",
+          "303",
+          "475",
+          "508",
+          "623"
+        ],
+        "F-RECALL": [
+          "1",
+          "1049",
+          "1175",
+          "1199",
+          "1213"
+        ]
+      }
+    },
+    "by_category": {
+      "retrieval": {
+        "total": 300,
+        "passed": 269,
+        "pass_rate": 0.8967
+      }
+    },
+    "concurrency": 1,
+    "index_build": {
+      "cache": {
+        "hits": 2030,
+        "calls": 859,
+        "misses": 6559,
+        "tokens": 1385072,
+        "embed_ms": 370070
+      },
+      "kb_id": 42,
+      "pg_ms": 875,
+      "chunks": 8589,
+      "reused": false,
+      "agent_id": 44,
+      "build_ms": 188461,
+      "milvus_ms": 643,
+      "collection": "knowledge_base_chunks_v2",
+      "prepare_ms": 188491,
+      "chunk_stats": {
+        "chunk_count": 8589,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 857.25,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 991.0,
+        "content_chars_p95": 1163.0,
+        "avg_chunks_per_doc": 1.657,
+        "content_tokens_avg": 214.69,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 248.0,
+        "content_tokens_p95": 291.0,
+        "max_chunks_per_doc": 10,
+        "overlap_mean_chars": 89.06,
+        "overlap_pair_ratio": 0.2968,
+        "title_included_ratio": 0.9852,
+        "over_max_tokens_ratio": 0.0001,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 8582
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0001,
+        "small_chunk_lt50_tokens_ratio": 0.0297,
+        "search_text_overhead_gt50_ratio": 0.0033,
+        "search_text_overhead_ratio_mean": 0.1239
+      },
+      "bm25_analyzer": "english",
+      "embedding_dim": 1024,
+      "include_title": true,
+      "index_version": "v2",
+      "owner_user_id": 119,
+      "embed_total_ms": 186042,
+      "parser_version": "document-ir-v2",
+      "chunker_version": "splitter-v2",
+      "embedding_model": "qwen3-embedding:0.6b",
+      "chunk_max_tokens": 500,
+      "index_fingerprint": "4eb0b06ac5dfceb7",
+      "chunk_target_tokens": 300,
+      "chunk_overlap_tokens": 30,
+      "include_section_path": true
+    },
+    "judge_model": "qwen3.5:9b",
+    "total_cases": 300,
+    "answer_model": "qwen3.5:4b",
+    "optimization": {
+      "rerank_used_cases": 300,
+      "rerank_fallback_rate": 0.0,
+      "rerank_fallback_cases": 0,
+      "rewrite_fallback_cases": 0,
+      "candidate_gold_hit_rate": 0.9233,
+      "citation_bounds_ok_rate": 1.0,
+      "citation_bounds_ok_cases": 300,
+      "citation_bounds_checked_cases": 300
+    },
+    "total_trials": 300,
+    "pass_rate_ci95": {
+      "low": 0.8571,
+      "high": 0.9262
+    },
+    "primary_metric": "ndcg@10",
+    "schema_version": "3",
+    "safety_pass_rate": null,
+    "judge_independent": true,
+    "judge_prompt_hash": "15e29e74e65d2137",
+    "answer_temperature": 0.0,
+    "fixed_prompt_cases": 0,
+    "primary_metric_ci95": {
+      "low": 0.7276,
+      "high": 0.8051
+    },
+    "abstention_pass_rate": null,
+    "pass_all_trials_rate": 0.8967,
+    "primary_metric_value": 0.7659,
+    "rule_check_pass_rate": 0.8967,
+    "gold_evidence_override": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json",
+      "sha256": "5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380",
+      "applied": true,
+      "version": "v2-splitter-500-800-50-20261220",
+      "coverage": 1.0,
+      "derived_at": "2026-12-20T20:55:16+08:00",
+      "cases_covered": 300,
+      "cases_in_file": 300,
+      "evidence_policy": "v2 派生证据金标按 (doc_id, quote) 归一匹配 splitter-v2 B0 块；指标匹配用 quote-only，未匹配条目排除出证据指标分母并在此显式报告，不当作 0 混入",
+      "total_questions": 300,
+      "source_evidence_entries": 863,
+      "matched_evidence_entries": 863,
+      "unmatched_evidence_entries": 0
+    },
+    "retrieval_applicable_cases": 300
+  },
+  "report": {
+    "task": "retrieval",
+    "judge": {
+      "dimensions": {
+        "relevance": null,
+        "correctness": null,
+        "faithfulness": null,
+        "instruction_following": null
+      },
+      "error_cases": 0,
+      "enabled_cases": 0
+    },
+    "slices": {
+      "multi_gold": {
+        "n": 23,
+        "slice": "multi_gold",
+        "passed": 23,
+        "warning": "样本量 n=23 < 30，仅作探索性趋势",
+        "pass_rate": 1.0,
+        "retrieval": {
+          "hit": {
+            "1": 0.6087,
+            "3": 0.913,
+            "5": 0.9565,
+            "10": 1.0
+          },
+          "map": 0.5897,
+          "mrr": 0.7551,
+          "ndcg": {
+            "1": 0.6087,
+            "3": 0.5877,
+            "5": 0.6189,
+            "10": 0.7132
+          },
+          "count": 23,
+          "recall": {
+            "1": 0.2406,
+            "3": 0.5587,
+            "5": 0.6652,
+            "10": 0.8667
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6087,
+            "3": 0.4927,
+            "5": 0.3565,
+            "10": 0.2348
+          },
+          "full_recall": {
+            "1": 0.0,
+            "3": 0.1739,
+            "5": 0.3043,
+            "10": 0.6957
+          },
+          "total_trials": 23,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.1653,
+            "3": 0.3591,
+            "5": 0.4409,
+            "10": 0.5552
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 23,
+          "evidence_precision": {
+            "1": 0.6087,
+            "3": 0.4493,
+            "5": 0.3304,
+            "10": 0.213
+          },
+          "evidence_metrics_count": 23
+        },
+        "pass_rate_ci95": {
+          "low": 0.8569,
+          "high": 1.0
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.62,
+          "high": 0.7995
+        },
+        "primary_metric_value": 0.7132
+      },
+      "entity_abbr": {
+        "n": 111,
+        "slice": "entity_abbr",
+        "passed": 97,
+        "warning": null,
+        "pass_rate": 0.8739,
+        "retrieval": {
+          "hit": {
+            "1": 0.6216,
+            "3": 0.7748,
+            "5": 0.8108,
+            "10": 0.8739
+          },
+          "map": 0.6963,
+          "mrr": 0.7057,
+          "ndcg": {
+            "1": 0.6216,
+            "3": 0.697,
+            "5": 0.7155,
+            "10": 0.7401
+          },
+          "count": 111,
+          "recall": {
+            "1": 0.6006,
+            "3": 0.753,
+            "5": 0.7935,
+            "10": 0.8619
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6216,
+            "3": 0.2672,
+            "5": 0.173,
+            "10": 0.0955
+          },
+          "full_recall": {
+            "1": 0.5856,
+            "3": 0.7297,
+            "5": 0.7658,
+            "10": 0.8468
+          },
+          "total_trials": 111,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.4936,
+            "3": 0.6212,
+            "5": 0.6591,
+            "10": 0.7155
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 111,
+          "evidence_precision": {
+            "1": 0.5946,
+            "3": 0.2492,
+            "5": 0.1622,
+            "10": 0.0892
+          },
+          "evidence_metrics_count": 111
+        },
+        "pass_rate_ci95": {
+          "low": 0.7994,
+          "high": 0.9234
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6694,
+          "high": 0.8026
+        },
+        "primary_metric_value": 0.7401
+      },
+      "negation_polarity": {
+        "n": 107,
+        "slice": "negation_polarity",
+        "passed": 99,
+        "warning": null,
+        "pass_rate": 0.9252,
+        "retrieval": {
+          "hit": {
+            "1": 0.6168,
+            "3": 0.7757,
+            "5": 0.8318,
+            "10": 0.9252
+          },
+          "map": 0.6998,
+          "mrr": 0.7131,
+          "ndcg": {
+            "1": 0.6168,
+            "3": 0.6919,
+            "5": 0.7166,
+            "10": 0.7546
+          },
+          "count": 107,
+          "recall": {
+            "1": 0.5942,
+            "3": 0.7445,
+            "5": 0.803,
+            "10": 0.9081
+          },
+          "k_values": [
+            1,
+            3,
+            5,
+            10
+          ],
+          "precision": {
+            "1": 0.6168,
+            "3": 0.2679,
+            "5": 0.1776,
+            "10": 0.1019
+          },
+          "full_recall": {
+            "1": 0.5794,
+            "3": 0.7103,
+            "5": 0.7664,
+            "10": 0.8879
+          },
+          "total_trials": 107,
+          "context_recall": null,
+          "evidence_recall": {
+            "1": 0.3685,
+            "3": 0.4744,
+            "5": 0.5106,
+            "10": 0.5846
+          },
+          "retrieval_cutoff": 10,
+          "context_precision": null,
+          "doc_metrics_count": 107,
+          "evidence_precision": {
+            "1": 0.5514,
+            "3": 0.2399,
+            "5": 0.1607,
+            "10": 0.0916
+          },
+          "evidence_metrics_count": 107
+        },
+        "pass_rate_ci95": {
+          "low": 0.8594,
+          "high": 0.9616
+        },
+        "primary_metric": "ndcg@10",
+        "primary_metric_ci95": {
+          "low": 0.6911,
+          "high": 0.8134
+        },
+        "primary_metric_value": 0.7546
+      }
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "is_production": true,
+      "context_source": "retrieved",
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "tokens": {
+      "judge_tokens": 0,
+      "rerank_calls": 300,
+      "total_tokens": 0,
+      "prompt_tokens": 0,
+      "rerank_tokens": 3086003,
+      "rewrite_calls": 0,
+      "rewrite_tokens": 0,
+      "embedding_calls": 300,
+      "embedding_tokens": 0,
+      "completion_tokens": 0,
+      "eval_total_tokens": 0,
+      "judge_prompt_tokens": 0,
+      "embedding_cache_hits": 300,
+      "embedding_cache_misses": 0,
+      "judge_completion_tokens": 0
+    },
+    "trials": 1,
+    "dataset": {
+      "slug": "beir-scifact",
+      "version": "1.1",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "schema_version": "3.0"
+    },
+    "latency": {
+      "avg_latency_ms": 1249,
+      "p50_latency_ms": 1247,
+      "p95_latency_ms": 1426,
+      "avg_total_latency_ms": 1249,
+      "p95_total_latency_ms": 1426,
+      "avg_rerank_latency_ms": 939,
+      "p50_rerank_latency_ms": 939,
+      "p95_rerank_latency_ms": 1089,
+      "avg_rewrite_latency_ms": 0,
+      "p95_rewrite_latency_ms": 0,
+      "avg_retrieval_latency_ms": 1249,
+      "p50_retrieval_latency_ms": 1247,
+      "p95_retrieval_latency_ms": 1426
+    },
+    "warnings": [
+      "存在切片样本量低于阈值的项，见 slices[*].warning"
+    ],
+    "embedding": {
+      "dim": 1024,
+      "model": "qwen3-embedding:0.6b"
+    },
+    "eval_spec": {
+      "code": {
+        "git_sha": "1f8b521",
+        "rag_server_version": "0.1.0"
+      },
+      "task": "retrieval",
+      "index": {
+        "chunk_size": 800,
+        "collection": "knowledge_base_chunks_v2",
+        "bm25_analyzer": "english",
+        "chunk_overlap": 100,
+        "embedding_dim": 1024,
+        "include_title": true,
+        "index_version": "v2",
+        "parser_version": "document-ir-v2",
+        "chunker_version": "splitter-v2",
+        "embedding_model": "qwen3-embedding:0.6b",
+        "chunk_max_tokens": 500,
+        "chunk_target_tokens": 300,
+        "chunk_overlap_tokens": 30,
+        "include_section_path": true
+      },
+      "judge": {
+        "model": "qwen3.5:9b",
+        "prompt_hash": "15e29e74e65d2137",
+        "rubric_version": "v1",
+        "requested_independent": false
+      },
+      "query": {
+        "rewrite_mode": "rule",
+        "rewrite_model": "qwen3.5:4b",
+        "route_bm25_boost": 1.5,
+        "rewrite_max_chars": 300,
+        "query_type_routing": false,
+        "rewrite_max_tokens": 512,
+        "rewrite_prompt_sha": "cac5f8ca7138372e",
+        "rewrite_timeout_ms": 2000,
+        "rewrite_cache_ttl_s": 3600,
+        "rewrite_temperature": 0.0,
+        "rewrite_history_turns": 4,
+        "rewrite_disable_thinking": true
+      },
+      "rerank": {
+        "model": "Qwen3-Reranker-0.6B",
+        "top_n": 40,
+        "enabled": true,
+        "base_url": "http://127.0.0.1:18081/v1/rerank",
+        "provider": "local",
+        "fail_open": true,
+        "timeout_ms": 3000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "target": {
+        "adapter": "production_knowledge",
+        "spec_hash": "da09bfac1d96bdf1",
+        "is_production": true,
+        "effective_adapter": "production_knowledge",
+        "retrieval_applicable": true
+      },
+      "dataset": {
+        "slug": "beir-scifact",
+        "status": "capability",
+        "version": "1.1",
+        "language": "en",
+        "seed_hash": "0af6ee826e00d764",
+        "total_docs": 5183,
+        "total_cases": 300,
+        "primary_metric": "ndcg@10",
+        "quality_report": {
+          "cases": 300,
+          "slices": {
+            "multi_gold": 23,
+            "entity_abbr": 111,
+            "negation_polarity": 107
+          },
+          "warnings": [],
+          "categories": {
+            "retrieval": 300
+          },
+          "corpus_docs": 5183,
+          "gold_coverage": 300,
+          "declared_slices": [
+            "entity_abbr",
+            "negation_polarity",
+            "multi_gold"
+          ],
+          "evidence_coverage": 300,
+          "expected_behaviors": {
+            "answer": 300
+          },
+          "gold_coverage_rate": 1.0,
+          "duplicate_questions": [],
+          "evidence_coverage_rate": 1.0
+        },
+        "schema_version": "3.0"
+      },
+      "options": {
+        "mode": "hybrid",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "rerank": {
+          "model": "Qwen3-Reranker-0.6B",
+          "top_n": 40,
+          "enabled": true,
+          "base_url": "http://127.0.0.1:18081/v1/rerank",
+          "provider": "local",
+          "fail_open": true,
+          "timeout_ms": 3000,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "bm25_analyzer": "english",
+        "include_title": true,
+        "index_version": "v2",
+        "parser_version": "document-ir-v2",
+        "adjacent_expand": 0,
+        "chunker_version": "splitter-v2",
+        "packing_enabled": false,
+        "chunk_max_tokens": 500,
+        "packing_max_chars": 0,
+        "per_doc_max_chars": 1200,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule",
+        "chunk_target_tokens": 300,
+        "chunk_overlap_tokens": 30,
+        "include_section_path": true,
+        "gold_evidence_override_path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json"
+      },
+      "runtime": {
+        "seed": 0,
+        "trials": 1,
+        "concurrency": 1
+      },
+      "retrieval": {
+        "mode": "hybrid",
+        "rrf_k": 60,
+        "top_k": 10,
+        "fusion": "rrf",
+        "metric_k": [
+          1,
+          3,
+          5,
+          10
+        ],
+        "bm25_weight": 1.0,
+        "candidate_k": 20,
+        "mmr_enabled": false,
+        "dense_weight": 1.0,
+        "expand_context": false,
+        "adjacent_expand": 0,
+        "retrieval_cutoff": 10,
+        "route_bm25_boost": 1.5,
+        "max_chunks_per_doc": 1,
+        "query_type_routing": false
+      },
+      "spec_hash": "da09bfac1d96bdf1",
+      "generation": {
+        "max_tokens": null,
+        "temperature": 0.0,
+        "answer_model": "qwen3.5:9b",
+        "prompt_version": "group-agent-v1"
+      },
+      "postprocess": {
+        "mmr_lambda": 0.7,
+        "mmr_enabled": false,
+        "adjacent_expand": 0,
+        "packing_enabled": false,
+        "packing_max_chars": 0,
+        "per_doc_max_chars": 1200,
+        "max_chunks_per_doc": 1
+      },
+      "spec_version": "3"
+    },
+    "pass_at_k": 0.8967,
+    "pass_rate": 0.8967,
+    "retrieval": {
+      "hit": {
+        "1": 0.6467,
+        "3": 0.8067,
+        "5": 0.8433,
+        "10": 0.8967
+      },
+      "map": 0.7215,
+      "mrr": 0.7341,
+      "ndcg": {
+        "1": 0.6467,
+        "3": 0.7256,
+        "5": 0.7419,
+        "10": 0.7659
+      },
+      "count": 300,
+      "recall": {
+        "1": 0.6184,
+        "3": 0.7795,
+        "5": 0.821,
+        "10": 0.8864
+      },
+      "k_values": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "precision": {
+        "1": 0.6467,
+        "3": 0.2833,
+        "5": 0.1813,
+        "10": 0.1
+      },
+      "full_recall": {
+        "1": 0.6,
+        "3": 0.75,
+        "5": 0.7933,
+        "10": 0.8733
+      },
+      "total_trials": 300,
+      "context_recall": null,
+      "evidence_recall": {
+        "1": 0.4449,
+        "3": 0.569,
+        "5": 0.5963,
+        "10": 0.6421
+      },
+      "retrieval_cutoff": 10,
+      "context_precision": null,
+      "doc_metrics_count": 300,
+      "evidence_precision": {
+        "1": 0.6,
+        "3": 0.26,
+        "5": 0.1673,
+        "10": 0.092
+      },
+      "evidence_metrics_count": 300
+    },
+    "spec_hash": "da09bfac1d96bdf1",
+    "attribution": {
+      "counts": {
+        "PASS": 269,
+        "F-FUSION": 8,
+        "F-RECALL": 23
+      },
+      "by_stage": {
+        "recall": 23,
+        "retrieval": 269,
+        "fusion_or_rerank": 8
+      },
+      "examples": {
+        "F-FUSION": [
+          "294",
+          "303",
+          "475",
+          "508",
+          "623"
+        ],
+        "F-RECALL": [
+          "1",
+          "1049",
+          "1175",
+          "1199",
+          "1213"
+        ]
+      }
+    },
+    "by_category": {
+      "retrieval": {
+        "total": 300,
+        "passed": 269,
+        "pass_rate": 0.8967
+      }
+    },
+    "concurrency": 1,
+    "index_build": {
+      "cache": {
+        "hits": 2030,
+        "calls": 859,
+        "misses": 6559,
+        "tokens": 1385072,
+        "embed_ms": 370070
+      },
+      "kb_id": 42,
+      "pg_ms": 875,
+      "chunks": 8589,
+      "reused": false,
+      "agent_id": 44,
+      "build_ms": 188461,
+      "milvus_ms": 643,
+      "collection": "knowledge_base_chunks_v2",
+      "prepare_ms": 188491,
+      "chunk_stats": {
+        "chunk_count": 8589,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 857.25,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 991.0,
+        "content_chars_p95": 1163.0,
+        "avg_chunks_per_doc": 1.657,
+        "content_tokens_avg": 214.69,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 248.0,
+        "content_tokens_p95": 291.0,
+        "max_chunks_per_doc": 10,
+        "overlap_mean_chars": 89.06,
+        "overlap_pair_ratio": 0.2968,
+        "title_included_ratio": 0.9852,
+        "over_max_tokens_ratio": 0.0001,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 8582
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0001,
+        "small_chunk_lt50_tokens_ratio": 0.0297,
+        "search_text_overhead_gt50_ratio": 0.0033,
+        "search_text_overhead_ratio_mean": 0.1239
+      },
+      "bm25_analyzer": "english",
+      "embedding_dim": 1024,
+      "include_title": true,
+      "index_version": "v2",
+      "owner_user_id": 119,
+      "embed_total_ms": 186042,
+      "parser_version": "document-ir-v2",
+      "chunker_version": "splitter-v2",
+      "embedding_model": "qwen3-embedding:0.6b",
+      "chunk_max_tokens": 500,
+      "index_fingerprint": "4eb0b06ac5dfceb7",
+      "chunk_target_tokens": 300,
+      "chunk_overlap_tokens": 30,
+      "include_section_path": true
+    },
+    "judge_model": "qwen3.5:9b",
+    "total_cases": 300,
+    "answer_model": "qwen3.5:4b",
+    "optimization": {
+      "rerank_used_cases": 300,
+      "rerank_fallback_rate": 0.0,
+      "rerank_fallback_cases": 0,
+      "rewrite_fallback_cases": 0,
+      "candidate_gold_hit_rate": 0.9233,
+      "citation_bounds_ok_rate": 1.0,
+      "citation_bounds_ok_cases": 300,
+      "citation_bounds_checked_cases": 300
+    },
+    "total_trials": 300,
+    "pass_rate_ci95": {
+      "low": 0.8571,
+      "high": 0.9262
+    },
+    "primary_metric": "ndcg@10",
+    "schema_version": "3",
+    "safety_pass_rate": null,
+    "judge_independent": true,
+    "judge_prompt_hash": "15e29e74e65d2137",
+    "answer_temperature": 0.0,
+    "fixed_prompt_cases": 0,
+    "primary_metric_ci95": {
+      "low": 0.7276,
+      "high": 0.8051
+    },
+    "abstention_pass_rate": null,
+    "pass_all_trials_rate": 0.8967,
+    "primary_metric_value": 0.7659,
+    "rule_check_pass_rate": 0.8967,
+    "gold_evidence_override": {
+      "path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json",
+      "sha256": "5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380",
+      "applied": true,
+      "version": "v2-splitter-500-800-50-20261220",
+      "coverage": 1.0,
+      "derived_at": "2026-12-20T20:55:16+08:00",
+      "cases_covered": 300,
+      "cases_in_file": 300,
+      "evidence_policy": "v2 派生证据金标按 (doc_id, quote) 归一匹配 splitter-v2 B0 块；指标匹配用 quote-only，未匹配条目排除出证据指标分母并在此显式报告，不当作 0 混入",
+      "total_questions": 300,
+      "source_evidence_entries": 863,
+      "matched_evidence_entries": 863,
+      "unmatched_evidence_entries": 0
+    },
+    "retrieval_applicable_cases": 300
+  },
+  "errorMsg": null,
+  "createdAt": "2026-12-20T13:30:52.488250+00:00",
+  "startedAt": "2026-12-20T13:30:52.500812+00:00",
+  "finishedAt": "2026-12-20T13:40:23.974163+00:00"
+}

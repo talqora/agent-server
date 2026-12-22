@@ -1,0 +1,13 @@
+{
+  "version": "rewrite-diag-60-seed20261220",
+  "path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/rewrite_diagnostic_cases.json",
+  "sha256": "d9d24b3fb7ea4046f534f1e86948b1aaf914d12d76c2580c99008df2569e3826",
+  "count": 60,
+  "transform_counts": {
+    "mention": 15,
+    "whitespace": 15,
+    "long_message": 15,
+    "typo": 15
+  },
+  "seed": 20261220
+}

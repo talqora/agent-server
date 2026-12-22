@@ -1,0 +1,314 @@
+{
+  "generatedAt": "2026-12-20T22:25:48+08:00",
+  "thresholds": {
+    "small_chunk_tokens": 50,
+    "small_chunk_chars": 50,
+    "overlap_min_chars": 20
+  },
+  "configs": {
+    "500/800/50/section=True": {
+      "configKey": "500/800/50/section=True",
+      "labels": [
+        "B0",
+        "Q1",
+        "R1",
+        "R3",
+        "R4",
+        "R5",
+        "C1",
+        "C2",
+        "C3",
+        "Q2"
+      ],
+      "chunkTargetTokens": 500,
+      "chunkMaxTokens": 800,
+      "chunkOverlapTokens": 50,
+      "includeTitle": true,
+      "includeSectionPath": true,
+      "indexFingerprint": "4e9e40db335f5e78",
+      "kbId": 41,
+      "chunks": 5746,
+      "buildMs": 233634,
+      "embedTotalMs": 230684,
+      "cache": {
+        "hits": 504,
+        "calls": 575,
+        "misses": 5242,
+        "tokens": 1664929,
+        "embed_ms": 458129
+      },
+      "chunkStats": {
+        "chunk_count": 5746,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 1274.48,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 1275.0,
+        "content_chars_p95": 1915.0,
+        "avg_chunks_per_doc": 1.109,
+        "content_tokens_avg": 318.99,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 319.0,
+        "content_tokens_p95": 479.0,
+        "max_chunks_per_doc": 6,
+        "overlap_mean_chars": 133.4,
+        "overlap_pair_ratio": 0.5648,
+        "title_included_ratio": 0.9859,
+        "over_max_tokens_ratio": 0.0,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 5739
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0003,
+        "small_chunk_lt50_tokens_ratio": 0.0031,
+        "search_text_overhead_gt50_ratio": 0.0009,
+        "search_text_overhead_ratio_mean": 0.0817
+      },
+      "goldEvidenceCoverage": {
+        "source_evidence_entries": 863,
+        "per_case_entries": 863,
+        "matched_entries": 863,
+        "unmatched_entries": 0,
+        "coverage": 1.0
+      }
+    },
+    "300/500/30/section=True": {
+      "configKey": "300/500/30/section=True",
+      "labels": [
+        "S1"
+      ],
+      "chunkTargetTokens": 300,
+      "chunkMaxTokens": 500,
+      "chunkOverlapTokens": 30,
+      "includeTitle": true,
+      "includeSectionPath": true,
+      "indexFingerprint": "4eb0b06ac5dfceb7",
+      "kbId": 42,
+      "chunks": 8589,
+      "buildMs": 188461,
+      "embedTotalMs": 186042,
+      "cache": {
+        "hits": 2030,
+        "calls": 859,
+        "misses": 6559,
+        "tokens": 1385072,
+        "embed_ms": 370070
+      },
+      "chunkStats": {
+        "chunk_count": 8589,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 857.25,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 991.0,
+        "content_chars_p95": 1163.0,
+        "avg_chunks_per_doc": 1.657,
+        "content_tokens_avg": 214.69,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 248.0,
+        "content_tokens_p95": 291.0,
+        "max_chunks_per_doc": 10,
+        "overlap_mean_chars": 89.06,
+        "overlap_pair_ratio": 0.2968,
+        "title_included_ratio": 0.9852,
+        "over_max_tokens_ratio": 0.0001,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 8582
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0001,
+        "small_chunk_lt50_tokens_ratio": 0.0297,
+        "search_text_overhead_gt50_ratio": 0.0033,
+        "search_text_overhead_ratio_mean": 0.1239
+      },
+      "goldEvidenceCoverage": {
+        "source_evidence_entries": 863,
+        "per_case_entries": 863,
+        "matched_entries": 857,
+        "unmatched_entries": 6,
+        "coverage": 0.993048
+      }
+    },
+    "700/1200/80/section=True": {
+      "configKey": "700/1200/80/section=True",
+      "labels": [
+        "S2"
+      ],
+      "chunkTargetTokens": 700,
+      "chunkMaxTokens": 1200,
+      "chunkOverlapTokens": 80,
+      "includeTitle": true,
+      "includeSectionPath": true,
+      "indexFingerprint": "a48da62deb35d464",
+      "kbId": 43,
+      "chunks": 5273,
+      "buildMs": 44521,
+      "embedTotalMs": 42482,
+      "cache": {
+        "hits": 4554,
+        "calls": 528,
+        "misses": 719,
+        "tokens": 376189,
+        "embed_ms": 83810
+      },
+      "chunkStats": {
+        "chunk_count": 5273,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 1380.93,
+        "content_chars_max": 2996.0,
+        "content_chars_p50": 1325.0,
+        "content_chars_p95": 2334.0,
+        "avg_chunks_per_doc": 1.017,
+        "content_tokens_avg": 345.61,
+        "content_tokens_max": 749.0,
+        "content_tokens_p50": 332.0,
+        "content_tokens_p95": 584.0,
+        "max_chunks_per_doc": 4,
+        "overlap_mean_chars": 184.09,
+        "overlap_pair_ratio": 0.3889,
+        "title_included_ratio": 0.9879,
+        "over_max_tokens_ratio": 0.0,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 5266
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0,
+        "small_chunk_lt50_tokens_ratio": 0.0002,
+        "search_text_overhead_gt50_ratio": 0.0,
+        "search_text_overhead_ratio_mean": 0.0722
+      },
+      "goldEvidenceCoverage": {
+        "source_evidence_entries": 863,
+        "per_case_entries": 863,
+        "matched_entries": 863,
+        "unmatched_entries": 0,
+        "coverage": 1.0
+      }
+    },
+    "500/800/0/section=True": {
+      "configKey": "500/800/0/section=True",
+      "labels": [
+        "S3"
+      ],
+      "chunkTargetTokens": 500,
+      "chunkMaxTokens": 800,
+      "chunkOverlapTokens": 0,
+      "includeTitle": true,
+      "includeSectionPath": true,
+      "indexFingerprint": "da11cda107230d45",
+      "kbId": 44,
+      "chunks": 5746,
+      "buildMs": 14174,
+      "embedTotalMs": 12135,
+      "cache": {
+        "hits": 5308,
+        "calls": 575,
+        "misses": 438,
+        "tokens": 73396,
+        "embed_ms": 23527
+      },
+      "chunkStats": {
+        "chunk_count": 5746,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 1263.71,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 1273.0,
+        "content_chars_p95": 1911.0,
+        "avg_chunks_per_doc": 1.109,
+        "content_tokens_avg": 316.3,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 319.0,
+        "content_tokens_p95": 478.0,
+        "max_chunks_per_doc": 6,
+        "overlap_mean_chars": 41.0,
+        "overlap_pair_ratio": 0.0018,
+        "title_included_ratio": 0.9859,
+        "over_max_tokens_ratio": 0.0,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 5739
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0003,
+        "small_chunk_lt50_tokens_ratio": 0.0113,
+        "search_text_overhead_gt50_ratio": 0.0026,
+        "search_text_overhead_ratio_mean": 0.0853
+      },
+      "goldEvidenceCoverage": {
+        "source_evidence_entries": 863,
+        "per_case_entries": 863,
+        "matched_entries": 862,
+        "unmatched_entries": 1,
+        "coverage": 0.998841
+      }
+    },
+    "500/800/50/section=False": {
+      "configKey": "500/800/50/section=False",
+      "labels": [
+        "S4"
+      ],
+      "chunkTargetTokens": 500,
+      "chunkMaxTokens": 800,
+      "chunkOverlapTokens": 50,
+      "includeTitle": true,
+      "includeSectionPath": false,
+      "indexFingerprint": "376f99dd24574a17",
+      "kbId": 45,
+      "chunks": 5746,
+      "buildMs": 2337,
+      "embedTotalMs": 321,
+      "cache": {
+        "hits": 5746,
+        "calls": 575,
+        "misses": 0,
+        "tokens": 0,
+        "embed_ms": 0
+      },
+      "chunkStats": {
+        "chunk_count": 5746,
+        "docs_with_chunks": 5183,
+        "content_chars_avg": 1274.48,
+        "content_chars_max": 2181.0,
+        "content_chars_p50": 1275.0,
+        "content_chars_p95": 1915.0,
+        "avg_chunks_per_doc": 1.109,
+        "content_tokens_avg": 318.99,
+        "content_tokens_max": 546.0,
+        "content_tokens_p50": 319.0,
+        "content_tokens_p95": 479.0,
+        "max_chunks_per_doc": 6,
+        "overlap_mean_chars": 133.4,
+        "overlap_pair_ratio": 0.5648,
+        "title_included_ratio": 0.9859,
+        "over_max_tokens_ratio": 0.0,
+        "chunk_type_distribution": {
+          "list": 7,
+          "paragraph": 5739
+        },
+        "duplicate_content_ratio": 0.0,
+        "section_path_present_ratio": 0.0,
+        "sentence_end_ratio_non_last": 1.0,
+        "small_chunk_lt50_chars_ratio": 0.0003,
+        "small_chunk_lt50_tokens_ratio": 0.0031,
+        "search_text_overhead_gt50_ratio": 0.0009,
+        "search_text_overhead_ratio_mean": 0.0817
+      },
+      "goldEvidenceCoverage": {
+        "source_evidence_entries": 863,
+        "per_case_entries": 863,
+        "matched_entries": 863,
+        "unmatched_entries": 0,
+        "coverage": 1.0
+      }
+    }
+  }
+}

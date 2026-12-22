@@ -1,0 +1,1541 @@
+{
+  "version": "rewrite-diag-60-seed20261220",
+  "derived_at": "2026-12-20T21:14:16+08:00",
+  "seed": 20261220,
+  "source_dataset": {
+    "slug": "beir-scifact",
+    "version": "1.1",
+    "cases_sha256": "2a3f55c468ce3faa1874d2f99d1af42e6ab595fb962a14580c9c1a7356a63d18",
+    "qrels_sha256": "5602d9f31c96d309a906692e1b722a9acfc4138c5d52e06d47bbb89a9c4ab7c3"
+  },
+  "count": 60,
+  "transform_counts": {
+    "mention": 15,
+    "whitespace": 15,
+    "long_message": 15,
+    "typo": 15
+  },
+  "policy": "不改官方 BEIR 300 题；本文件为独立冻结诊断切片，不混入官方主指标",
+  "cases": [
+    {
+      "diag_key": "diag001",
+      "source_case_key": "48",
+      "transform": "mention",
+      "original_question": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+      "question": "@beir_bot   A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "13734012",
+          "quote": "OBJECTIVES To carry out a further survey of archived appendix samples to underst"
+        },
+        {
+          "doc_id": "13734012",
+          "quote": "of participation in that survey. SAMPLE 32,441 archived appendix samples fixed i"
+        },
+        {
+          "doc_id": "13734012",
+          "quote": "at PRNP codon 129 revealed a high proportion that were valine homozygous compare"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag002",
+      "source_case_key": "49",
+      "transform": "mention",
+      "original_question": "ADAR1 binds to Dicer to cleave pre-miRNA.",
+      "question": "@beir_bot   ADAR1 binds to Dicer to cleave pre-miRNA.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "5953485",
+          "quote": "Adenosine deaminases acting on RNA (ADARs) are involved in RNA editing that conv"
+        },
+        {
+          "doc_id": "5953485",
+          "quote": "homodimer or Dicer/ADAR1 heterodimer complexes, respectively. As expected, the e"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag003",
+      "source_case_key": "56",
+      "transform": "mention",
+      "original_question": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+      "question": "@beir_bot   APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4709641",
+          "quote": "Efforts to develop drugs for Alzheimer's disease (AD) have shown promise in anim"
+        },
+        {
+          "doc_id": "4709641",
+          "quote": "phenotypes, indicating the specific effects of ApoE4. Neurons that lacked APOE b"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag004",
+      "source_case_key": "57",
+      "transform": "mention",
+      "original_question": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration.",
+      "question": "@beir_bot   APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4709641",
+          "quote": "Efforts to develop drugs for Alzheimer's disease (AD) have shown promise in anim"
+        },
+        {
+          "doc_id": "4709641",
+          "quote": "phenotypes, indicating the specific effects of ApoE4. Neurons that lacked APOE b"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag005",
+      "source_case_key": "75",
+      "transform": "mention",
+      "original_question": "Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+      "question": "@beir_bot   Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4387784",
+          "quote": "Half the world's population is chronically infected with Helicobacter pylori, ca"
+        },
+        {
+          "doc_id": "4387784",
+          "quote": "of ordered lipids. Each protomer encloses a channel formed by a twisted bundle o"
+        },
+        {
+          "doc_id": "4387784",
+          "quote": "constriction site to Ala or Phe decreases the selectivity for urea in comparison"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag006",
+      "source_case_key": "115",
+      "transform": "mention",
+      "original_question": "Anthrax spores can be disposed of easily after they are dispersed.",
+      "question": "@beir_bot   Anthrax spores can be disposed of easily after they are dispersed.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "33872649",
+          "quote": "CONTEXT Bioterrorist attacks involving letters and mail-handling systems in Wash"
+        },
+        {
+          "doc_id": "33872649",
+          "quote": "(colony-forming units) were evaluated. RESULTS Viable B anthracis spores reaeros"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag007",
+      "source_case_key": "130",
+      "transform": "mention",
+      "original_question": "Articles published in open access format are more likely to be cited than traditional journals.",
+      "question": "@beir_bot   Articles published in open access format are more likely to be cited than traditional journals.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "27768226",
+          "quote": "PLoS Biology publishes today a research article by Gunther Eysenbach that is not"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "solid evidence to support or refute such a claim has been surprisingly hard to f"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "delay before the article becomes publicly available. The results of this natural"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "authors to archive their published articles on their own Web sites or in institu"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "higher, standards as any other research article we publish. Not only must the co"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "although one understandably questioned the suitability of PLoS Biology as the pu"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "article type, country of the corresponding author, funding type, subject area, s"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "the kinds of confounding issues that are so convincingly tackled here. For that "
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "option—here, it was the first authors who tended to be stronger. This may reflec"
+        },
+        {
+          "doc_id": "27768226",
+          "quote": "such hybrid journals are increasing: Blackwell, Springer, and Oxford University "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag008",
+      "source_case_key": "148",
+      "transform": "mention",
+      "original_question": "Autophagy declines in aged organisms.",
+      "question": "@beir_bot   Autophagy declines in aged organisms.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1084345",
+          "quote": "Chaperone-mediated autophagy (CMA), a selective mechanism for degradation of cyt"
+        },
+        {
+          "doc_id": "1084345",
+          "quote": "generated a double transgenic mouse model in which the amount of the lysosomal r"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag009",
+      "source_case_key": "171",
+      "transform": "mention",
+      "original_question": "Basophils counteract disease development in patients with systemic lupus erythematosus (SLE).",
+      "question": "@beir_bot   Basophils counteract disease development in patients with systemic lupus erythematosus (SLE).",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "12670680",
+          "quote": "In systemic lupus erythematosus (SLE), self-reactive antibodies can target the k"
+        },
+        {
+          "doc_id": "12670680",
+          "quote": "(HLA-DR), parameters that are associated with increased disease activity and act"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag010",
+      "source_case_key": "213",
+      "transform": "mention",
+      "original_question": "CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+      "question": "@beir_bot   CRP is not predictive of postoperative mortality following Coronary Artery Bypass Graft (CABG) surgery.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "13625993",
+          "quote": "OBJECTIVE To determine the effectiveness and cost effectiveness of using informa"
+        },
+        {
+          "doc_id": "13625993",
+          "quote": "and mean lifetime costs and quality adjusted life years (QALYs) were compared. D"
+        },
+        {
+          "doc_id": "13625993",
+          "quote": "QALY, a prioritisation strategy using a risk score with estimated glomerular fil"
+        },
+        {
+          "doc_id": "13625993",
+          "quote": "small. Formal prioritisation of patients awaiting coronary artery bypass graftin"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag011",
+      "source_case_key": "218",
+      "transform": "mention",
+      "original_question": "CX3CR1 on the Th2 cells promotes airway inflammation.",
+      "question": "@beir_bot   CX3CR1 on the Th2 cells promotes airway inflammation.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "21366394",
+          "quote": "Allergic asthma is a T helper type 2 (T(H)2)-dominated disease of the lung. In p"
+        },
+        {
+          "doc_id": "21366394",
+          "quote": "found that CX3CR1 signaling promoted T(H)2 survival in the inflamed lungs, and i"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag012",
+      "source_case_key": "219",
+      "transform": "mention",
+      "original_question": "CX3CR1 on the Th2 cells suppresses airway inflammation.",
+      "question": "@beir_bot   CX3CR1 on the Th2 cells suppresses airway inflammation.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "21366394",
+          "quote": "Allergic asthma is a T helper type 2 (T(H)2)-dominated disease of the lung. In p"
+        },
+        {
+          "doc_id": "21366394",
+          "quote": "found that CX3CR1 signaling promoted T(H)2 survival in the inflamed lungs, and i"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag013",
+      "source_case_key": "239",
+      "transform": "mention",
+      "original_question": "Cellular aging closely links to an older appearance.",
+      "question": "@beir_bot   Cellular aging closely links to an older appearance.",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "14079881",
+          "quote": "OBJECTIVE To determine whether perceived age correlates with survival and import"
+        },
+        {
+          "doc_id": "14079881",
+          "quote": "environment. Perceived age was still significantly associated with survival afte"
+        },
+        {
+          "doc_id": "14079881",
+          "quote": "is widely used by clinicians as a general indication of a patient's health-is a "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag014",
+      "source_case_key": "261",
+      "transform": "mention",
+      "original_question": "Chronic aerobic exercise alters endothelial function, improving vasodilating mechanisms mediated by NO.",
+      "question": "@beir_bot   Chronic aerobic exercise alters endothelial function, improving vasodilating mechanisms mediated by NO.",
+      "transform_meta": {},
+      "slices": [
+        "negation_polarity",
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "10697096",
+          "quote": "BACKGROUND The purpose of this study was to test the hypothesis that vasodilator"
+        },
+        {
+          "doc_id": "10697096",
+          "quote": "x 10(-5) mol/L) and to bradykinin (1 x 10(-13) to 3 x 10(-7) mol/L), an endothel"
+        },
+        {
+          "doc_id": "10697096",
+          "quote": "(L-NMMA). Both indomethacin and L-NMMA produced significant inhibition of the br"
+        },
+        {
+          "doc_id": "1122279",
+          "quote": "BACKGROUND Endothelium-dependent modulation of coronary tone is impaired in the "
+        },
+        {
+          "doc_id": "1122279",
+          "quote": "group; cage confinement) protocols. After completion of EX or SED programs, coro"
+        },
+        {
+          "doc_id": "1122279",
+          "quote": "relaxation was unaffected by either chronic occlusion or exercise. Importantly, "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag015",
+      "source_case_key": "275",
+      "transform": "mention",
+      "original_question": "Combining phosphatidylinositide 3-kinase and MEK 1/2 inhibitors is effective at treating KRAS mutant tumors.",
+      "question": "@beir_bot   Combining phosphatidylinositide 3-kinase and MEK 1/2 inhibitors is effective at treating KRAS mutant tumors.",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "14241418",
+          "quote": "Phosphatidylinositol-3-kinase (PI3K) pathway deregulation is a common event in h"
+        },
+        {
+          "doc_id": "14241418",
+          "quote": "cells. The antiproliferative activity of NVP-BEZ235 was superior to the alloster"
+        },
+        {
+          "doc_id": "14241418",
+          "quote": "activity. In treated animals, there was complete inhibition of PI3K signaling in"
+        },
+        {
+          "doc_id": "14819804",
+          "quote": "The novel phosphatidylinositol-3-kinase (PI3K) inhibitor PX-866 was tested again"
+        },
+        {
+          "doc_id": "14819804",
+          "quote": "downstream targets c-Myc and cyclin B were elevated in cell lines resistant to P"
+        },
+        {
+          "doc_id": "4961038",
+          "quote": "Somatic mutations that activate phosphoinositide 3-kinase (PI3K) have been ident"
+        },
+        {
+          "doc_id": "4961038",
+          "quote": "p110-alpha H1047R. Treatment of these tumors with NVP-BEZ235, a dual pan-PI3K an"
+        },
+        {
+          "doc_id": "4961038",
+          "quote": "PIK3CA mutations and, when combined with MEK inhibitors, may effectively treat K"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag016",
+      "source_case_key": "295",
+      "transform": "whitespace",
+      "original_question": "Crosstalk between dendritic cells (DCs) and innate lymphoid cells (ILCs) is important in the regulation of intestinal homeostasis.",
+      "question": "  Crosstalk   between   dendritic   cells   (DCs)   and   innate   lymphoid   cells   (ILCs)   is   important   in   the   regulation   of   intestinal   homeostasis.  ",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "20310709",
+          "quote": "Mice lacking the transcription factor T-bet in the innate immune system develop "
+        },
+        {
+          "doc_id": "20310709",
+          "quote": "molecule involved in controlling intestinal ILC homeostasis. The importance of I"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag017",
+      "source_case_key": "303",
+      "transform": "whitespace",
+      "original_question": "DMRT1 is a sex-determining gene that is epigenetically regulated by the MHM region.",
+      "question": "  DMRT1   is   a   sex-determining   gene   that   is   epigenetically   regulated   by   the   MHM   region.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4388470",
+          "quote": "In the mammalian model of sex determination, embryos are considered to be sexual"
+        },
+        {
+          "doc_id": "4388470",
+          "quote": "we transplanted presumptive mesoderm between embryos of reciprocal sexes to gene"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag018",
+      "source_case_key": "314",
+      "transform": "whitespace",
+      "original_question": "Deamination of cytidine to uridine on the minus strand of viral DNA results in catastrophic G-to-A mutations in the viral genome.",
+      "question": "  Deamination   of   cytidine   to   uridine   on   the   minus   strand   of   viral   DNA   results   in   catastrophic   G-to-A   mutations   in   the   viral   genome.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4347374",
+          "quote": "Viral replication usually requires that innate intracellular lines of defence be"
+        },
+        {
+          "doc_id": "4347374",
+          "quote": "messenger RNA. APOBEC family members also have potent DNA mutator activity throu"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag019",
+      "source_case_key": "362",
+      "transform": "whitespace",
+      "original_question": "During the primary early antibody response activated B cells migrate toward the inner-and outer paracortical areas where oxysterol accumulation is generated by stromal cells.",
+      "question": "  During   the   primary   early   antibody   response   activated   B   cells   migrate   toward   the   inner-and   outer   paracortical   areas   where   oxysterol   accumulation   is   generated   by   stromal   cells.  ",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "38587347",
+          "quote": "Humoral immune responses depend on B cells encountering antigen, interacting wit"
+        },
+        {
+          "doc_id": "38587347",
+          "quote": "from the tissue, as well as marginal-zone B-cell positioning in the spleen. Rece"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag020",
+      "source_case_key": "388",
+      "transform": "whitespace",
+      "original_question": "Ethanol stress decreases the expression of IBP in bacteria.",
+      "question": "  Ethanol   stress   decreases   the   expression   of   IBP   in   bacteria.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1148122",
+          "quote": "Understanding the genetic basis of adaptation is a central problem in biology. H"
+        },
+        {
+          "doc_id": "1148122",
+          "quote": "regulatory pathways (e.g. osmoregulation and cell-wall biogenesis) whose modific"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag021",
+      "source_case_key": "411",
+      "transform": "whitespace",
+      "original_question": "Febrile seizures reduce the threshold for development of epilepsy.",
+      "question": "  Febrile   seizures   reduce   the   threshold   for   development   of   epilepsy.  ",
+      "transform_meta": {},
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "14924526",
+          "quote": "Febrile (fever-induced) seizures affect 3–5% of infants and young children. Desp"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag022",
+      "source_case_key": "436",
+      "transform": "whitespace",
+      "original_question": "Free histones are degraded by a Rad53-dependent mechanism once DNA has been replicated.",
+      "question": "  Free   histones   are   degraded   by   a   Rad53-dependent   mechanism   once   DNA   has   been   replicated.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "14637235",
+          "quote": "Histone levels are tightly regulated to prevent harmful effects such as genomic "
+        },
+        {
+          "doc_id": "14637235",
+          "quote": "for the efficient ubiquitylation and degradation of this histone. We have also i"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag023",
+      "source_case_key": "437",
+      "transform": "whitespace",
+      "original_question": "Functional consequences of genomic alterations due to Myelodysplastic syndrome (MDS) are poorly understood due to the lack of an animal model.",
+      "question": "  Functional   consequences   of   genomic   alterations   due   to   Myelodysplastic   syndrome   (MDS)   are   poorly   understood   due   to   the   lack   of   an   animal   model.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "18399038",
+          "quote": "Glioma tumour-initiating cells (GTICs) can originate upon the transformation of "
+        },
+        {
+          "doc_id": "18399038",
+          "quote": "iNPCs leads to highly aggressive tumours containing undifferentiated stem cells "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag024",
+      "source_case_key": "507",
+      "transform": "whitespace",
+      "original_question": "Helminths interfere with immune system control of macrophages activated by IL-4 favor Mycobacterium tuberculosis replication.",
+      "question": "  Helminths   interfere   with   immune   system   control   of   macrophages   activated   by   IL-4   favor   Mycobacterium   tuberculosis   replication.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "30774694",
+          "quote": "Autophagy is a recently recognized immune effector mechanism against intracellul"
+        },
+        {
+          "doc_id": "30774694",
+          "quote": "on Akt signaling, whereas the inhibition of IFN-gamma-induced autophagy was Akt "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag025",
+      "source_case_key": "513",
+      "transform": "whitespace",
+      "original_question": "High cardiopulmonary fitness causes increased mortality rate.",
+      "question": "  High   cardiopulmonary   fitness   causes   increased   mortality   rate.  ",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "13230773",
+          "quote": "CONTEXT Population surveys indicate that physical activity levels are low in the"
+        },
+        {
+          "doc_id": "13230773",
+          "quote": "Participants were adolescents (aged 12-19 years; n = 3110) and adults (aged 20-4"
+        },
+        {
+          "doc_id": "13230773",
+          "quote": "adolescents) and 13.9% of adults (approximately 8.5 million US adults); the prev"
+        },
+        {
+          "doc_id": "13230773",
+          "quote": "of high-density lipoprotein cholesterol were lower among participants with low v"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag026",
+      "source_case_key": "539",
+      "transform": "whitespace",
+      "original_question": "Hypoglycemia increases the risk of dementia.",
+      "question": "  Hypoglycemia   increases   the   risk   of   dementia.  ",
+      "transform_meta": {},
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "13282296",
+          "quote": "CONTEXT Although acute hypoglycemia may be associated with cognitive impairment "
+        },
+        {
+          "doc_id": "13282296",
+          "quote": "MEASURE Hypoglycemic events from 1980-2002 were collected and reviewed using hos"
+        },
+        {
+          "doc_id": "13282296",
+          "quote": "RESULTS At least 1 episode of hypoglycemia was diagnosed in 1465 patients (8.8%)"
+        },
+        {
+          "doc_id": "13282296",
+          "quote": "were not attenuated when medical utilization rates, length of health plan member"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag027",
+      "source_case_key": "540",
+      "transform": "whitespace",
+      "original_question": "Hypothalamic glutamate neurotransmission is crucial to energy balance.",
+      "question": "  Hypothalamic   glutamate   neurotransmission   is   crucial   to   energy   balance.  ",
+      "transform_meta": {},
+      "slices": [
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "11886686",
+          "quote": "The importance of neuropeptides in the hypothalamus has been experimentally esta"
+        },
+        {
+          "doc_id": "11886686",
+          "quote": "impaired fasting-induced increases in the glucose-raising pancreatic hormone glu"
+        },
+        {
+          "doc_id": "25007443",
+          "quote": "In the hypothalamic arcuate nucleus (ARC), pro-opiomelanocortin (POMC) neurons i"
+        },
+        {
+          "doc_id": "25007443",
+          "quote": "NPY neurons did not and, instead, received weak inhibitory input only from withi"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag028",
+      "source_case_key": "544",
+      "transform": "whitespace",
+      "original_question": "IFIT1 restricts viral replication by sequestrating mis-capped viral RNAs.",
+      "question": "  IFIT1   restricts   viral   replication   by   sequestrating   mis-capped   viral   RNAs.  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "24221369",
+          "quote": "The cytosolic helicase retinoic acid-inducible gene-I (RIG-I) initiates immune r"
+        },
+        {
+          "doc_id": "24221369",
+          "quote": "Consequently, endogenous mRNA activated the RIG-I(H830A) mutant but not wild-typ"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag029",
+      "source_case_key": "551",
+      "transform": "whitespace",
+      "original_question": "ITAM phosphorylation prevents the transfer of the T cell receptor (TCR) signal from the echo-domain to the cytoplasmic tail of the T cell receptor (TCR).",
+      "question": "  ITAM   phosphorylation   prevents   the   transfer   of   the   T   cell   receptor   (TCR)   signal   from   the   echo-domain   to   the   cytoplasmic   tail   of   the   T   cell   receptor   (TCR).  ",
+      "transform_meta": {},
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "33499189",
+          "quote": "T cell receptor (TCR-CD3) triggering involves both receptor clustering and confo"
+        },
+        {
+          "doc_id": "33499189",
+          "quote": "required for T cell activation. Thus, our permissive geometry model provides a m"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag030",
+      "source_case_key": "552",
+      "transform": "whitespace",
+      "original_question": "IgA plasma cells that are specific for transglutaminase 2 accumulate in the duodenal mucosa on commencement of a gluten-free diet.",
+      "question": "  IgA   plasma   cells   that   are   specific   for   transglutaminase   2   accumulate   in   the   duodenal   mucosa   on   commencement   of   a   gluten-free   diet.  ",
+      "transform_meta": {},
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1471041",
+          "quote": "Celiac disease is an immune-mediated disorder in which mucosal autoantibodies to"
+        },
+        {
+          "doc_id": "1471041",
+          "quote": "peripheral blood plasmablasts, the TG2-specific ASCs had not recently proliferat"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag031",
+      "source_case_key": "560",
+      "transform": "long_message",
+      "original_question": "Immune responses result in the development of inflammatory Th17 cells and anti-inflammatory iTregs.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Immune responses result in the development of inflammatory Th17 cells and anti-inflammatory iTregs. ?",
+      "transform_meta": {
+        "original_chars": 99,
+        "wrapped_chars": 392
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "40096222",
+          "quote": "Mice lacking junctional adhesion molecule A (JAM-A, encoded by F11r) exhibit enh"
+        },
+        {
+          "doc_id": "40096222",
+          "quote": "in F11r(-/-) mice. Additionally, loss of JAM-A resulted in elevated mucosal and "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag032",
+      "source_case_key": "578",
+      "transform": "long_message",
+      "original_question": "In mouse models, the loss of CSF1R facilitates MOZ-TIF2-induced leuekmogenesis.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. In mouse models, the loss of CSF1R facilitates MOZ-TIF2-induced leuekmogenesis. ?",
+      "transform_meta": {
+        "original_chars": 79,
+        "wrapped_chars": 372
+      },
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "8764879",
+          "quote": "Leukemias and other cancers possess self-renewing stem cells that help to mainta"
+        },
+        {
+          "doc_id": "8764879",
+          "quote": "MOZ-TIF2 to establish and maintain AML stem cells. Cells expressing high amounts"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag033",
+      "source_case_key": "589",
+      "transform": "long_message",
+      "original_question": "In young and middle-aged adults, current or remote uses of ADHD medications do not increase the risk of serious cardiovascular events.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. In young and middle-aged adults, current or remote uses of ADHD medications do not increase the risk of serious cardiovascular events. ?",
+      "transform_meta": {
+        "original_chars": 134,
+        "wrapped_chars": 427
+      },
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "10984005",
+          "quote": "CONTEXT More than 1.5 million US adults use stimulants and other medications lab"
+        },
+        {
+          "doc_id": "10984005",
+          "quote": "in 1986 at 1 site and ending in 2005 at all sites, with additional covariate ass"
+        },
+        {
+          "doc_id": "10984005",
+          "quote": "years per person), 1357 cases of MI, 296 cases of SCD, and 575 cases of stroke o"
+        },
+        {
+          "doc_id": "10984005",
+          "quote": "the upper limit of 1.28 corresponds to an additional 0.19 events per 1000 person"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag034",
+      "source_case_key": "597",
+      "transform": "long_message",
+      "original_question": "Incidence rates of cervical cancer have decreased.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Incidence rates of cervical cancer have decreased. ?",
+      "transform_meta": {
+        "original_chars": 50,
+        "wrapped_chars": 343
+      },
+      "slices": [
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "12779444",
+          "quote": "The number of women dying from cervical cancer in 1997 was 7% lower than in 1996"
+        },
+        {
+          "doc_id": "12779444",
+          "quote": "changes in classification of cause of death.3  We modelled the data assuming tha"
+        },
+        {
+          "doc_id": "25742130",
+          "quote": "With respect to cervical cancer management, Finland and the Netherlands are comp"
+        },
+        {
+          "doc_id": "25742130",
+          "quote": "every 5 years, in Finland since 1992 and in the Netherlands since 1996. Screenin"
+        },
+        {
+          "doc_id": "25742130",
+          "quote": "might also play a role: the Netherlands has higher population density and higher"
+        },
+        {
+          "doc_id": "36355784",
+          "quote": "OBJECTIVE To describe the efficacy of the Finnish mass screening program for cer"
+        },
+        {
+          "doc_id": "36355784",
+          "quote": "The mortality rate has decreased in the same proportion since the mass screening"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag035",
+      "source_case_key": "598",
+      "transform": "long_message",
+      "original_question": "Incidence rates of cervical cancer have increased due to nationwide screening programs based primarily on cytology to detect uterine cervical cancer.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Incidence rates of cervical cancer have increased due to nationwide screening programs based primarily on cytology to detect uterine cervical cancer. ?",
+      "transform_meta": {
+        "original_chars": 149,
+        "wrapped_chars": 442
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "25742130",
+          "quote": "With respect to cervical cancer management, Finland and the Netherlands are comp"
+        },
+        {
+          "doc_id": "25742130",
+          "quote": "every 5 years, in Finland since 1992 and in the Netherlands since 1996. Screenin"
+        },
+        {
+          "doc_id": "25742130",
+          "quote": "might also play a role: the Netherlands has higher population density and higher"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag036",
+      "source_case_key": "619",
+      "transform": "long_message",
+      "original_question": "Increased vessel density along with a reduction in fibrosis decreases the efficacy of chemotherapy treatments.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Increased vessel density along with a reduction in fibrosis decreases the efficacy of chemotherapy treatments. ?",
+      "transform_meta": {
+        "original_chars": 110,
+        "wrapped_chars": 403
+      },
+      "slices": [
+        "negation_polarity",
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "20888849",
+          "quote": "Pancreatic ductal adenocarcinoma (PDA) is among the most lethal human cancers in"
+        },
+        {
+          "doc_id": "20888849",
+          "quote": "concentration of gemcitabine, leading to transient stabilization of disease. Thu"
+        },
+        {
+          "doc_id": "2565138",
+          "quote": "OBJECTIVE Pancreatic ductal adenocarcinoma (PDA) is characterised by stromal des"
+        },
+        {
+          "doc_id": "2565138",
+          "quote": "PEGPH20 rapidly and sustainably depleted HA, inducing the re-expansion of PDA bl"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag037",
+      "source_case_key": "659",
+      "transform": "long_message",
+      "original_question": "Ivermectin is used to treat lymphatic filariasis.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Ivermectin is used to treat lymphatic filariasis. ?",
+      "transform_meta": {
+        "original_chars": 49,
+        "wrapped_chars": 342
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1215116",
+          "quote": "Over the past two decades there have been significant achievements in the contro"
+        },
+        {
+          "doc_id": "1215116",
+          "quote": "interventions, there is a possibility that some neglected tropical infections co"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag038",
+      "source_case_key": "693",
+      "transform": "long_message",
+      "original_question": "Leuko-reduced blood reduces infectious complications in red blood cell transfusion.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Leuko-reduced blood reduces infectious complications in red blood cell transfusion. ?",
+      "transform_meta": {
+        "original_chars": 83,
+        "wrapped_chars": 376
+      },
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "24088502",
+          "quote": "CONTEXT A number of countries have implemented a policy of universal leukoreduct"
+        },
+        {
+          "doc_id": "24088502",
+          "quote": "a surgical intervention or multiple trauma. INTERVENTION Universal prestorage le"
+        },
+        {
+          "doc_id": "24088502",
+          "quote": "lower following the introduction of leukoreduction compared with the control per"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag039",
+      "source_case_key": "702",
+      "transform": "long_message",
+      "original_question": "Localization of PIN1 in the roots of Arabidopsis does not require VPS9a",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Localization of PIN1 in the roots of Arabidopsis does not require VPS9a ?",
+      "transform_meta": {
+        "original_chars": 71,
+        "wrapped_chars": 364
+      },
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4350400",
+          "quote": "Dynamically polarized membrane proteins define different cell boundaries and hav"
+        },
+        {
+          "doc_id": "4350400",
+          "quote": "showed that after synthesis, PINs are initially delivered to the plasma membrane"
+        },
+        {
+          "doc_id": "4350400",
+          "quote": "generation of PIN polar localization and the essential role of endocytosis in th"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag040",
+      "source_case_key": "721",
+      "transform": "long_message",
+      "original_question": "Lupus-prone mice infected with curliproducing bacteria have higher autoantibody titers compared to controls.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Lupus-prone mice infected with curliproducing bacteria have higher autoantibody titers compared to controls. ?",
+      "transform_meta": {
+        "original_chars": 108,
+        "wrapped_chars": 401
+      },
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1834762",
+          "quote": "Research on the human microbiome has established that commensal and pathogenic b"
+        },
+        {
+          "doc_id": "1834762",
+          "quote": "and wild-type mice. We also found that the infection of lupus-prone mice with cu"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag041",
+      "source_case_key": "728",
+      "transform": "long_message",
+      "original_question": "Ly6C hi monocytes have a lower inflammatory capacity than Ly6C lo monocytes.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Ly6C hi monocytes have a lower inflammatory capacity than Ly6C lo monocytes. ?",
+      "transform_meta": {
+        "original_chars": 76,
+        "wrapped_chars": 369
+      },
+      "slices": [
+        "negation_polarity",
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "36444198",
+          "quote": "Blood monocytes are well-characterized precursors for macrophages and dendritic "
+        },
+        {
+          "doc_id": "36444198",
+          "quote": "we showed a developmental relationship between the subsets. Monocytes were maxim"
+        },
+        {
+          "doc_id": "36444198",
+          "quote": "peritoneal inflammation recruited preferentially Ly-6C(med-high) monocytes. Take"
+        },
+        {
+          "doc_id": "7521113",
+          "quote": "Mononuclear phagocytes, including monocytes, macrophages, and dendritic cells, c"
+        },
+        {
+          "doc_id": "7521113",
+          "quote": "cells and lung alveolar, splenic, and peritoneal macrophages, are established pr"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag042",
+      "source_case_key": "770",
+      "transform": "long_message",
+      "original_question": "Metastatic colorectal cancer treated with a single agent fluoropyrimidines resulted in reduced efficacy and lower quality of life when compared with oxaliplatin-based chemotherapy in elderly patients.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Metastatic colorectal cancer treated with a single agent fluoropyrimidines resulted in reduced efficacy and lower quality of life when compared with oxaliplatin-based chemotherapy in elderly patients. ?",
+      "transform_meta": {
+        "original_chars": 200,
+        "wrapped_chars": 493
+      },
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "15476777",
+          "quote": "BACKGROUND Elderly and frail patients with cancer, although often treated with c"
+        },
+        {
+          "doc_id": "15476777",
+          "quote": "(group C); or oxaliplatin and capecitabine (group D). Treatment allocation was n"
+        },
+        {
+          "doc_id": "15476777",
+          "quote": "patients were randomly assigned (115 to each of groups A-C, 114 to group D). Fac"
+        },
+        {
+          "doc_id": "15476777",
+          "quote": "than with fluorouracil (88/222 [40%] vs 65/218 [30%]; p=0·03). In multivariable "
+        },
+        {
+          "doc_id": "15476777",
+          "quote": "holds promise as an objective predictor of treatment benefit. FUNDING Cancer Res"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag043",
+      "source_case_key": "831",
+      "transform": "long_message",
+      "original_question": "NF2 (Merlin) prevents phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. NF2 (Merlin) prevents phosphorylation and subsequent cytoplasmic sequestration of YAP in Drosophila. ?",
+      "transform_meta": {
+        "original_chars": 100,
+        "wrapped_chars": 393
+      },
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "1897324",
+          "quote": "The Hippo–YAP pathway is an emerging signalling cascade involved in the regulati"
+        },
+        {
+          "doc_id": "1897324",
+          "quote": "YAP is functionally important for the tumour suppressive effects of LKB1. Our re"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag044",
+      "source_case_key": "852",
+      "transform": "long_message",
+      "original_question": "Non-invasive ventilation use should be decreased if there is inadequate response to conventional treatment.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. Non-invasive ventilation use should be decreased if there is inadequate response to conventional treatment. ?",
+      "transform_meta": {
+        "original_chars": 107,
+        "wrapped_chars": 400
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "13843341",
+          "quote": "OBJECTIVE To evaluate the cost effectiveness of standard treatment with and with"
+        },
+        {
+          "doc_id": "13843341",
+          "quote": "MAIN OUTCOME MEASURE Incremental cost per in-hospital death. RESULTS 24/118 died"
+        },
+        {
+          "doc_id": "13843341",
+          "quote": "ventilation service will avoid six deaths and three to nine admissions to intens"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag045",
+      "source_case_key": "907",
+      "transform": "long_message",
+      "original_question": "PGE 2 promotes intestinal tumor growth by altering the expression of tumor suppressing and DNA repair genes.",
+      "question": "We are preparing a systematic literature review for a biomedical seminar. The team has collected several recent papers about cellular signaling, immune response and clinical outcomes, and we want to verify the following claim against the available abstract corpus before writing our report. PGE 2 promotes intestinal tumor growth by altering the expression of tumor suppressing and DNA repair genes. ?",
+      "transform_meta": {
+        "original_chars": 108,
+        "wrapped_chars": 401
+      },
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "6923961",
+          "quote": "Although aberrant DNA methylation is considered to be one of the key ways by whi"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag046",
+      "source_case_key": "922",
+      "transform": "typo",
+      "original_question": "Patients in stable partnerships have a faster progression from HIV to AIDS.",
+      "question": "Pateints in stable partnerships have a faster progression from HIV to AIDS.",
+      "transform_meta": {
+        "change": "patients->pateints"
+      },
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "17077004",
+          "quote": "OBJECTIVES To explore the association between a stable partnership and clinical "
+        },
+        {
+          "doc_id": "17077004",
+          "quote": "(80%) participants reported a stable partnership on at least one occasion. When "
+        },
+        {
+          "doc_id": "17077004",
+          "quote": "to 1.24) for an increase in CD4 cells of 100 counts/microl or more, and 1.06 (0."
+        }
+      ]
+    },
+    {
+      "diag_key": "diag047",
+      "source_case_key": "1029",
+      "transform": "typo",
+      "original_question": "Reduced responsiveness to interleukin-2 in regulatory T cells is associated with greater resistance to autoimmune diseases such as Type 1 Diabetes.",
+      "question": "Reduced responsiveness to interleukin-2 in regulatory T clles is associated with greater resistance to autoimmune diseases such as Type 1 Diabetes.",
+      "transform_meta": {
+        "change": "cells->clles"
+      },
+      "slices": [
+        "negation_polarity",
+        "multi_gold"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "11899391",
+          "quote": "Numerous reports have demonstrated that CD4(+)CD25(+) regulatory T cells (Tregs)"
+        },
+        {
+          "doc_id": "11899391",
+          "quote": "We addressed this by examining the impact of an IL2RA haplotype associated with "
+        },
+        {
+          "doc_id": "11899391",
+          "quote": "polymorphisms in the IL-2RA gene affect immune regulation, and consequently upon"
+        },
+        {
+          "doc_id": "13923140",
+          "quote": "Autoimmune diseases are thought to result from imbalances in normal immune physi"
+        },
+        {
+          "doc_id": "13923140",
+          "quote": "by either genetic mechanism correlates with reduced function of CD4+ CD25+ regul"
+        },
+        {
+          "doc_id": "13940200",
+          "quote": "Genome-wide association studies are now identifying disease-associated chromosom"
+        },
+        {
+          "doc_id": "13940200",
+          "quote": "we have associated IL2RA T1D susceptibility genotypes with lower circulating lev"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag048",
+      "source_case_key": "1100",
+      "transform": "typo",
+      "original_question": "Statins increase blood cholesterol.",
+      "question": "Sattins increase blood cholesterol.",
+      "transform_meta": {
+        "change": "Statins->Sattins"
+      },
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "7662206",
+          "quote": "One-fourth of all deaths in industrialized countries result from coronary heart "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag049",
+      "source_case_key": "1144",
+      "transform": "typo",
+      "original_question": "Taxation of sugar-sweetened beverages had no effect on the incidence rate of type II diabetes in India.",
+      "question": "Taxation of sugar-sweetened beverages had no effcet on the incidence rate of type II diabetes in India.",
+      "transform_meta": {
+        "change": "effect->effcet"
+      },
+      "slices": [
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "10071552",
+          "quote": "BACKGROUND Taxing sugar-sweetened beverages (SSBs) has been proposed in high-inc"
+        },
+        {
+          "doc_id": "10071552",
+          "quote": "beverages. We then incorporated SSB sales trends, body mass index (BMI), and dia"
+        },
+        {
+          "doc_id": "10071552",
+          "quote": "consistent with industry marketing models would be expected to increase the impa"
+        },
+        {
+          "doc_id": "10071552",
+          "quote": "underreporting of consumption in dietary recall data used to inform our calculat"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag050",
+      "source_case_key": "1150",
+      "transform": "typo",
+      "original_question": "Tetraspanin-3 is a causative factor in the development of acute myelogenous leukemia",
+      "question": "Tteraspanin-3 is a causative factor in the development of acute myelogenous leukemia",
+      "transform_meta": {
+        "change": "Tetraspanin->Tteraspanin"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "11369420",
+          "quote": "Acute Myelogenous Leukemia (AML) is an aggressive cancer that strikes both adult"
+        },
+        {
+          "doc_id": "11369420",
+          "quote": "also important in human disease. As part of the mechanism, we show that Tspan3 d"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag051",
+      "source_case_key": "1179",
+      "transform": "typo",
+      "original_question": "The PRR MDA5 has a central DExD/H RNA helices domain.",
+      "question": "The PRR MDA5 has a cnetral DExD/H RNA helices domain.",
+      "transform_meta": {
+        "change": "central->cnetral"
+      },
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "31272411",
+          "quote": "The RIG-I-like receptors (RLRs) RIG-I, MDA5, and LGP2 play a major role in patho"
+        },
+        {
+          "doc_id": "31272411",
+          "quote": "of RLR expression is now implicated in the development of autoimmune diseases. U"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag052",
+      "source_case_key": "1196",
+      "transform": "typo",
+      "original_question": "The availability of safe places to study is effective at decreasing homelessness.",
+      "question": "The aavilability of safe places to study is effective at decreasing homelessness.",
+      "transform_meta": {
+        "change": "availability->aavilability"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "25649714",
+          "quote": "OBJECTIVE To establish the mental health needs of homeless children and families"
+        },
+        {
+          "doc_id": "25649714",
+          "quote": "mothers continued to have significantly less social support at follow up. Mother"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag053",
+      "source_case_key": "1213",
+      "transform": "typo",
+      "original_question": "The deregulated and prolonged activation of monocytes has deleterious effects in inflammatory diseases.",
+      "question": "The dreegulated and prolonged activation of monocytes has deleterious effects in inflammatory diseases.",
+      "transform_meta": {
+        "change": "deregulated->dreegulated"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "14407673",
+          "quote": "RATIONALE Hemizygous deficiency of the transcription factor Krüppel-like factor "
+        },
+        {
+          "doc_id": "14407673",
+          "quote": "macrophages, myeKlf2(-/-) macrophages adhered more robustly to endothelial cells"
+        },
+        {
+          "doc_id": "14407673",
+          "quote": "as well as chlorinated and nitrosylated tyrosine epitopes in their lesion areas "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag054",
+      "source_case_key": "1273",
+      "transform": "typo",
+      "original_question": "The sliding activity of kinesin-8 protein Kip3 promotes bipolar spindle assembly.",
+      "question": "The sliding activity of kinesin-8 protien Kip3 promotes bipolar spindle assembly.",
+      "transform_meta": {
+        "change": "protein->protien"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "11041152",
+          "quote": "Molecular motors play critical roles in the formation of mitotic spindles, eithe"
+        },
+        {
+          "doc_id": "11041152",
+          "quote": "activity. In conjunction with Cin8, a kinesin-5 family member, the sliding activ"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag055",
+      "source_case_key": "1281",
+      "transform": "typo",
+      "original_question": "The ureABIEFGH gene cluster is induced by nickel (II) ion.",
+      "question": "The uerABIEFGH gene cluster is induced by nickel (II) ion.",
+      "transform_meta": {
+        "change": "ureABIEFGH->uerABIEFGH"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "4387784",
+          "quote": "Half the world's population is chronically infected with Helicobacter pylori, ca"
+        },
+        {
+          "doc_id": "4387784",
+          "quote": "of ordered lipids. Each protomer encloses a channel formed by a twisted bundle o"
+        },
+        {
+          "doc_id": "4387784",
+          "quote": "constriction site to Ala or Phe decreases the selectivity for urea in comparison"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag056",
+      "source_case_key": "1292",
+      "transform": "typo",
+      "original_question": "There is no association between HNF4A mutations and diabetes risks.",
+      "question": "Tehre is no association between HNF4A mutations and diabetes risks.",
+      "transform_meta": {
+        "change": "There->Tehre"
+      },
+      "slices": [
+        "entity_abbr",
+        "negation_polarity"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "56893404",
+          "quote": "Background  Macrosomia is associated with considerable neonatal and maternal mor"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag057",
+      "source_case_key": "1316",
+      "transform": "typo",
+      "original_question": "Transferred UCB T cells acquire a memory-like phenotype in recipients.",
+      "question": "Transferred UCB T clles acquire a memory-like phenotype in recipients.",
+      "transform_meta": {
+        "change": "cells->clles"
+      },
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "27910499",
+          "quote": "Delayed T cell recovery and restricted T cell receptor (TCR) diversity after all"
+        },
+        {
+          "doc_id": "27910499",
+          "quote": "recipients of T cell-depleted peripheral-blood stem cell grafts had 28-fold and "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag058",
+      "source_case_key": "1320",
+      "transform": "typo",
+      "original_question": "Transplanted human glial progenitor cells are incapable of forming a neural network with host animals' neurons.",
+      "question": "Transplanted human glial progenitor clles are incapable of forming a neural network with host animals' neurons.",
+      "transform_meta": {
+        "change": "cells->clles"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "16284655",
+          "quote": "Human astrocytes are larger and more complex than those of infraprimate mammals,"
+        },
+        {
+          "doc_id": "16284655",
+          "quote": "in the human glial chimeric mice, as was their learning, as assessed by Barnes m"
+        }
+      ]
+    },
+    {
+      "diag_key": "diag059",
+      "source_case_key": "1335",
+      "transform": "typo",
+      "original_question": "UCB T cells maintain high TCR diversity after transplantation.",
+      "question": "UCB T clles maintain high TCR diversity after transplantation.",
+      "transform_meta": {
+        "change": "cells->clles"
+      },
+      "slices": [
+        "entity_abbr"
+      ],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "27910499",
+          "quote": "Delayed T cell recovery and restricted T cell receptor (TCR) diversity after all"
+        },
+        {
+          "doc_id": "27910499",
+          "quote": "recipients of T cell-depleted peripheral-blood stem cell grafts had 28-fold and "
+        }
+      ]
+    },
+    {
+      "diag_key": "diag060",
+      "source_case_key": "1344",
+      "transform": "typo",
+      "original_question": "Up-regulation of the p53 pathway and related molecular events casues cancer resistance and results in a significantly shortened lifespan marked by senescent cells and accelerated organismal aging.",
+      "question": "Up-regulation of the p53 pathway and related molecular events casues cancer resistance and results in a significantly shortened lifespan marked by senescent clles and accelerated organismal aging.",
+      "transform_meta": {
+        "change": "cells->clles"
+      },
+      "slices": [],
+      "gold_evidence_v2": [
+        {
+          "doc_id": "9559146",
+          "quote": "Cells from organisms with renewable tissues can permanently withdraw from the ce"
+        }
+      ]
+    }
+  ]
+}

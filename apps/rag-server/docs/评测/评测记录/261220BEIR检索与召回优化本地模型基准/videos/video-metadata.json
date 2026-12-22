@@ -1,0 +1,38 @@
+{
+  "videos": [
+    {
+      "file": "01-benchmark-run-and-report-review.webm",
+      "scenario": "B0 配置演示 run 真实创建/轮询（monitor.html via 本地评测 API 代理）→ 完成 → 连续浏览报告总览/对比/漏斗/切分/改写/摄取/模型/逐题证据/run详情/归档",
+      "runIds": [
+        144
+      ],
+      "steps": [
+        "打开 monitor.html 并点击创建（真实 POST /api/internal/agent-eval/runs，B0 配置）",
+        "轮询运行中→completed 并截图 01/02",
+        "浏览 index.html 总览/配对对比/runs 表（截图 03/04/05）",
+        "浏览 funnel.html 漏斗/多样性/packing/失败归因（06/07）",
+        "浏览 chunks.html 切分质量（08）",
+        "浏览 rewrite.html 改写主集与 Q3 诊断（09）",
+        "浏览 ingest.html P0-INGEST 门禁（10）",
+        "浏览 models.html 严格性/延迟基准（11）",
+        "浏览 cases.html 与代表案例证据链（12/13）",
+        "浏览最佳/B0 run 详情与 archive 页（14/15/16）"
+      ],
+      "durationSeconds": 119.08,
+      "width": 1440,
+      "height": 900,
+      "bytes": 14062561,
+      "sha256": "dd3bb4fdee07d322daaee961c0860d3a5c4bacd07386f5e9ddbbfcf21deb8047",
+      "codec": "VP9/WebM (Chromium recordVideo)",
+      "decodeVerification": {
+        "duration": 119.08,
+        "readyState": 4,
+        "error": null,
+        "width": 1440,
+        "height": 900
+      },
+      "notCropped": true,
+      "note": "未裁剪/未拼接/未遮盖；覆盖真实创建/轮询与失败/归因/边界页面；演示 run 不计入正式统计。"
+    }
+  ]
+}

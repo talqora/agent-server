@@ -1,0 +1,28 @@
+[2026-12-20T20:55:40+08:00] CREATE B0 adapter=production_knowledge diffs=[]
+[2026-12-20T20:55:41+08:00] CREATED B0 run=127 spec=05374627815fbbc5 chunker=splitter-v2 chunk=500/800/50 rerank=40 rewrite=rule
+[2026-12-20T20:55:44+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=3s
+[2026-12-20T20:56:15+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=34s
+[2026-12-20T20:56:45+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=65s
+[2026-12-20T20:57:16+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=96s
+[2026-12-20T20:57:47+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=126s
+[2026-12-20T20:58:17+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=157s
+[2026-12-20T20:58:48+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=188s
+[2026-12-20T20:59:19+08:00] POLL B0 run=127 status=running progress=0/300 elapsed=218s
+[2026-12-20T20:59:50+08:00] POLL B0 run=127 status=running progress=8/300 elapsed=249s
+[2026-12-20T21:00:20+08:00] POLL B0 run=127 status=running progress=28/300 elapsed=280s
+[2026-12-20T21:00:51+08:00] POLL B0 run=127 status=running progress=47/300 elapsed=311s
+[2026-12-20T21:01:22+08:00] POLL B0 run=127 status=running progress=67/300 elapsed=341s
+[2026-12-20T21:01:53+08:00] POLL B0 run=127 status=running progress=85/300 elapsed=372s
+[2026-12-20T21:02:24+08:00] POLL B0 run=127 status=running progress=104/300 elapsed=403s
+[2026-12-20T21:02:54+08:00] POLL B0 run=127 status=running progress=124/300 elapsed=434s
+[2026-12-20T21:03:25+08:00] POLL B0 run=127 status=running progress=145/300 elapsed=465s
+[2026-12-20T21:03:56+08:00] POLL B0 run=127 status=running progress=165/300 elapsed=495s
+[2026-12-20T21:04:27+08:00] POLL B0 run=127 status=running progress=184/300 elapsed=526s
+[2026-12-20T21:04:58+08:00] POLL B0 run=127 status=running progress=204/300 elapsed=557s
+[2026-12-20T21:05:28+08:00] POLL B0 run=127 status=running progress=223/300 elapsed=588s
+[2026-12-20T21:05:59+08:00] POLL B0 run=127 status=running progress=242/300 elapsed=618s
+[2026-12-20T21:06:30+08:00] POLL B0 run=127 status=running progress=261/300 elapsed=649s
+[2026-12-20T21:07:01+08:00] POLL B0 run=127 status=running progress=281/300 elapsed=680s
+[2026-12-20T21:07:31+08:00] POLL B0 run=127 status=completed progress=300/300 elapsed=711s
+[2026-12-20T21:07:31+08:00] DONE B0 run=127 elapsed=711.3s
+[2026-12-20T21:07:32+08:00] ALL_DONE runs=[127]

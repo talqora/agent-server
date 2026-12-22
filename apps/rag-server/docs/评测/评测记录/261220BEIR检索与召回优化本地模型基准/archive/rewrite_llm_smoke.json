@@ -1,0 +1,457 @@
+{
+  "generatedAt": "2026-12-20T22:12:07+08:00",
+  "smoke": true,
+  "model": "qwen3.5:4b",
+  "cases": [
+    {
+      "mode": "llm",
+      "diagKey": "diag001",
+      "sourceCaseKey": "48",
+      "transform": "mention",
+      "originalQuestion": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+      "inputQuestion": "@beir_bot   A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+      "retrievalQuery": "A total of 1,000 people in the UK are asymptomatic carriers of vCJD infection.",
+      "rewrite": {
+        "rewrite_mode": "llm",
+        "rewrite_reason": "normalized_only+llm:llm_timeout",
+        "changed": true,
+        "fallback_used": true,
+        "llm_used": false,
+        "llm_model": "qwen3.5:4b",
+        "rewrite_calls": 1,
+        "rewrite_tokens": 0,
+        "rewrite_latency_ms": 2001,
+        "guard_result": {
+          "ok": true,
+          "failures": [],
+          "negations_source": [],
+          "negations_rewritten": [],
+          "numbers_source": [
+            "000",
+            "1"
+          ],
+          "entities_source": [
+            "UK"
+          ],
+          "quoted_source": [],
+          "length_source": 78,
+          "length_rewritten": 78
+        },
+        "query_type": "entity_abbr"
+      },
+      "metrics": {
+        "ndcg@10": 1.0,
+        "hit@10": 1.0,
+        "recall@10": 1.0,
+        "evidence_recall@10": 1.0
+      },
+      "latencyMs": 3621,
+      "top10DocIds": [
+        "13734012",
+        "27063470",
+        "11349166",
+        "18617259",
+        "3078080",
+        "23203102",
+        "24512064",
+        "22309946",
+        "5850219",
+        "5398179"
+      ],
+      "traceRerank": {
+        "used": true,
+        "fallback": false,
+        "error": null,
+        "provider": "local",
+        "model": "Qwen3-Reranker-0.6B",
+        "latency_ms": 1321,
+        "tokens": 16542,
+        "calls": 1,
+        "attempts": 1,
+        "scored_count": 35,
+        "cache_hits": 0,
+        "computed_docs": 35
+      },
+      "traceTimingsMs": {
+        "rewrite": 2001,
+        "embed": 0,
+        "search": 231,
+        "search_dense": 231,
+        "search_bm25": 230,
+        "fusion": 0,
+        "pg": 16,
+        "rerank": 1321,
+        "pack": 1,
+        "total": 3582
+      }
+    },
+    {
+      "mode": "llm",
+      "diagKey": "diag002",
+      "sourceCaseKey": "49",
+      "transform": "mention",
+      "originalQuestion": "ADAR1 binds to Dicer to cleave pre-miRNA.",
+      "inputQuestion": "@beir_bot   ADAR1 binds to Dicer to cleave pre-miRNA.",
+      "retrievalQuery": "ADAR1 binds to Dicer to cleave pre-miRNA",
+      "rewrite": {
+        "rewrite_mode": "llm",
+        "rewrite_reason": "normalized_only+llm:原文为英文生物学术语，无需改写；保留所有实体和否定词（无）；数字不存在。",
+        "changed": true,
+        "fallback_used": false,
+        "llm_used": true,
+        "llm_model": "qwen3.5:4b",
+        "rewrite_calls": 1,
+        "rewrite_tokens": 222,
+        "rewrite_latency_ms": 1408,
+        "guard_result": {
+          "ok": true,
+          "failures": [],
+          "negations_source": [],
+          "negations_rewritten": [],
+          "numbers_source": [
+            "1"
+          ],
+          "entities_source": [
+            "ADAR1"
+          ],
+          "quoted_source": [],
+          "length_source": 40,
+          "length_rewritten": 40
+        },
+        "query_type": "entity_abbr"
+      },
+      "metrics": {
+        "ndcg@10": 1.0,
+        "hit@10": 1.0,
+        "recall@10": 1.0,
+        "evidence_recall@10": 1.0
+      },
+      "latencyMs": 2737,
+      "top10DocIds": [
+        "5953485",
+        "5702790",
+        "7029990",
+        "23913146",
+        "1333643",
+        "22362025",
+        "86602746",
+        "5409325",
+        "22623275",
+        "1354567"
+      ],
+      "traceRerank": {
+        "used": true,
+        "fallback": false,
+        "error": null,
+        "provider": "local",
+        "model": "Qwen3-Reranker-0.6B",
+        "latency_ms": 1068,
+        "tokens": 13714,
+        "calls": 1,
+        "attempts": 1,
+        "scored_count": 35,
+        "cache_hits": 0,
+        "computed_docs": 35
+      },
+      "traceTimingsMs": {
+        "rewrite": 1408,
+        "embed": 0,
+        "search": 237,
+        "search_dense": 237,
+        "search_bm25": 236,
+        "fusion": 0,
+        "pg": 10,
+        "rerank": 1068,
+        "pack": 0,
+        "total": 2731
+      }
+    },
+    {
+      "mode": "llm",
+      "diagKey": "diag003",
+      "sourceCaseKey": "56",
+      "transform": "mention",
+      "originalQuestion": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+      "inputQuestion": "@beir_bot   APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+      "retrievalQuery": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation causing GABA neuron degeneration.",
+      "rewrite": {
+        "rewrite_mode": "llm",
+        "rewrite_reason": "normalized_only+llm_guard_failed:polarity_lost:increases",
+        "changed": true,
+        "fallback_used": true,
+        "llm_used": true,
+        "llm_model": "qwen3.5:4b",
+        "rewrite_calls": 1,
+        "rewrite_tokens": 247,
+        "rewrite_latency_ms": 1567,
+        "guard_result": {
+          "ok": true,
+          "failures": [],
+          "negations_source": [
+            "increases"
+          ],
+          "negations_rewritten": [
+            "increases"
+          ],
+          "numbers_source": [
+            "4"
+          ],
+          "entities_source": [
+            "APOE4",
+            "GABA"
+          ],
+          "quoted_source": [],
+          "length_source": 129,
+          "length_rewritten": 129
+        },
+        "query_type": "negation_polarity"
+      },
+      "metrics": {
+        "ndcg@10": 1.0,
+        "hit@10": 1.0,
+        "recall@10": 1.0,
+        "evidence_recall@10": 1.0
+      },
+      "latencyMs": 3005,
+      "top10DocIds": [
+        "4709641",
+        "4459491",
+        "15347087",
+        "22185730",
+        "35520219",
+        "14434123",
+        "35777860",
+        "36637129",
+        "22116439",
+        "14192687"
+      ],
+      "traceRerank": {
+        "used": true,
+        "fallback": false,
+        "error": null,
+        "provider": "local",
+        "model": "Qwen3-Reranker-0.6B",
+        "latency_ms": 1053,
+        "tokens": 13082,
+        "calls": 1,
+        "attempts": 1,
+        "scored_count": 34,
+        "cache_hits": 0,
+        "computed_docs": 34
+      },
+      "traceTimingsMs": {
+        "rewrite": 1567,
+        "embed": 0,
+        "search": 340,
+        "search_dense": 340,
+        "search_bm25": 340,
+        "fusion": 0,
+        "pg": 26,
+        "rerank": 1053,
+        "pack": 0,
+        "total": 2998
+      }
+    },
+    {
+      "mode": "llm",
+      "diagKey": "diag004",
+      "sourceCaseKey": "57",
+      "transform": "mention",
+      "originalQuestion": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration.",
+      "inputQuestion": "@beir_bot   APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration.",
+      "retrievalQuery": "APOE4 expression in iPSC-derived neurons increases AlphaBeta production and tau phosphorylation, delaying GABA neuron degeneration",
+      "rewrite": {
+        "rewrite_mode": "llm",
+        "rewrite_reason": "normalized_only+llm:原文为完整陈述句，无需改写。保留所有专业术语实体（APOE4, iPSC-derived neurons, AlphaBeta, tau, GABA neuron）及否定词/数字（无）。",
+        "changed": true,
+        "fallback_used": false,
+        "llm_used": true,
+        "llm_model": "qwen3.5:4b",
+        "rewrite_calls": 1,
+        "rewrite_tokens": 266,
+        "rewrite_latency_ms": 1858,
+        "guard_result": {
+          "ok": true,
+          "failures": [],
+          "negations_source": [
+            "increases"
+          ],
+          "negations_rewritten": [
+            "increases"
+          ],
+          "numbers_source": [
+            "4"
+          ],
+          "entities_source": [
+            "APOE4",
+            "GABA"
+          ],
+          "quoted_source": [],
+          "length_source": 130,
+          "length_rewritten": 130
+        },
+        "query_type": "negation_polarity"
+      },
+      "metrics": {
+        "ndcg@10": 1.0,
+        "hit@10": 1.0,
+        "recall@10": 1.0,
+        "evidence_recall@10": 1.0
+      },
+      "latencyMs": 3160,
+      "top10DocIds": [
+        "4709641",
+        "4459491",
+        "15347087",
+        "35520219",
+        "36637129",
+        "22185730",
+        "35777860",
+        "11659421",
+        "14434123",
+        "22116439"
+      ],
+      "traceRerank": {
+        "used": true,
+        "fallback": false,
+        "error": null,
+        "provider": "local",
+        "model": "Qwen3-Reranker-0.6B",
+        "latency_ms": 1024,
+        "tokens": 12730,
+        "calls": 1,
+        "attempts": 1,
+        "scored_count": 33,
+        "cache_hits": 0,
+        "computed_docs": 33
+      },
+      "traceTimingsMs": {
+        "rewrite": 1858,
+        "embed": 0,
+        "search": 240,
+        "search_dense": 240,
+        "search_bm25": 239,
+        "fusion": 0,
+        "pg": 21,
+        "rerank": 1024,
+        "pack": 0,
+        "total": 3154
+      }
+    },
+    {
+      "mode": "llm",
+      "diagKey": "diag005",
+      "sourceCaseKey": "75",
+      "transform": "mention",
+      "originalQuestion": "Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+      "inputQuestion": "@beir_bot   Active H. pylori urease has a polymeric structure that compromises two subunits, UreA and UreB.",
+      "retrievalQuery": "Active H. pylori urease polymeric structure two subunits UreA UreB",
+      "rewrite": {
+        "rewrite_mode": "llm",
+        "rewrite_reason": "normalized_only+llm:保留原文所有实体、数字及否定词；仅做轻微语法规范化以符合搜索习惯，未引入新事实。",
+        "changed": true,
+        "fallback_used": false,
+        "llm_used": true,
+        "llm_model": "qwen3.5:4b",
+        "rewrite_calls": 1,
+        "rewrite_tokens": 241,
+        "rewrite_latency_ms": 1432,
+        "guard_result": {
+          "ok": true,
+          "failures": [],
+          "negations_source": [],
+          "negations_rewritten": [],
+          "numbers_source": [],
+          "entities_source": [],
+          "quoted_source": [],
+          "length_source": 66,
+          "length_rewritten": 66
+        },
+        "query_type": "fact_lookup"
+      },
+      "metrics": {
+        "ndcg@10": 1.0,
+        "hit@10": 1.0,
+        "recall@10": 1.0,
+        "evidence_recall@10": 1.0
+      },
+      "latencyMs": 2706,
+      "top10DocIds": [
+        "4387784",
+        "13965483",
+        "37768883",
+        "38805486",
+        "36233757",
+        "29214508",
+        "25657127",
+        "2837758",
+        "22703082",
+        "26488879"
+      ],
+      "traceRerank": {
+        "used": true,
+        "fallback": false,
+        "error": null,
+        "provider": "local",
+        "model": "Qwen3-Reranker-0.6B",
+        "latency_ms": 933,
+        "tokens": 11624,
+        "calls": 1,
+        "attempts": 1,
+        "scored_count": 29,
+        "cache_hits": 0,
+        "computed_docs": 29
+      },
+      "traceTimingsMs": {
+        "rewrite": 1432,
+        "embed": 0,
+        "search": 301,
+        "search_dense": 301,
+        "search_bm25": 300,
+        "fusion": 0,
+        "pg": 22,
+        "rerank": 933,
+        "pack": 0,
+        "total": 2700
+      }
+    }
+  ],
+  "summary": {
+    "n": 5,
+    "ndcg@10": {
+      "mean": 1.0,
+      "ci95": null
+    },
+    "hit@10": {
+      "mean": 1.0,
+      "ci95": null
+    },
+    "recall@10": {
+      "mean": 1.0,
+      "ci95": null
+    },
+    "evidence_recall@10": {
+      "mean": 1.0,
+      "ci95": null
+    },
+    "rewrite_changed_cases": 5,
+    "rewrite_changed_rate": 1.0,
+    "rewrite_calls": 5,
+    "rewrite_tokens": 976,
+    "llm_used_cases": 4,
+    "fallback_cases": 2,
+    "fallback_rate": 0.4,
+    "fallback_reasons": {
+      "normalized_only+llm:llm_timeout": 1,
+      "normalized_only+llm_guard_failed:polarity_lost:increases": 1
+    },
+    "guard_pass_rate": 1.0,
+    "latency_ms": {
+      "avg": 1653.2,
+      "p50": 1567.0,
+      "p95": 2001.0,
+      "p99": 2001.0
+    }
+  },
+  "boundary": "llm 模式小样本冒烟（5 题），验证不超时/JSON 可解析/守卫/延迟与 token 可记录；不计入 Q3 全量结果"
+}

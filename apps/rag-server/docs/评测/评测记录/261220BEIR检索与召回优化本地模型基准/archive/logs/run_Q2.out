@@ -1,0 +1,34 @@
+[2026-12-20T21:55:05+08:00] CREATE Q2 adapter=production_knowledge diffs=['query_rewrite_mode=llm', 'query_rewrite_model=qwen3.5:4b']
+[2026-12-20T21:55:05+08:00] CREATED Q2 run=141 spec=952fdc5a8b578b5f chunker=splitter-v2 chunk=500/800/50 rerank=40 rewrite=llm
+[2026-12-20T21:55:09+08:00] POLL Q2 run=141 status=running progress=0/300 elapsed=3s
+[2026-12-20T21:55:39+08:00] POLL Q2 run=141 status=running progress=10/300 elapsed=34s
+[2026-12-20T21:56:10+08:00] POLL Q2 run=141 status=running progress=20/300 elapsed=65s
+[2026-12-20T21:56:41+08:00] POLL Q2 run=141 status=running progress=31/300 elapsed=95s
+[2026-12-20T21:57:11+08:00] POLL Q2 run=141 status=running progress=42/300 elapsed=126s
+[2026-12-20T21:57:42+08:00] POLL Q2 run=141 status=running progress=51/300 elapsed=157s
+[2026-12-20T21:58:13+08:00] POLL Q2 run=141 status=running progress=62/300 elapsed=187s
+[2026-12-20T21:58:43+08:00] POLL Q2 run=141 status=running progress=73/300 elapsed=218s
+[2026-12-20T21:59:14+08:00] POLL Q2 run=141 status=running progress=83/300 elapsed=249s
+[2026-12-20T21:59:45+08:00] POLL Q2 run=141 status=running progress=94/300 elapsed=279s
+[2026-12-20T22:00:15+08:00] POLL Q2 run=141 status=running progress=104/300 elapsed=310s
+[2026-12-20T22:00:46+08:00] POLL Q2 run=141 status=running progress=115/300 elapsed=341s
+[2026-12-20T22:01:17+08:00] POLL Q2 run=141 status=running progress=126/300 elapsed=371s
+[2026-12-20T22:01:47+08:00] POLL Q2 run=141 status=running progress=136/300 elapsed=402s
+[2026-12-20T22:02:18+08:00] POLL Q2 run=141 status=running progress=147/300 elapsed=433s
+[2026-12-20T22:02:49+08:00] POLL Q2 run=141 status=running progress=158/300 elapsed=464s
+[2026-12-20T22:03:20+08:00] POLL Q2 run=141 status=running progress=168/300 elapsed=494s
+[2026-12-20T22:03:50+08:00] POLL Q2 run=141 status=running progress=179/300 elapsed=525s
+[2026-12-20T22:04:21+08:00] POLL Q2 run=141 status=running progress=188/300 elapsed=556s
+[2026-12-20T22:04:52+08:00] POLL Q2 run=141 status=running progress=199/300 elapsed=586s
+[2026-12-20T22:05:22+08:00] POLL Q2 run=141 status=running progress=209/300 elapsed=617s
+[2026-12-20T22:05:53+08:00] POLL Q2 run=141 status=running progress=220/300 elapsed=648s
+[2026-12-20T22:06:24+08:00] POLL Q2 run=141 status=running progress=230/300 elapsed=678s
+[2026-12-20T22:06:54+08:00] POLL Q2 run=141 status=running progress=240/300 elapsed=709s
+[2026-12-20T22:07:25+08:00] POLL Q2 run=141 status=running progress=250/300 elapsed=740s
+[2026-12-20T22:07:56+08:00] POLL Q2 run=141 status=running progress=260/300 elapsed=771s
+[2026-12-20T22:08:27+08:00] POLL Q2 run=141 status=running progress=271/300 elapsed=801s
+[2026-12-20T22:08:57+08:00] POLL Q2 run=141 status=running progress=281/300 elapsed=832s
+[2026-12-20T22:09:28+08:00] POLL Q2 run=141 status=running progress=292/300 elapsed=863s
+[2026-12-20T22:09:52+08:00] POLL Q2 run=141 status=completed progress=300/300 elapsed=887s
+[2026-12-20T22:09:52+08:00] DONE Q2 run=141 elapsed=887.7s
+[2026-12-20T22:09:53+08:00] ALL_DONE runs=[141]

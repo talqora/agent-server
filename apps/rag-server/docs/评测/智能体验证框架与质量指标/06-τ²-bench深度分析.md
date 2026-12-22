@@ -1,7 +1,7 @@
 # 06 — τ²-bench 深度分析：双控制对话智能体基准
 
 > 调研口径：2026-12，基于 τ²-bench 论文（arXiv:2506.07982，2025-06）、官方仓库 `sierra-research/tau2-bench` 的 README 与评测器源码，以及 τ-bench 家族官方页面 `taubench.com`。
-> 同目录关联：[02 — 业界评估框架与指标调研](./02-业界评估框架与指标调研.md)（§2.1 速览）；一代详解见 [技术调研/06 — τ-bench](../技术调研/06-tau-bench-用户交互式Agent评测.md)；[08 — harness 与评测集兼容性](./08-harness与评测集兼容性.md)。
+> 同目录关联：[02 — 业界评估框架与指标调研](./02-业界评估框架与指标调研.md)（§2.1 速览）；一代详解见 [技术调研/06 — τ-bench](../../research/eval/06-tau-bench-用户交互式Agent评测.md)；[08 — harness 与评测集兼容性](./08-harness与评测集兼容性.md)。
 
 ## 1. 一句话定位与出处
 
@@ -208,7 +208,7 @@ flowchart TD
 
 ### 8.1 当前评测平台现状（文档/代码事实）
 
-- **评估对象**：群聊 @ 触发的用户自建 Agent。当前为「直接 RAG 注入」链路：授权知识库检索 + **持久化分层记忆**（原文分块/摘要树/时序事实/线程 + 会话滚动摘要 + 群级记忆，见[架构 08](../../架构/08-持久化记忆与记忆查看架构设计.md)）+ 要求注入 + 安全基线。**无多步 tool calling**（旧 `modules/agent/tools.py` 已随 2026-12-15 重做删除；`agent_core.llm.chat_with_tools` 仅为底层预留、业务未调用，261217 实测调用不带 tools）；**无意图路由/快慢路径**（旧 `unified.router`、`route_decisions` 同批删除，唯一事件触发为 `group_mention`；现有 `agents/router.py` 只是 FastAPI HTTP 路由）。检索侧有知识库 RAG 与群记忆 L5 多路召回（summary/chunk/fact/thread + 深搜），属于召回通道而非意图路由。
+- **评估对象**：群聊 @ 触发的用户自建 Agent。当前为「直接 RAG 注入」链路：授权知识库检索 + **持久化分层记忆**（原文分块/摘要树/时序事实/线程 + 会话滚动摘要 + 群级记忆，见[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)）+ 要求注入 + 安全基线。**无多步 tool calling**（旧 `modules/agent/tools.py` 已随 2026-12-15 重做删除；`agent_core.llm.chat_with_tools` 仅为底层预留、业务未调用，261217 实测调用不带 tools）；**无意图路由/快慢路径**（旧 `unified.router`、`route_decisions` 同批删除，唯一事件触发为 `group_mention`；现有 `agents/router.py` 只是 FastAPI HTTP 路由）。检索侧有知识库 RAG 与群记忆 L5 多路召回（summary/chunk/fact/thread + 深搜），属于召回通道而非意图路由。
 - **评测平台**（`modules/evals`，见 [evals README](../../../src/rag_server/modules/evals/README.md)）：sandbox / agent 两种目标；6 类用例（retrieval/grounding/unknown/instruction/multi_turn/safety）；规则 checks + LLM 四维裁判（correctness/faithfulness/relevance/instruction_following）；trials 1–5 与 `pass_rate` / `pass_all_trials_rate`（pass^k）/ `pass_at_k` / Wilson CI；检索指标 Recall/Precision/Hit/MRR/nDCG/context P-R；支持 BEIR/RAGAS 外部数据集导入；管理员页 `/admin/evals` 展示逐题证据。另有 2026-12-18 超长群消息记忆 E2E 43 题（单 trial、9 轴 hardGate，见[评测记录](../评测记录/261218超长群消息记忆与上下文端到端测试/)）。
 
 ### 8.2 可迁移机制 → 我们的落点

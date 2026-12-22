@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-12-20T22:29:00+08:00",
+  "policy": "媒体录制过程中通过 monitor.html 经本地评测 API 真实创建/轮询的 B0 配置演示 run；复用 B0 KB 与 rerank 缓存，不计入正式 run 统计",
+  "runs": [
+    {
+      "runId": 143,
+      "config": "B0 配置但关闭 rerank（与 #144 同 payload）",
+      "purpose": "首次媒体录制尝试：capture_media.js waitForFunction 超时参数位置错误导致未录完，run 本身完成后被保留为演示记录",
+      "demoNdcg10Text": "见 DB/归档未导出（演示 run 不计正式统计）"
+    },
+    {
+      "runId": 144,
+      "config": "B0（production_knowledge, splitter-v2 500/800/50, hybrid, k20, local rerank top40, doc1, rule）",
+      "purpose": "连续录屏与运行截图真实过程证据",
+      "demoNdcg10Text": "73.37%"
+    }
+  ]
+}

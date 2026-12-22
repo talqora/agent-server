@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-12-20T22:30:34+08:00",
+  "gitHeadAtFinalize": "bbf47cf8a42789acdd1aa89f54317e72c70452d1",
+  "evalServicesGitShaAtRun": "1f8b521",
+  "services": {
+    "rag-http": {
+      "port": 3101,
+      "note": "eval API; LLM_CHAT_MODEL=qwen3.5:9b config trace only; LLM_EMBED_MODEL=qwen3-embedding:0.6b; BILLING_ENABLED=false"
+    },
+    "rag-eval-worker": {
+      "note": "eval queue rag-eval-runs; LLM_CHAT_MODEL=qwen3.5:4b for rewrite; EVAL_CASE_CONCURRENCY=1; EVAL_EMBED_CONCURRENCY=2"
+    },
+    "rag-worker": {
+      "note": "ingestion queue rag-runs; restarted on 85378a7 for v2 knowledge_store fix; KNOWLEDGE_INDEX_VERSION=v2"
+    },
+    "ollama": {
+      "base_url": "http://127.0.0.1:11434/v1",
+      "models": [
+        "qwen3-embedding:0.6b",
+        "qwen3.5:4b"
+      ]
+    },
+    "llama-server": {
+      "base_url": "http://127.0.0.1:18081/v1/rerank",
+      "model": "Qwen3-Reranker-0.6B Q8_0",
+      "weights": "/Users/jaytu/models/Qwen3-Reranker-0.6B.Q8_0.gguf",
+      "weightsSha256": "6ddab39a36c6c87fdb76f0e5f05657012d5dbc97034c0983c157f17ef9f34d55",
+      "args": "-m Qwen3-Reranker-0.6B.Q8_0.gguf --reranking --pooling rank --embedding --host 127.0.0.1 --port 18081 -c 16384 --parallel 4 -b 2048 -ub 2048 -t 12 -dev MTL0 -ngl all -fa on"
+    }
+  },
+  "envPolicy": "所有模型调用仅本地 127.0.0.1（Ollama/llama-server）；外部 API 0 调用；未归档任何 API key/.env",
+  "registeredEnv": {
+    "LLM_PROVIDER": "custom",
+    "LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+    "LLM_EMBED_MODEL": "qwen3-embedding:0.6b",
+    "LLM_EMBED_BASE_URL": "http://127.0.0.1:11434/v1",
+    "KNOWLEDGE_RERANK_PROVIDER": "local",
+    "KNOWLEDGE_RERANK_MODEL": "Qwen3-Reranker-0.6B",
+    "KNOWLEDGE_RERANK_BASE_URL": "http://127.0.0.1:18081/v1/rerank",
+    "EVAL_EMBED_CONCURRENCY": 2,
+    "EVAL_CASE_CONCURRENCY": 1,
+    "KNOWLEDGE_CHUNKER_VERSION": "splitter-v2",
+    "KNOWLEDGE_PARSER_VERSION": "document-ir-v2",
+    "KNOWLEDGE_INCLUDE_TITLE": true,
+    "KNOWLEDGE_INCLUDE_SECTION_PATH": true,
+    "KNOWLEDGE_INDEX_VERSION": "v2",
+    "KNOWLEDGE_QUERY_REWRITE_MODEL": "qwen3.5:4b",
+    "KNOWLEDGE_QUERY_REWRITE_TIMEOUT_MS": 2000,
+    "KNOWLEDGE_QUERY_REWRITE_TEMPERATURE": 0.0,
+    "KNOWLEDGE_QUERY_REWRITE_MAX_TOKENS": 512,
+    "BILLING_ENABLED": false
+  },
+  "modelDownloads": {
+    "ollama_qwen3.5_4b": {
+      "note": "本轮新增拉取 Ollama qwen3.5:4b（Q4，4.0GB 级）；实际改写调用仅 Q2/Q3"
+    }
+  }
+}

@@ -21,7 +21,7 @@ source: "评测/技术调研/13-Agent效果评测平台与验证规范.md"
 > - [架构 05 · 用户自建 Agent 与群聊 @ 交互架构设计](../../architecture/05-用户自建Agent与群聊交互架构设计.md)
 > - [评测 15 · Agent 效果评测平台技术方案](Agent效果评测平台技术方案.md)
 > - [检索 02 · Agent 知识检索与群聊应答](../knowledge/02-检索与生成.md)
-> - 评测库：[00 总览](../../评测/技术调研/00-总览-业界智能体评测方案地图.md)、[智能体验证框架与质量指标/03 分层质量指标体系设计](../../评测/智能体验证框架与质量指标/03-分层质量指标体系设计.md)、[05 评测集与持续评估闭环](../../评测/智能体验证框架与质量指标/05-评测集与持续评估闭环.md)、[08 LLM-as-a-Judge](../../评测/技术调研/08-LLM-as-Judge与Agent-as-a-Judge-评判方法学.md)、[09 DeepEval/G-Eval](../../评测/技术调研/09-DeepEval-G-Eval与单元级评测框架.md)
+> - 评测库：[00 总览](../../research/eval/00-总览-业界智能体评测方案地图.md)、[智能体验证框架与质量指标/03 分层质量指标体系设计](../../评测/智能体验证框架与质量指标/03-分层质量指标体系设计.md)、[05 评测集与持续评估闭环](../../评测/智能体验证框架与质量指标/05-评测集与持续评估闭环.md)、[08 LLM-as-a-Judge](../../research/eval/08-LLM-as-Judge与Agent-as-a-Judge-评判方法学.md)、[09 DeepEval/G-Eval](../../research/eval/09-DeepEval-G-Eval与单元级评测框架.md)
 
 ---
 
@@ -48,14 +48,14 @@ source: "评测/技术调研/13-Agent效果评测平台与验证规范.md"
 
 | 文档/来源 | 核心贡献 | 对当前产品的可用性 | 缺口/调整 |
 |---|---|---|---|
-| [00 总览](../../评测/技术调研/00-总览-业界智能体评测方案地图.md) | 单元/任务/体验三层地图；确定性优先、LLM 裁判兜底；四条方法学结论 | 方法论直接可用 | 旧落地建议围绕 fast path / tool / 路由，需替换为当前 Agent 的检索/问答/安全维度 |
-| [01 RAGAS](../../评测/技术调研/01-RAGAS-RAG链路评测事实标准.md) | Faithfulness、Context Precision/Recall、Answer Relevancy | **核心复用**：检索与生成分开测 | RAGAS 原版需要大量 LLM 调用；我们先用「检索关键词命中」做低成本确定性近似，再保留裁判维度 |
-| [02 BFCL](../../评测/技术调研/02-BFCL-函数调用评测.md) / [03 AgentBench](../../评测/技术调研/03-AgentBench-系统级Agent基准.md) / [04 GAIA](../../评测/技术调研/04-GAIA-通用助手基准.md) / [05 SWE-bench](../../评测/技术调研/05-SWE-bench-软件工程Agent基准.md) / [06 tau-bench](../../评测/技术调研/06-tau-bench-用户交互式Agent评测.md) / [07 WebArena/OSWorld](../../评测/技术调研/07-WebArena与OSWorld-真实环境Agent评测.md) | 工具选择 AST、环境终态、任务成功率、政策遵循、`pass^k` | 方法论可用；当前无工具调用/执行环境，不适合直接跑 | 不出现在 v1 分值；将来接工具时再接 BFCL/轨迹评测，多轮追问借鉴 τ-bench 的稳定性思路 |
-| [08 LLM-as-a-Judge](../../评测/技术调研/08-LLM-as-Judge与Agent-as-a-Judge-评判方法学.md) | 裁判偏差（位置/长度/同源）、二元判定、rubric、人工校准、Cohen's κ | **核心复用**：裁判设计、偏差控制 | 实现为二元 0/1 分维度裁判 + 理由；单裁判的局限显式标注，judge 模型可独立配置，后续接人工抽检与多裁判投票 |
-| [09 DeepEval/G-Eval](../../评测/技术调研/09-DeepEval-G-Eval与单元级评测框架.md) | 自然语言 criteria、结构化 rubric、阈值门禁、CI | **复用思想**：case 级 checks + 阈值 + pass/fail | 不引入重依赖；自建轻量规则 DSL 与 JSON rubric，避免版本和 API Key 外泄 |
-| [10 LangSmith/Langfuse/AgentOps](../../评测/技术调研/10-LangSmith-Langfuse-AgentOps-在线评测与可观测.md) | 数据集、实验、评估器、在线评估、人工标注队列、实验对比 | 产品形态参考（管理员页面的数据/历史/逐题证据） | 不接外部 SaaS；把评测数据落在自家 PG，管理页可视化 |
-| [11 记忆评测](../../评测/技术调研/11-长期记忆评测-LoCoMo与记忆专项基准.md) | 长期记忆回忆/更新 | **适用**：2026-12-17/18 已上线持久化分层记忆（滚动摘要/摘要树/时序事实/线程/群级记忆，见[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)）；261218 已做 43 题长上下文记忆 E2E | v1 未纳入；后续按新记忆模型补专项指标（跨轮指代、事实时效、纠错/遗忘、分层覆盖） |
-| [12 Chatbot Arena](../../评测/技术调研/12-ChatbotArena-人类偏好竞技场.md) | 人类偏好、Elo、盲测 | 后续体验层参考 | v1 先做静态 golden 集；真人盲测留后续 |
+| [00 总览](../../research/eval/00-总览-业界智能体评测方案地图.md) | 单元/任务/体验三层地图；确定性优先、LLM 裁判兜底；四条方法学结论 | 方法论直接可用 | 旧落地建议围绕 fast path / tool / 路由，需替换为当前 Agent 的检索/问答/安全维度 |
+| [01 RAGAS](../../research/eval/01-RAGAS-RAG链路评测事实标准.md) | Faithfulness、Context Precision/Recall、Answer Relevancy | **核心复用**：检索与生成分开测 | RAGAS 原版需要大量 LLM 调用；我们先用「检索关键词命中」做低成本确定性近似，再保留裁判维度 |
+| [02 BFCL](../../research/eval/02-BFCL-函数调用评测.md) / [03 AgentBench](../../research/eval/03-AgentBench-系统级Agent基准.md) / [04 GAIA](../../research/eval/04-GAIA-通用助手基准.md) / [05 SWE-bench](../../research/eval/05-SWE-bench-软件工程Agent基准.md) / [06 tau-bench](../../research/eval/06-tau-bench-用户交互式Agent评测.md) / [07 WebArena/OSWorld](../../research/eval/07-WebArena与OSWorld-真实环境Agent评测.md) | 工具选择 AST、环境终态、任务成功率、政策遵循、`pass^k` | 方法论可用；当前无工具调用/执行环境，不适合直接跑 | 不出现在 v1 分值；将来接工具时再接 BFCL/轨迹评测，多轮追问借鉴 τ-bench 的稳定性思路 |
+| [08 LLM-as-a-Judge](../../research/eval/08-LLM-as-Judge与Agent-as-a-Judge-评判方法学.md) | 裁判偏差（位置/长度/同源）、二元判定、rubric、人工校准、Cohen's κ | **核心复用**：裁判设计、偏差控制 | 实现为二元 0/1 分维度裁判 + 理由；单裁判的局限显式标注，judge 模型可独立配置，后续接人工抽检与多裁判投票 |
+| [09 DeepEval/G-Eval](../../research/eval/09-DeepEval-G-Eval与单元级评测框架.md) | 自然语言 criteria、结构化 rubric、阈值门禁、CI | **复用思想**：case 级 checks + 阈值 + pass/fail | 不引入重依赖；自建轻量规则 DSL 与 JSON rubric，避免版本和 API Key 外泄 |
+| [10 LangSmith/Langfuse/AgentOps](../../research/eval/10-LangSmith-Langfuse-AgentOps-在线评测与可观测.md) | 数据集、实验、评估器、在线评估、人工标注队列、实验对比 | 产品形态参考（管理员页面的数据/历史/逐题证据） | 不接外部 SaaS；把评测数据落在自家 PG，管理页可视化 |
+| [11 记忆评测](../../research/eval/11-长期记忆评测-LoCoMo与记忆专项基准.md) | 长期记忆回忆/更新 | **适用**：2026-12-17/18 已上线持久化分层记忆（滚动摘要/摘要树/时序事实/线程/群级记忆，见[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)）；261218 已做 43 题长上下文记忆 E2E | v1 未纳入；后续按新记忆模型补专项指标（跨轮指代、事实时效、纠错/遗忘、分层覆盖） |
+| [12 Chatbot Arena](../../research/eval/12-ChatbotArena-人类偏好竞技场.md) | 人类偏好、Elo、盲测 | 后续体验层参考 | v1 先做静态 golden 集；真人盲测留后续 |
 | [智能体验证框架/03 指标体系](../../评测/智能体验证框架与质量指标/03-分层质量指标体系设计.md) | L1 检索/L2 生成/L3 任务/L4 路由/L5 性能/L6 成本 | 框架可参考 | 旧版 L3/L4/L5 大量依赖 RunEngine/路由埋点，当前已删除；v1 以 L1/L2 + 安全 + 延迟/token 为基线 |
 | [05 评测集与持续评估闭环](../../评测/智能体验证框架与质量指标/05-评测集与持续评估闭环.md) | Golden Set、可验证优先、LLM-as-Judge 协议、回归门禁、badcase 回流 | 直接指导评测集与门禁设计 | 需要落到可执行代码、数据与可操作平台，而非只停留在文档 |
 
@@ -67,7 +67,7 @@ source: "评测/技术调研/13-Agent效果评测平台与验证规范.md"
 |---|---|---|
 | 路由准确率 / Fast 命中率 / 升级降级 | 路由模块已删除，只有单一 `group_mention` → Agent 应答链路 | 删除/不纳入当前评分 |
 | 工具调用准确率 / 轨迹效率 / 人工介入率 | 本期无 tool calling、RunEngine 已删除 | 未来接工具时再恢复，不伪造指标 |
-| 长期记忆召回/更新 | 旧 memory（用户画像式）模块已删除；**2026-12-17/18 重新引入持久化分层记忆**（[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)，非旧模型） | 按新记忆模型评测（261218 43 题 E2E 已覆盖；见 [11 号调研](../../评测/技术调研/11-长期记忆评测-LoCoMo与记忆专项基准.md)） |
+| 长期记忆召回/更新 | 旧 memory（用户画像式）模块已删除；**2026-12-17/18 重新引入持久化分层记忆**（[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)，非旧模型） | 按新记忆模型评测（261218 43 题 E2E 已覆盖；见 [11 号调研](../../research/eval/11-长期记忆评测-LoCoMo与记忆专项基准.md)） |
 | 用户画像/聊天索引 | 已删除 | 不纳入 |
 | 以 `Run.status=completed` 判任务成功 | 已无 Run 表 | 改为评测执行状态 + case 判定（规则 + 裁判） |
 

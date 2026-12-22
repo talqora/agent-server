@@ -1,0 +1,265 @@
+{
+  "dataset": {
+    "id": 3,
+    "slug": "beir-scifact",
+    "version": "1.1",
+    "seed_hash": "0af6ee826e00d764",
+    "queries": 300,
+    "docs": 5183,
+    "slice_counts": {"entity_abbr": 111, "negation_polarity": 107, "multi_gold": 23}
+  },
+  "gold_evidence": {
+    "path": "00-测试方案与场景确认/gold_evidence_v2.json",
+    "version": "v2-splitter-500-800-50-20261220",
+    "sha256": "5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380",
+    "source_evidence_entries": 863,
+    "matched_evidence_entries": 863,
+    "unmatched_evidence_entries": 0,
+    "coverage": 1.0
+  },
+  "models": {
+    "embedding": {
+      "model": "qwen3-embedding:0.6b",
+      "dim": 1024,
+      "runtime": "Ollama",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "quant": "Q8_0"
+    },
+    "rerank": {
+      "model": "Qwen3-Reranker-0.6B",
+      "runtime": "llama.cpp llama-server /v1/rerank",
+      "base_url": "http://127.0.0.1:18081/v1/rerank",
+      "quant": "Q8_0",
+      "weights_path": "/Users/jaytu/models/Qwen3-Reranker-0.6B.Q8_0.gguf",
+      "weights_sha256": "6ddab39a36c6c87fdb76f0e5f05657012d5dbc97034c0983c157f17ef9f34d55"
+    },
+    "query_rewrite": {
+      "model": "qwen3.5:4b",
+      "runtime": "Ollama Q4 (OpenAI compatible)",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "called_only_by": ["Q2", "Q3"],
+      "params": {
+        "temperature": 0.0,
+        "max_tokens": 512,
+        "timeout_ms": 2000,
+        "max_chars": 300,
+        "history_turns": 4,
+        "cache_ttl_s": 3600,
+        "disable_thinking": true
+      }
+    },
+    "answer": {
+      "model": "qwen3.5:9b",
+      "runtime": "Ollama Q4 (config trace only, NOT called in this retrieval-only batch)"
+    },
+    "judge": {
+      "model": "none",
+      "called": false,
+      "note": "retrieval-only; no judge model called"
+    }
+  },
+  "baseline": "B0",
+  "groups": [
+    {
+      "label": "B0",
+      "type": "baseline",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "最新完整业务检索链路基线：v2 切分 + title/section search_text + hybrid dense+BM25 + rule + 本地 rerank top40 + doc cap1",
+      "config_diffs": [],
+      "options": {
+        "mode": "hybrid",
+        "dense_weight": 1.0,
+        "bm25_weight": 1.0,
+        "fusion": "rrf",
+        "rrf_k": 60,
+        "candidate_k": 20,
+        "top_k": 10,
+        "max_chunks_per_doc": 1,
+        "query_rewrite_mode": "rule",
+        "parser_version": "document-ir-v2",
+        "chunker_version": "splitter-v2",
+        "chunk_target_tokens": 500,
+        "chunk_max_tokens": 800,
+        "chunk_overlap_tokens": 50,
+        "include_title": true,
+        "include_section_path": true,
+        "index_version": "v2",
+        "bm25_analyzer": "english",
+        "rerank": {
+          "enabled": true,
+          "provider": "local",
+          "model": "Qwen3-Reranker-0.6B",
+          "base_url": "http://127.0.0.1:18081/v1/rerank",
+          "top_n": 40,
+          "timeout_ms": 3000,
+          "fail_open": true,
+          "concurrency": 4,
+          "doc_max_chars": 2000
+        },
+        "adjacent_expand": 0,
+        "mmr_enabled": false,
+        "packing_enabled": false,
+        "packing_max_chars": 0,
+        "per_doc_max_chars": 1200,
+        "gold_evidence_override_path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json"
+      }
+    },
+    {
+      "label": "S1",
+      "type": "split",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "小块切分 300/500/30 是否提升精确定位/证据覆盖",
+      "config_diffs": ["chunk_target_tokens=300", "chunk_max_tokens=500", "chunk_overlap_tokens=30"],
+      "options": {"chunk_target_tokens": 300, "chunk_max_tokens": 500, "chunk_overlap_tokens": 30}
+    },
+    {
+      "label": "S2",
+      "type": "split",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "大块切分 700/1200/80 是否提升语义完整性与 Recall",
+      "config_diffs": ["chunk_target_tokens=700", "chunk_max_tokens=1200", "chunk_overlap_tokens=80"],
+      "options": {"chunk_target_tokens": 700, "chunk_max_tokens": 1200, "chunk_overlap_tokens": 80}
+    },
+    {
+      "label": "S3",
+      "type": "split",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "overlap=0 在 v2 是否真正生效、是否值得索引成本",
+      "config_diffs": ["chunk_overlap_tokens=0"],
+      "options": {"chunk_overlap_tokens": 0}
+    },
+    {
+      "label": "S4",
+      "type": "split",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "include_section_path=false（BEIR 摘要无章节，验证实际是否有影响与索引开销）",
+      "config_diffs": ["include_section_path=false"],
+      "options": {"include_section_path": false}
+    },
+    {
+      "label": "Q1",
+      "type": "query_rewrite",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "query_rewrite_mode=off 对照：量化 rule/llm 在新链路上的净变化",
+      "config_diffs": ["query_rewrite_mode=off"],
+      "options": {"query_rewrite_mode": "off"}
+    },
+    {
+      "label": "Q2",
+      "type": "query_rewrite",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "query_rewrite_mode=llm（本地 Qwen3.5-4B，关思考+严格 JSON+守卫回退）能否改善 BEIR 检索",
+      "config_diffs": ["query_rewrite_mode=llm", "query_rewrite_model=qwen3.5:4b"],
+      "options": {
+        "query_rewrite_mode": "llm",
+        "query_rewrite_model": "qwen3.5:4b",
+        "query_rewrite_timeout_ms": 2000,
+        "query_rewrite_temperature": 0.0,
+        "query_rewrite_max_tokens": 512,
+        "query_rewrite_disable_thinking": true
+      }
+    },
+    {
+      "label": "R1",
+      "type": "candidate_rerank",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "扩大候选池与 rerank 输入到 50/50",
+      "config_diffs": ["candidate_k=50", "rerank.top_n=50"],
+      "options": {"candidate_k": 50, "rerank": {"top_n": 50}}
+    },
+    {
+      "label": "R2",
+      "type": "candidate_rerank",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "大候选池 100/100 的收益上限与 rerank 成本/延迟上限",
+      "config_diffs": ["candidate_k=100", "rerank.top_n=100"],
+      "options": {"candidate_k": 100, "rerank": {"top_n": 100}},
+      "status": "aborted",
+      "aborted_reason": "在 B0 冻结 timeout_ms=3000 下，top_n=100（真实 BEIR 文档截断 2000 字符，每请求约 24k-33k tokens）多个查询 rerank 超时后重试并触发 fallback（run #142 前 10 题已见 4 题 fallback）；按方案 §5.4 fallback>0 立即停止该组并保留 failed run，不计入正式统计。"
+    },
+    {
+      "label": "R3",
+      "type": "candidate_rerank",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "扩候选到 50 但 rerank 输入保持 40 的折中",
+      "config_diffs": ["candidate_k=50", "rerank.top_n=40"],
+      "options": {"candidate_k": 50, "rerank": {"top_n": 40}}
+    },
+    {
+      "label": "R4",
+      "type": "diversity",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "max_chunks_per_doc=0 是否救回证据覆盖（doc0 vs doc1）",
+      "config_diffs": ["max_chunks_per_doc=0"],
+      "options": {"max_chunks_per_doc": 0}
+    },
+    {
+      "label": "R5",
+      "type": "diversity",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "max_chunks_per_doc=2 是否兼得文档级与证据级",
+      "config_diffs": ["max_chunks_per_doc=2"],
+      "options": {"max_chunks_per_doc": 2}
+    },
+    {
+      "label": "C1",
+      "type": "packing",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "packing 3000 chars/per_doc 1200 对有效召回/证据覆盖/citation 的影响",
+      "config_diffs": ["packing_enabled=true", "packing_max_chars=3000", "per_doc_max_chars=1200"],
+      "options": {"packing_enabled": true, "packing_max_chars": 3000, "per_doc_max_chars": 1200}
+    },
+    {
+      "label": "C2",
+      "type": "packing",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "更紧预算 2000 chars/per_doc 1200 的权衡",
+      "config_diffs": ["packing_enabled=true", "packing_max_chars=2000", "per_doc_max_chars=1200"],
+      "options": {"packing_enabled": true, "packing_max_chars": 2000, "per_doc_max_chars": 1200}
+    },
+    {
+      "label": "C3",
+      "type": "diversity",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "mmr_enabled=true（packer 默认 lambda=0.7）多样性重排收益与 nDCG 权衡",
+      "config_diffs": ["mmr_enabled=true"],
+      "options": {"mmr_enabled": true, "mmr_lambda": 0.7}
+    },
+    {
+      "label": "H1",
+      "type": "blocked",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "splitter-v2 修复版（小块合并 + token 级 overlap + title/section 截断）",
+      "config_diffs": [],
+      "status": "blocked",
+      "blocked_reason": "本轮未实现 P0-1/P0-2/P0-3 修复版 splitter；当前 splitter-v2 仅含同 scope 合并/句级 overlap/默认 title/section 截断。S 网格结果仅代表当前 v2 实现下的相对最优，不代表修复版上限。",
+      "options": {}
+    },
+    {
+      "label": "H2",
+      "type": "optional",
+      "adapter": "production_knowledge",
+      "dataset_id": 3,
+      "purpose": "fusion=doc_rrf 或加权 dense/BM25 单变量猜想（低优先）",
+      "config_diffs": [],
+      "status": "not_run",
+      "options": {}
+    }
+  ]
+}

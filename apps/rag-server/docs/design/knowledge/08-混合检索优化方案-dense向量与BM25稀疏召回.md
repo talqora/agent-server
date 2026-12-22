@@ -305,7 +305,7 @@ flowchart TD
 
 - Milvus 官方文档/博客：Full Text Search、BM25 Function、Sparse Vector、Hybrid Search（RRF/WeightedRanker）、Analyzer（`chinese`/`jieba`、`cnalphanumonly`）；Milvus 2.5 发布说明
 - Anthropic《Introducing Contextual Retrieval》（2024-09）：Contextual Embeddings + Contextual BM25 与 rerank 的检索失败率对比（-49% / -67%）
-- 评测平台设计与踩坑：[评测 13](../evaluation/Agent效果评测平台与验证规范.md)、[评测 19](../../评测/技术调研/19-Agent与RAG评测方法及框架.md)、[评测/踩坑/10 不跑基线的优化是假优化](../../评测/踩坑/10-不跑基线的优化是假优化.md)、[评测/踩坑/11 样本量不足](../../评测/踩坑/11-样本量不足-方差吃掉结论.md)
+- 评测平台设计与踩坑：[评测 13](../evaluation/Agent效果评测平台与验证规范.md)、[评测 19](../../research/eval/19-Agent与RAG评测方法及框架.md)、[评测/踩坑/10 不跑基线的优化是假优化](../../评测/踩坑/10-不跑基线的优化是假优化.md)、[评测/踩坑/11 样本量不足](../../评测/踩坑/11-样本量不足-方差吃掉结论.md)
 
 关联文档：
 

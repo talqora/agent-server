@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-20T22:20:00+08:00",
+  "policy": "失败/中止 run 保留痕迹（DB error_msg + DB 行 + 精简导出 report/results），不纳入正式统计；官方 15 个正式 run 见 archive/run_manifest.json",
+  "runs": [
+    {
+      "runId": 140,
+      "label": "Q2 (attempt 1)",
+      "status": "failed",
+      "completedCases": 30,
+      "totalCases": 300,
+      "errorMsg": "ABORTED: Q2 rewrite tokens 字段因 chat 返回 str 未计入，人工中止后修复重跑",
+      "rootCause": "llm_rewrite 调 LlmClient.chat 返回 str，getattr(chat_out,'prompt_tokens')=0 导致 rewrite_tokens 恒 0；commit bbf47cf 改用 chat_with_usage 修复",
+      "retry": "相同 evalSpec（spec_hash 952fdc5a8b578b5f）用相同模型/参数重跑为 run #141",
+      "exportFiles": ["run_140_report.json", "run_140_results.jsonl"]
+    },
+    {
+      "runId": 142,
+      "label": "R2",
+      "status": "failed",
+      "completedCases": 11,
+      "totalCases": 300,
+      "errorMsg": "ABORTED: R2 candidate_k=100/top_n=100 在 B0 冻结 timeout_ms=3000 下多个查询 rerank 超时并触发 fallback（已见 4/10），按方案 §5.4 fallback>0 立即停止该组；rerank 输入减半的 R3(k50/tn40) 已覆盖扩候选对照",
+      "rootCause": "top_n=100 单请求真实 tokens 约 24k-33k（doc_max_chars=2000），超过 timeout_ms=3000；直接模型基准 top100/700字 已需 P50 2170ms/P95 2301ms，真实文本更长时触发超时重试与 fail-open fallback",
+      "decision": "按方案 §5 决策规则（正式质量 run fallback 必须为 0），该组不可作为质量结论；扩候选池由 R1(k50/tn50) 与 R3(k50/tn40) 覆盖，100 候选的成本上限以 model_latency_benchmark.json 直接基准记录，不重跑",
+      "exportFiles": ["run_142_report.json", "run_142_results.jsonl"]
+    }
+  ]
+}

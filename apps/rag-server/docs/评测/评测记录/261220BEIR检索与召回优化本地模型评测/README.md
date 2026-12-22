@@ -3,7 +3,7 @@
 > 运行日期：2026-12-20 ｜ 数据集：仅 BEIR SciFact v1.1 / schema 3.0（dataset_id=3，seed_hash `0af6ee826e00d764`，300 queries / 5,183 docs / 12,281 v1 chunks）
 > 模型（本地）：Embedding = **Ollama `qwen3-embedding:0.6b`**（1024d，Q8_0，`http://127.0.0.1:11434/v1`）；Rerank = **llama.cpp `Qwen3-Reranker-0.6B`**（Q8_0，`http://127.0.0.1:18081/v1/rerank`）；**本批未调用任何外部 API 模型**（回答/裁判/LLM 改写均未调用）
 > 对照数据（API 归档，未重跑）：261219 BEIR 官方 20 run 的 `text-embedding-v4`（1024d）+ `qwen3-rerank`/`gte-rerank-v2`
-> 规范：[prompt.md](../prompt.md) ｜ 对照记录：[261219 BEIR 检索与召回优化测试](../261219BEIR检索与召回优化测试/README.md) ｜ 调研依据：[23-本地Embedding与Rerank组合调研.md](../../技术调研/23-本地Embedding与Rerank组合调研.md) 第 27 行
+> 规范：[prompt.md](../prompt.md) ｜ 对照记录：[261219 BEIR 检索与召回优化测试](../261219BEIR检索与召回优化测试/README.md) ｜ 调研依据：[23-本地Embedding与Rerank组合调研.md](../../../research/eval/23-本地Embedding与Rerank组合调研.md) 第 27 行
 > 结果摘要：本地 18 个 run 全部 completed、rerank fallback=0；相对 261219 API 同配置对照（20 组，各组检索配置不同，**不做分组均值**）：仅换 Embedding 的 6 组中纯 dense 显著退化（#106 vs #73 -6.25pp p=0.001；#110 vs #77 -6.33pp p=0.001），hybrid+title 4 组 -0.61~-1.54pp 不显著；rerank 11 组 vs qwen3-rerank 逐对均更低（-1.34~-3.07pp，6/11 组 p<0.05；最佳生产 #124 0.7662 vs API #97 0.7827 -1.65pp p=0.101；k50 #114 0.7646 vs #45 0.7780 -1.34pp p=0.200）；vs gte-rerank-v2 2 组逐对 +0.73pp（p=0.496）/-0.24pp（p=0.826）均不显著；BM25 对照与 API #72 完全一致（0 差异）。逐对明细见 [总览 5.1/5.2](./评测分析/00-总览与指标口径.md)。
 
 ## 0. 先讲人话：这套流程到底怎么走

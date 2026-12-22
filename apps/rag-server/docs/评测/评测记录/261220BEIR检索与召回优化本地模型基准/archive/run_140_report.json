@@ -1,0 +1,213 @@
+{
+  "id": 140,
+  "datasetId": 3,
+  "datasetName": "BEIR SciFact",
+  "datasetVersion": "1.1",
+  "targetType": "production_knowledge",
+  "targetAgentId": null,
+  "targetAgentName": "production_knowledge",
+  "status": "failed",
+  "trials": 1,
+  "totalCases": 300,
+  "completedCases": 30,
+  "progress": 0.1,
+  "evalSpec": {
+    "code": {
+      "git_sha": "1f8b521",
+      "rag_server_version": "0.1.0"
+    },
+    "task": "retrieval",
+    "index": {
+      "chunk_size": 800,
+      "collection": "knowledge_base_chunks_v2",
+      "bm25_analyzer": "english",
+      "chunk_overlap": 100,
+      "embedding_dim": 1024,
+      "include_title": true,
+      "index_version": "v2",
+      "parser_version": "document-ir-v2",
+      "chunker_version": "splitter-v2",
+      "embedding_model": "qwen3-embedding:0.6b",
+      "chunk_max_tokens": 800,
+      "chunk_target_tokens": 500,
+      "chunk_overlap_tokens": 50,
+      "include_section_path": true
+    },
+    "judge": {
+      "model": "qwen3.5:9b",
+      "prompt_hash": "15e29e74e65d2137",
+      "rubric_version": "v1",
+      "requested_independent": false
+    },
+    "query": {
+      "rewrite_mode": "llm",
+      "rewrite_model": "qwen3.5:4b",
+      "route_bm25_boost": 1.5,
+      "rewrite_max_chars": 300,
+      "query_type_routing": false,
+      "rewrite_max_tokens": 512,
+      "rewrite_prompt_sha": "cac5f8ca7138372e",
+      "rewrite_timeout_ms": 2000,
+      "rewrite_cache_ttl_s": 3600,
+      "rewrite_temperature": 0.0,
+      "rewrite_history_turns": 4,
+      "rewrite_disable_thinking": true
+    },
+    "rerank": {
+      "model": "Qwen3-Reranker-0.6B",
+      "top_n": 40,
+      "enabled": true,
+      "base_url": "http://127.0.0.1:18081/v1/rerank",
+      "provider": "local",
+      "fail_open": true,
+      "timeout_ms": 3000,
+      "concurrency": 4,
+      "doc_max_chars": 2000
+    },
+    "target": {
+      "adapter": "production_knowledge",
+      "spec_hash": "952fdc5a8b578b5f",
+      "is_production": true,
+      "effective_adapter": "production_knowledge",
+      "retrieval_applicable": true
+    },
+    "dataset": {
+      "slug": "beir-scifact",
+      "status": "capability",
+      "version": "1.1",
+      "language": "en",
+      "seed_hash": "0af6ee826e00d764",
+      "total_docs": 5183,
+      "total_cases": 300,
+      "primary_metric": "ndcg@10",
+      "quality_report": {
+        "cases": 300,
+        "slices": {
+          "multi_gold": 23,
+          "entity_abbr": 111,
+          "negation_polarity": 107
+        },
+        "warnings": [],
+        "categories": {
+          "retrieval": 300
+        },
+        "corpus_docs": 5183,
+        "gold_coverage": 300,
+        "declared_slices": [
+          "entity_abbr",
+          "negation_polarity",
+          "multi_gold"
+        ],
+        "evidence_coverage": 300,
+        "expected_behaviors": {
+          "answer": 300
+        },
+        "gold_coverage_rate": 1.0,
+        "duplicate_questions": [],
+        "evidence_coverage_rate": 1.0
+      },
+      "schema_version": "3.0"
+    },
+    "options": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "fusion": "rrf",
+      "rerank": {
+        "model": "Qwen3-Reranker-0.6B",
+        "top_n": 40,
+        "enabled": true,
+        "base_url": "http://127.0.0.1:18081/v1/rerank",
+        "provider": "local",
+        "fail_open": true,
+        "timeout_ms": 3000,
+        "concurrency": 4,
+        "doc_max_chars": 2000
+      },
+      "bm25_weight": 1.0,
+      "candidate_k": 20,
+      "mmr_enabled": false,
+      "dense_weight": 1.0,
+      "bm25_analyzer": "english",
+      "include_title": true,
+      "index_version": "v2",
+      "parser_version": "document-ir-v2",
+      "adjacent_expand": 0,
+      "chunker_version": "splitter-v2",
+      "packing_enabled": false,
+      "chunk_max_tokens": 800,
+      "packing_max_chars": 0,
+      "per_doc_max_chars": 1200,
+      "max_chunks_per_doc": 1,
+      "query_rewrite_mode": "llm",
+      "chunk_target_tokens": 500,
+      "query_rewrite_model": "qwen3.5:4b",
+      "chunk_overlap_tokens": 50,
+      "include_section_path": true,
+      "query_rewrite_max_tokens": 512,
+      "query_rewrite_timeout_ms": 2000,
+      "query_rewrite_temperature": 0.0,
+      "gold_evidence_override_path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json",
+      "query_rewrite_disable_thinking": true
+    },
+    "runtime": {
+      "seed": 0,
+      "trials": 1,
+      "concurrency": 1
+    },
+    "retrieval": {
+      "mode": "hybrid",
+      "rrf_k": 60,
+      "top_k": 10,
+      "fusion": "rrf",
+      "metric_k": [
+        1,
+        3,
+        5,
+        10
+      ],
+      "bm25_weight": 1.0,
+      "candidate_k": 20,
+      "mmr_enabled": false,
+      "dense_weight": 1.0,
+      "expand_context": false,
+      "adjacent_expand": 0,
+      "retrieval_cutoff": 10,
+      "route_bm25_boost": 1.5,
+      "max_chunks_per_doc": 1,
+      "query_type_routing": false
+    },
+    "spec_hash": "952fdc5a8b578b5f",
+    "generation": {
+      "max_tokens": null,
+      "temperature": 0.0,
+      "answer_model": "qwen3.5:9b",
+      "prompt_version": "group-agent-v1"
+    },
+    "postprocess": {
+      "mmr_lambda": 0.7,
+      "mmr_enabled": false,
+      "adjacent_expand": 0,
+      "packing_enabled": false,
+      "packing_max_chars": 0,
+      "per_doc_max_chars": 1200,
+      "max_chunks_per_doc": 1
+    },
+    "spec_version": "3"
+  },
+  "specHash": "952fdc5a8b578b5f",
+  "config": {
+    "task": "retrieval",
+    "trials": 1,
+    "adapter": "production_knowledge",
+    "specHash": "952fdc5a8b578b5f",
+    "datasetSeedHash": "0af6ee826e00d764",
+    "effectiveAdapter": "production_knowledge"
+  },
+  "metrics": {},
+  "report": {},
+  "errorMsg": "ABORTED: Q2 rewrite tokens 字段因 chat 返回 str 未计入，人工中止后修复重跑",
+  "createdAt": "2026-12-20T13:52:47.170263+00:00",
+  "startedAt": "2026-12-20T13:52:47.182354+00:00",
+  "finishedAt": null
+}

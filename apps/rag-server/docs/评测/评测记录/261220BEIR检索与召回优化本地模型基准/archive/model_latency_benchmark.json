@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-20T22:21:54+08:00",
+  "endpoints": {
+    "ollama": "http://127.0.0.1:11434/v1",
+    "rerank": "http://127.0.0.1:18081/v1/rerank"
+  },
+  "models": {
+    "embedding": {
+      "model": "qwen3-embedding:0.6b",
+      "dim": 1024,
+      "runtime": "Ollama"
+    },
+    "rerank": {
+      "model": "Qwen3-Reranker-0.6B",
+      "runtime": "llama.cpp llama-server /v1/rerank",
+      "weightsPath": "/Users/jaytu/models/Qwen3-Reranker-0.6B.Q8_0.gguf",
+      "weightsSha256": "6ddab39a36c6c87fdb76f0e5f05657012d5dbc97034c0983c157f17ef9f34d55"
+    },
+    "queryRewrite": {
+      "model": "qwen3.5:4b",
+      "runtime": "Ollama"
+    }
+  },
+  "boundary": "直接模型组件基准（非生产质量 run 延迟）；embedding 加唯一后缀避开缓存；rerank 为真实 BEIR 文本；不混入质量 run",
+  "embedding": {
+    "concurrency_1": {
+      "requests": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 20.2,
+        "p50": 18.9,
+        "p95": 20.0,
+        "p99": 52.0,
+        "max": 52.0
+      },
+      "wall_ms": 406.8,
+      "qps": 49.16,
+      "tokens_total": 1004,
+      "tokens_per_s": 2468.0
+    },
+    "concurrency_5": {
+      "requests": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 70.6,
+        "p50": 77.2,
+        "p95": 79.8,
+        "p99": 80.1,
+        "max": 80.1
+      },
+      "wall_ms": 314.3,
+      "qps": 63.63,
+      "tokens_total": 1004,
+      "tokens_per_s": 3194.4
+    }
+  },
+  "rerank": {
+    "concurrency_1_top40_docs40": {
+      "requests": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 856.6,
+        "p50": 847.9,
+        "p95": 914.7,
+        "p99": 936.3,
+        "max": 936.3
+      },
+      "wall_ms": 17133.9,
+      "qps": 1.17,
+      "tokens_total": 189840,
+      "tokens_per_req": 9492.0
+    },
+    "concurrency_5_top40_docs40": {
+      "requests": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 3802.1,
+        "p50": 4201.9,
+        "p95": 4365.2,
+        "p99": 4399.0,
+        "max": 4399.0
+      },
+      "wall_ms": 16864.0,
+      "qps": 1.19,
+      "tokens_total": 189840,
+      "tokens_per_req": 9492.0
+    },
+    "concurrency_1_top100_docs100": {
+      "requests": 20,
+      "latency_ms": {
+        "n": 20,
+        "avg": 2159.5,
+        "p50": 2170.4,
+        "p95": 2300.8,
+        "p99": 2345.7,
+        "max": 2345.7
+      },
+      "wall_ms": 43192.2,
+      "qps": 0.46,
+      "tokens_total": 474540,
+      "tokens_per_req": 23727.0
+    }
+  },
+  "query_rewrite": {
+    "model": "qwen3.5:4b",
+    "requests": 10,
+    "json_parse_ok": 10,
+    "latency_ms": {
+      "n": 10,
+      "avg": 1639.1,
+      "p50": 1489.0,
+      "p95": 2751.5,
+      "p99": 2751.5,
+      "max": 2751.5
+    },
+    "tokens_total": 2430,
+    "tokens_per_req": 243.0
+  },
+  "processes": [
+    {
+      "pid": 22999,
+      "rssMB": 668.0,
+      "command": "/opt/homebrew/bin/llama-server -m /Users/jaytu/models/Qwen3-Reranker-0.6B.Q8_0.gguf --reranking --pooling rank --embedding --host 127.0.0.1 --port 18081 -c 16384 --parallel 4 -b 2048 -ub 2048 -t 12 -dev MTL0 -ngl all -fa on"
+    },
+    {
+      "pid": 58851,
+      "rssMB": 38.2,
+      "command": "ollama serve"
+    },
+    {
+      "pid": 73217,
+      "rssMB": 1129.8,
+      "command": "/opt/homebrew/Cellar/ollama/0.40.3/libexec/lib/ollama/llama-server --model /Users/jaytu/.ollama/models/blobs/sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439 --port 49552 --host 127.0.0.1 --no-webui --offline -c 4096 -np 1 --log-verbosity 4 --no-log-prefix --no-log-timestamps "
+    }
+  ]
+}

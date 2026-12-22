@@ -1,0 +1,37 @@
+{
+  "n": 5,
+  "ndcg@10": {
+    "mean": 1.0,
+    "ci95": null
+  },
+  "hit@10": {
+    "mean": 1.0,
+    "ci95": null
+  },
+  "recall@10": {
+    "mean": 1.0,
+    "ci95": null
+  },
+  "evidence_recall@10": {
+    "mean": 1.0,
+    "ci95": null
+  },
+  "rewrite_changed_cases": 5,
+  "rewrite_changed_rate": 1.0,
+  "rewrite_calls": 5,
+  "rewrite_tokens": 976,
+  "llm_used_cases": 4,
+  "fallback_cases": 2,
+  "fallback_rate": 0.4,
+  "fallback_reasons": {
+    "normalized_only+llm:llm_timeout": 1,
+    "normalized_only+llm_guard_failed:polarity_lost:increases": 1
+  },
+  "guard_pass_rate": 1.0,
+  "latency_ms": {
+    "avg": 1653.2,
+    "p50": 1567.0,
+    "p95": 2001.0,
+    "p99": 2001.0
+  }
+}

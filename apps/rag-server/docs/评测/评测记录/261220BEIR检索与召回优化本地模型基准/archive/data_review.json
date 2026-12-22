@@ -1,0 +1,224 @@
+{
+  "generatedAt": "2026-12-20T22:30:19+08:00",
+  "ok": true,
+  "issues": [],
+  "jsonFilesParsed": 34,
+  "runResultsRows": {
+    "run_127_results.jsonl": 300,
+    "run_128_results.jsonl": 300,
+    "run_129_results.jsonl": 300,
+    "run_130_results.jsonl": 300,
+    "run_131_results.jsonl": 300,
+    "run_132_results.jsonl": 300,
+    "run_133_results.jsonl": 300,
+    "run_134_results.jsonl": 300,
+    "run_135_results.jsonl": 300,
+    "run_136_results.jsonl": 300,
+    "run_137_results.jsonl": 300,
+    "run_138_results.jsonl": 300,
+    "run_139_results.jsonl": 300,
+    "run_140_results.jsonl": 30,
+    "run_141_results.jsonl": 300,
+    "run_142_results.jsonl": 11
+  },
+  "recomputedRunMetrics": {
+    "B0": {
+      "runId": 127,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.771,
+        "hit@10": 0.9033,
+        "recall@10": 0.8977,
+        "evidence_recall@10": 0.7961,
+        "mrr": 0.7353
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "Q1": {
+      "runId": 128,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7744,
+        "hit@10": 0.91,
+        "recall@10": 0.9032,
+        "evidence_recall@10": 0.8018,
+        "mrr": 0.7389
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "R1": {
+      "runId": 129,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7749,
+        "hit@10": 0.91,
+        "recall@10": 0.9043,
+        "evidence_recall@10": 0.8027,
+        "mrr": 0.739
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "R3": {
+      "runId": 130,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7717,
+        "hit@10": 0.9033,
+        "recall@10": 0.8966,
+        "evidence_recall@10": 0.797,
+        "mrr": 0.7374
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "R4": {
+      "runId": 131,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.773,
+        "hit@10": 0.9067,
+        "recall@10": 0.8988,
+        "evidence_recall@10": 0.8839,
+        "mrr": 0.7385
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "R5": {
+      "runId": 132,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.773,
+        "hit@10": 0.9067,
+        "recall@10": 0.8988,
+        "evidence_recall@10": 0.8812,
+        "mrr": 0.7385
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "C1": {
+      "runId": 133,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.6908,
+        "hit@10": 0.75,
+        "recall@10": 0.7174,
+        "evidence_recall@10": 0.6297,
+        "mrr": 0.7011
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "C2": {
+      "runId": 134,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.6451,
+        "hit@10": 0.6767,
+        "recall@10": 0.6466,
+        "evidence_recall@10": 0.5628,
+        "mrr": 0.665
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "C3": {
+      "runId": 135,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7666,
+        "hit@10": 0.9033,
+        "recall@10": 0.8946,
+        "evidence_recall@10": 0.7934,
+        "mrr": 0.7331
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "S1": {
+      "runId": 136,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7659,
+        "hit@10": 0.8967,
+        "recall@10": 0.8864,
+        "evidence_recall@10": 0.6421,
+        "mrr": 0.7341
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "S2": {
+      "runId": 137,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7613,
+        "hit@10": 0.8867,
+        "recall@10": 0.8766,
+        "evidence_recall@10": 0.8585,
+        "mrr": 0.7311
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "S3": {
+      "runId": 138,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7674,
+        "hit@10": 0.8967,
+        "recall@10": 0.8854,
+        "evidence_recall@10": 0.788,
+        "mrr": 0.7368
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "S4": {
+      "runId": 139,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7713,
+        "hit@10": 0.9033,
+        "recall@10": 0.8966,
+        "evidence_recall@10": 0.797,
+        "mrr": 0.7369
+      },
+      "evidence_gold_entries_sum": 863
+    },
+    "Q2": {
+      "runId": 141,
+      "rows": 300,
+      "metrics": {
+        "ndcg@10": 0.7804,
+        "hit@10": 0.9133,
+        "recall@10": 0.9077,
+        "evidence_recall@10": 0.7977,
+        "mrr": 0.7439
+      },
+      "evidence_gold_entries_sum": 863
+    }
+  },
+  "recomputeMismatches": [],
+  "totalEvidenceGoldEntriesAcrossRuns": 12082,
+  "expectedEvidenceGoldEntriesPerRun": 863,
+  "pairedRecomputeR4vsB0": {
+    "recomputed": {
+      "delta_mean": 0.002,
+      "ci95": {
+        "low": -0.0043,
+        "high": 0.0099
+      },
+      "p_value": 0.6783,
+      "significant": false,
+      "n": 300
+    },
+    "comparisons": {
+      "delta_mean": 0.002,
+      "ci95": {
+        "low": -0.0043,
+        "high": 0.0099
+      },
+      "p_value": 0.6783,
+      "significant": false,
+      "n": 300
+    }
+  },
+  "archiveShaIssues": [],
+  "markdownFiles": 17,
+  "brokenLinks": [],
+  "secretPatternHits": [],
+  "logSecretHits": []
+}

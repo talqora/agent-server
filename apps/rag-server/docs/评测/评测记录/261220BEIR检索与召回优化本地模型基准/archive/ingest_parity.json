@@ -1,0 +1,2986 @@
+{
+  "generatedAt": "2026-12-20T22:18:36+08:00",
+  "policy": "P0-INGEST 真实 upload/COS/Pulsar/rag-worker ingestion vs ProductionKnowledgeTarget 直建索引样本 parity",
+  "sample": {
+    "docs": 40,
+    "queries": 20,
+    "seed": 20261220,
+    "docIds": [
+      "31715818",
+      "6076903",
+      "26016929",
+      "13625993",
+      "970012",
+      "5884524",
+      "7873737",
+      "14637235",
+      "29564505",
+      "1471041",
+      "24512064",
+      "4350400",
+      "15476777",
+      "1897324",
+      "18855191",
+      "5304891",
+      "37549932",
+      "15305881",
+      "14407673",
+      "12428814",
+      "27731651",
+      "4406819",
+      "27910499",
+      "46617075",
+      "4303939",
+      "34544514",
+      "4385779",
+      "14479433",
+      "21439293",
+      "37762357",
+      "14711483",
+      "11020556",
+      "38882175",
+      "19293654",
+      "46478393",
+      "680949",
+      "45908102",
+      "7451018",
+      "35884026",
+      "1122279"
+    ],
+    "queryKeys": [
+      "1",
+      "72",
+      "137",
+      "213",
+      "268",
+      "343",
+      "436",
+      "516",
+      "552",
+      "628",
+      "702",
+      "770",
+      "830",
+      "887",
+      "975",
+      "1088",
+      "1163",
+      "1213",
+      "1274",
+      "1336"
+    ]
+  },
+  "settings_snapshot": {
+    "chunker_version": "splitter-v2",
+    "parser_version": "document-ir-v2",
+    "chunk_target_tokens": 500,
+    "chunk_max_tokens": 800,
+    "chunk_overlap_tokens": 50,
+    "include_title": true,
+    "include_section_path": true,
+    "index_version": "v2",
+    "embedding_model": "qwen3-embedding:0.6b",
+    "bm25_analyzer": "english",
+    "milvus_collection": "knowledge_base_chunks_v2",
+    "documents_s3_endpoint": "http://localhost:4566",
+    "documents_s3_bucket": "agent-documents"
+  },
+  "checks": {
+    "allDocsChunksEqual": true,
+    "chunkCountDirect": 48,
+    "chunkCountReal": 48,
+    "chunkCountEqual": true,
+    "allQueriesTop10Equal": true,
+    "queryCount": 20,
+    "queriesMetricsEqual": true,
+    "knownBoundary": "real ingestion chunks keep doc_id=NULL (production upload has no corpus doc_id); parity maps source_id->document.filename->corpus doc_id for top10/metrics comparison"
+  },
+  "directKbId": 46,
+  "directAgentId": 45,
+  "realKbId": 48,
+  "realAgentId": 47,
+  "ownerUserId": 119,
+  "directPrepareStats": {
+    "chunks": 48,
+    "build_ms": 154,
+    "index_fingerprint": "7aa2b339bd958bc1",
+    "collection": "knowledge_base_chunks_v2",
+    "chunker_version": "splitter-v2",
+    "include_title": true,
+    "include_section_path": true
+  },
+  "realPath": {
+    "baseName": "__p0_ingest_real__:20261220:1797776316",
+    "uploadedDocs": 40,
+    "uploadAndIngestMs": 5045,
+    "documentStatuses": {
+      "52658": "ready",
+      "52659": "ready",
+      "52660": "ready",
+      "52661": "ready",
+      "52662": "ready",
+      "52663": "ready",
+      "52664": "ready",
+      "52665": "ready",
+      "52666": "ready",
+      "52667": "ready",
+      "52668": "ready",
+      "52669": "ready",
+      "52670": "ready",
+      "52671": "ready",
+      "52672": "ready",
+      "52673": "ready",
+      "52674": "ready",
+      "52675": "ready",
+      "52676": "ready",
+      "52677": "ready",
+      "52678": "ready",
+      "52679": "ready",
+      "52680": "ready",
+      "52681": "ready",
+      "52682": "ready",
+      "52683": "ready",
+      "52684": "ready",
+      "52685": "ready",
+      "52686": "ready",
+      "52687": "ready",
+      "52688": "ready",
+      "52689": "ready",
+      "52690": "ready",
+      "52691": "ready",
+      "52692": "ready",
+      "52693": "ready",
+      "52694": "ready",
+      "52695": "ready",
+      "52696": "ready",
+      "52697": "ready"
+    },
+    "chunkCount": 48
+  },
+  "perDoc": [
+    {
+      "doc_id": "31715818",
+      "filename": "31715818__New opportunities the use of nanotechnologies to manipulate and track stem cells..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99891
+      ],
+      "real_chunk_ids": [
+        99940
+      ],
+      "direct_doc_id_field": [
+        "31715818"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "bdb1651b1a299746faf502ab213e61b5d81cfc3c6907f4769354cfe3d4661a8f"
+      ]
+    },
+    {
+      "doc_id": "6076903",
+      "filename": "6076903__Regulation of ADMP and BMP2 4 7 at Opposite Embryonic Poles Generates a Self-Regulating Morphogenetic Field.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99892
+      ],
+      "real_chunk_ids": [
+        99941
+      ],
+      "direct_doc_id_field": [
+        "6076903"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "f26d2708753de1e2549491cca2cf67cf3a0083f1c1cc088c11ce63d2ccb4d886"
+      ]
+    },
+    {
+      "doc_id": "26016929",
+      "filename": "26016929__Effectiveness of screening older people for impaired vision in community setting systematic review of evidence from randomised controlled trials..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99893
+      ],
+      "real_chunk_ids": [
+        99942
+      ],
+      "direct_doc_id_field": [
+        "26016929"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "d0d42d1fc699599d5f94ec6c8261bcb752c59466be6d86bf6b296db7d11c5e2b"
+      ]
+    },
+    {
+      "doc_id": "13625993",
+      "filename": "13625993__Assessing the cost effectiveness of using prognostic biomarkers with decision models case study in prioritising patients waiting for coronary artery surgery.txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99894,
+        99895
+      ],
+      "real_chunk_ids": [
+        99943,
+        99944
+      ],
+      "direct_doc_id_field": [
+        "13625993",
+        "13625993"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "84bd9dd376a980a1182c54e6b90492a3aa31d15cda9769699fb3267678b27b28",
+        "516ed1b8136f5be0d4c1fce56e0aaaa69f15245f35918303b33db189ec9879d8"
+      ]
+    },
+    {
+      "doc_id": "970012",
+      "filename": "970012__Cold Exposure Promotes Atherosclerotic Plaque Growth and Instability via UCP1-Dependent Lipolysis.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99896
+      ],
+      "real_chunk_ids": [
+        99945
+      ],
+      "direct_doc_id_field": [
+        "970012"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "c65ec623e62a4c5cd015d5adc8b0920233164a518c7c682d05b20b7508f21567"
+      ]
+    },
+    {
+      "doc_id": "5884524",
+      "filename": "5884524__Impact of diabetes on long-term prognosis in patients with unstable angina and non-Q-wave myocardial infarction results of the OASIS (Organization to Assess Strategies for Ischemic.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99897
+      ],
+      "real_chunk_ids": [
+        99946
+      ],
+      "direct_doc_id_field": [
+        "5884524"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "fae402c72212befab54e624bf4e6899ec8f1b16febbbb19d7f753256e8c24543"
+      ]
+    },
+    {
+      "doc_id": "7873737",
+      "filename": "7873737__Platelet glycoprotein IIb IIIa inhibitors reduce mortality in diabetic patients with non-ST-segment-elevation acute coronary syndromes..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99898
+      ],
+      "real_chunk_ids": [
+        99947
+      ],
+      "direct_doc_id_field": [
+        "7873737"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "ad59ea4f05e0fbf8a84f7481d7eae3fa505354d012c6904aa6e9d223a92703bc"
+      ]
+    },
+    {
+      "doc_id": "14637235",
+      "filename": "14637235__Histone levels are regulated by phosphorylation and ubiquitylation dependent proteolysis.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99899
+      ],
+      "real_chunk_ids": [
+        99948
+      ],
+      "direct_doc_id_field": [
+        "14637235"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "d7584f46aca27eae04d6513ffddf43e770810012566bdb2b80997b7940c4f8e1"
+      ]
+    },
+    {
+      "doc_id": "29564505",
+      "filename": "29564505__Inflammatory biomarkers and exacerbations in chronic obstructive pulmonary disease..txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99900,
+        99901
+      ],
+      "real_chunk_ids": [
+        99949,
+        99950
+      ],
+      "direct_doc_id_field": [
+        "29564505",
+        "29564505"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "73a6503b7a2480a454af08a27b3f273c6ec1dd1f323af0d01dbda7e118a20c12",
+        "d64e8dcbd9f6cb096d6732d129173403372a9fb106829556b998a9d94f41d4a1"
+      ]
+    },
+    {
+      "doc_id": "1471041",
+      "filename": "1471041__High abundance of plasma cells secreting transglutaminase 2–specific IgA autoantibodies with limited somatic hypermutation in celiac disease intestinal lesions.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99902
+      ],
+      "real_chunk_ids": [
+        99951
+      ],
+      "direct_doc_id_field": [
+        "1471041"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "3ca9701f0e67c12857eb2eb2b98f8c5be4886a0321e3efae0a6312c2cca165e8"
+      ]
+    },
+    {
+      "doc_id": "24512064",
+      "filename": "24512064__HTLV-I II associated disease in England and Wales, 1993-7 retrospective review of serology requests..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99903
+      ],
+      "real_chunk_ids": [
+        99952
+      ],
+      "direct_doc_id_field": [
+        "24512064"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "a4135ea5ba36a744830a7d881c9143401703dfbe705ef99b57aa2dc6ebbc9f42"
+      ]
+    },
+    {
+      "doc_id": "4350400",
+      "filename": "4350400__Generation of cell polarity in plants links endocytosis, auxin distribution and cell fate decisions.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99904
+      ],
+      "real_chunk_ids": [
+        99953
+      ],
+      "direct_doc_id_field": [
+        "4350400"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "98f78e89896b00007727ffa3cb38898cd679c15baabd29e1afdc0f31738f3644"
+      ]
+    },
+    {
+      "doc_id": "15476777",
+      "filename": "15476777__Chemotherapy options in elderly and frail patients with metastatic colorectal cancer (MRC FOCUS2) an open-label, randomised factorial trial.txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99905,
+        99906
+      ],
+      "real_chunk_ids": [
+        99954,
+        99955
+      ],
+      "direct_doc_id_field": [
+        "15476777",
+        "15476777"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "b3e0279d9650a6e6b30b0b7c45eee029f5b9081db81739385f0d19aa2228cd57",
+        "75e603517c6498d6b05e33e93b3679aad69cf0c6581d47ad642e635846bc69d7"
+      ]
+    },
+    {
+      "doc_id": "1897324",
+      "filename": "1897324__A genetic screen identifies an LKB1–MARK signalling axis controlling the Hippo–YAP pathway.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99907
+      ],
+      "real_chunk_ids": [
+        99956
+      ],
+      "direct_doc_id_field": [
+        "1897324"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "920227044ed4c6881883b0034ce602239571f63148290b4d3240111e8887378d"
+      ]
+    },
+    {
+      "doc_id": "18855191",
+      "filename": "18855191__Exploitative and Hierarchical Antagonism in a Cooperative Bacterium.txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99908,
+        99909
+      ],
+      "real_chunk_ids": [
+        99957,
+        99958
+      ],
+      "direct_doc_id_field": [
+        "18855191",
+        "18855191"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "a401e943ef7f27b8d6da79b7e5fba3c6aecb383a8fc47f1daf0e8c742f7be3ba",
+        "74e3cbeb0bb11ba466cb80bb35bbe0deb8ac4cd9bb47fc9ef8ad925cde5f925f"
+      ]
+    },
+    {
+      "doc_id": "5304891",
+      "filename": "5304891__Inter-individual variability and genetic influences on cytokine responses to bacteria and fungi.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99910
+      ],
+      "real_chunk_ids": [
+        99959
+      ],
+      "direct_doc_id_field": [
+        "5304891"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "7b3feb33f40eff7b6b96c39798ae010aad495a3b562b54d03b452fb6cf9a8624"
+      ]
+    },
+    {
+      "doc_id": "37549932",
+      "filename": "37549932__Antiapoptotic BCL-2 is required for maintenance of a model leukemia..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99911
+      ],
+      "real_chunk_ids": [
+        99960
+      ],
+      "direct_doc_id_field": [
+        "37549932"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "085ec57e868e094676ce9c48576406875252de3b352ecdab0d6d24247279fb8c"
+      ]
+    },
+    {
+      "doc_id": "15305881",
+      "filename": "15305881__The structure of DdrB from Deinococcus a new fold for single-stranded DNA binding proteins.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99912
+      ],
+      "real_chunk_ids": [
+        99961
+      ],
+      "direct_doc_id_field": [
+        "15305881"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "77e3b62b9bdefc73a3aee4dab589e5b6fdef9b5cf387c9efd7f645c336633744"
+      ]
+    },
+    {
+      "doc_id": "14407673",
+      "filename": "14407673__Myeloid-specific Krüppel-like factor 2 inactivation increases macrophage and neutrophil adhesion and promotes atherosclerosis..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99913
+      ],
+      "real_chunk_ids": [
+        99962
+      ],
+      "direct_doc_id_field": [
+        "14407673"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "3ef89ed5e549c414a8a455a78749a91bdea15d03b06215cbb2b9454827f685ff"
+      ]
+    },
+    {
+      "doc_id": "12428814",
+      "filename": "12428814__Haemolysin coregulated protein is an exported receptor and chaperone of type VI secretion substrates..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99914
+      ],
+      "real_chunk_ids": [
+        99963
+      ],
+      "direct_doc_id_field": [
+        "12428814"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "8691c2b55c42ef159c2b0d8f4182fc594d0cb9ef4567fb2d2943597f362d91d5"
+      ]
+    },
+    {
+      "doc_id": "27731651",
+      "filename": "27731651__A view to a kill the bacterial type VI secretion system..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99915
+      ],
+      "real_chunk_ids": [
+        99964
+      ],
+      "direct_doc_id_field": [
+        "27731651"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "f312c5bec95592059917afd924c3e2761a7a3b0c2f62e75c2f447bc9aeb81619"
+      ]
+    },
+    {
+      "doc_id": "4406819",
+      "filename": "4406819__PAAR-repeat proteins sharpen and diversify the Type VI secretion system spike.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99916
+      ],
+      "real_chunk_ids": [
+        99965
+      ],
+      "direct_doc_id_field": [
+        "4406819"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "a8ea6f6867b8167eb64500aab4d0646273d2c8d54bfe5578aee8bb9723604b9b"
+      ]
+    },
+    {
+      "doc_id": "27910499",
+      "filename": "27910499__Quantitative assessment of T-cell repertoire recovery after hematopoietic stem cell transplantation.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99917
+      ],
+      "real_chunk_ids": [
+        99966
+      ],
+      "direct_doc_id_field": [
+        "27910499"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "011ec5e5ea147350908779d2ebefba0c6b59469772e871392c01e1fbae618791"
+      ]
+    },
+    {
+      "doc_id": "46617075",
+      "filename": "46617075__Retinoblastoma regulatory pathway in lung cancer..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99918
+      ],
+      "real_chunk_ids": [
+        99967
+      ],
+      "direct_doc_id_field": [
+        "46617075"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "07a731b12c7fe360de27ee74ec114af1130bf98fb2bd68ac3335ad6edb979c77"
+      ]
+    },
+    {
+      "doc_id": "4303939",
+      "filename": "4303939__Inflammasome-mediated dysbiosis regulates progression of NAFLD and obesity.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99919
+      ],
+      "real_chunk_ids": [
+        99968
+      ],
+      "direct_doc_id_field": [
+        "4303939"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "d244cf989602adeb3073decc1ddcf780d9d27654227e69e8523127e87549a78a"
+      ]
+    },
+    {
+      "doc_id": "34544514",
+      "filename": "34544514__Ibuprofen for the treatment of patent ductus arteriosus in preterm or low birth weight (or both) infants..txt",
+      "direct_chunks": 3,
+      "real_chunks": 3,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99920,
+        99921,
+        99922
+      ],
+      "real_chunk_ids": [
+        99969,
+        99970,
+        99971
+      ],
+      "direct_doc_id_field": [
+        "34544514",
+        "34544514",
+        "34544514"
+      ],
+      "real_doc_id_field": [
+        null,
+        null,
+        null
+      ],
+      "content_sha256": [
+        "5c47f786932744abde1a430d57b90ab5b396be437208bf8e306baa86face0d04",
+        "00a10a4f884033dc09417b9ca4710031f4c55a29354f95aa56fac3d6494f638b",
+        "46bfa09f6f1124e14c2aa1df1356ff0ec4a25bb1e81cf819e2b10c15ca986860"
+      ]
+    },
+    {
+      "doc_id": "4385779",
+      "filename": "4385779__Circadian Clocks in Human Red Blood Cells.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99923
+      ],
+      "real_chunk_ids": [
+        99972
+      ],
+      "direct_doc_id_field": [
+        "4385779"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "da74702aae58bef31e4d0533695ef47ee0b53c811f98f75273ac34d7c9769685"
+      ]
+    },
+    {
+      "doc_id": "14479433",
+      "filename": "14479433__Mutations in the nuclear bile acid receptor FXR cause progressive familial intrahepatic cholestasis.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99924
+      ],
+      "real_chunk_ids": [
+        99973
+      ],
+      "direct_doc_id_field": [
+        "14479433"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "ea990b27e88ed40302f4fa08a196d102d88ba350a14bfb61a7dc1e3446d9022b"
+      ]
+    },
+    {
+      "doc_id": "21439293",
+      "filename": "21439293__Beyond pattern recognition five immune checkpoints for scaling the microbial threat.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99925
+      ],
+      "real_chunk_ids": [
+        99974
+      ],
+      "direct_doc_id_field": [
+        "21439293"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "592d18e4b60451102aca3598f8013429f1e22abc61f6840af5400776087c4719"
+      ]
+    },
+    {
+      "doc_id": "37762357",
+      "filename": "37762357__Potent immunosuppressive activities of cytomegalovirus-encoded interleukin-10..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99926
+      ],
+      "real_chunk_ids": [
+        99975
+      ],
+      "direct_doc_id_field": [
+        "37762357"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "87d69831a8f70a3cc9cf7e2327da834cb5771c29323d6ab74238f5c689c09fc3"
+      ]
+    },
+    {
+      "doc_id": "14711483",
+      "filename": "14711483__Preliminary assessment of inhaled nitric oxide for acute vaso-occlusive crisis in pediatric patients with sickle cell disease..txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99927,
+        99928
+      ],
+      "real_chunk_ids": [
+        99976,
+        99977
+      ],
+      "direct_doc_id_field": [
+        "14711483",
+        "14711483"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "c0f468ea071fbbcc9bb01378db5f29eb6f781928f694b5cd446c9bb2e04cd0f5",
+        "931600ca3079361231cf5b3e84bb73acb3a50ecdc4f1ca89a269d5527685ae81"
+      ]
+    },
+    {
+      "doc_id": "11020556",
+      "filename": "11020556__Migratory dendritic cells transfer antigen to a lymph node-resident dendritic cell population for efficient CTL priming..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99929
+      ],
+      "real_chunk_ids": [
+        99978
+      ],
+      "direct_doc_id_field": [
+        "11020556"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "d9c8495fe99505854092bb8bb51ae95a820596cad74f4a9e4bc05b305e984c71"
+      ]
+    },
+    {
+      "doc_id": "38882175",
+      "filename": "38882175__Exercise-induced asthma screening of elite athletes field versus laboratory exercise challenge..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99930
+      ],
+      "real_chunk_ids": [
+        99979
+      ],
+      "direct_doc_id_field": [
+        "38882175"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "b9d618ddfef3485b6f5c6d66bbf133309db6aa5e400955fcaae482f3b9347add"
+      ]
+    },
+    {
+      "doc_id": "19293654",
+      "filename": "19293654__Model-based Analysis of ChIP-Seq (MACS).txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99931
+      ],
+      "real_chunk_ids": [
+        99980
+      ],
+      "direct_doc_id_field": [
+        "19293654"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "d7f0fd3ea9f591c08b6291bdf5309c89a7bb77f7f96a03db9a31aade797da9d8"
+      ]
+    },
+    {
+      "doc_id": "46478393",
+      "filename": "46478393__A Gateway® compatible vector for gene silencing in bloodstream form Trypanosoma brucei..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99932
+      ],
+      "real_chunk_ids": [
+        99981
+      ],
+      "direct_doc_id_field": [
+        "46478393"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "459958c5e26b3178ce70b1c447b42f92c5be882727467187e4a98ea12b8eae95"
+      ]
+    },
+    {
+      "doc_id": "680949",
+      "filename": "680949__The transcriptional program of sporulation in budding yeast.txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99933
+      ],
+      "real_chunk_ids": [
+        99982
+      ],
+      "direct_doc_id_field": [
+        "680949"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "e5b9d558237d21c62573341861755172f97ed15289e29113f55ad74ab4a46dde"
+      ]
+    },
+    {
+      "doc_id": "45908102",
+      "filename": "45908102__Cluster sampling to assess immunization coverage a review of experience with a simplified sampling method..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99934
+      ],
+      "real_chunk_ids": [
+        99983
+      ],
+      "direct_doc_id_field": [
+        "45908102"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "e0b9299762512fda7639116b830a1bf80890ba8a542918fb2f0be72cdd84bffb"
+      ]
+    },
+    {
+      "doc_id": "7451018",
+      "filename": "7451018__Viral Carcinogenesis..txt",
+      "direct_chunks": 2,
+      "real_chunks": 2,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99935,
+        99936
+      ],
+      "real_chunk_ids": [
+        99984,
+        99985
+      ],
+      "direct_doc_id_field": [
+        "7451018",
+        "7451018"
+      ],
+      "real_doc_id_field": [
+        null,
+        null
+      ],
+      "content_sha256": [
+        "0bc1a690c1f3934942b8ca4f6dc2cdea96d1d91c56544f3dc6281e1cfd334082",
+        "b692db686c904e250885735e37c9d6433da3ca0ef8b64f33b2beea0dd08ce18d"
+      ]
+    },
+    {
+      "doc_id": "35884026",
+      "filename": "35884026__Tyrosine phosphorylation and regulation of the AMPA receptor by SRC family tyrosine kinases..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99937
+      ],
+      "real_chunk_ids": [
+        99986
+      ],
+      "direct_doc_id_field": [
+        "35884026"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "5790a370ccf1b34c2350b37618ea9483f071d50df06fbb72bae72c5f1dbf7643"
+      ]
+    },
+    {
+      "doc_id": "1122279",
+      "filename": "1122279__Endothelium-mediated relaxation of porcine collateral-dependent arterioles is improved by exercise training..txt",
+      "direct_chunks": 1,
+      "real_chunks": 1,
+      "chunk_signatures_equal": true,
+      "direct_chunk_ids": [
+        99938
+      ],
+      "real_chunk_ids": [
+        99987
+      ],
+      "direct_doc_id_field": [
+        "1122279"
+      ],
+      "real_doc_id_field": [
+        null
+      ],
+      "content_sha256": [
+        "cda13e08eae772cb200716f64f88800db4ccd6ecff8217203cac3799896a85ef"
+      ]
+    }
+  ],
+  "queryResults": [
+    {
+      "queryKey": "1",
+      "top10Equal": true,
+      "directLatencyMs": 1497,
+      "realLatencyMs": 249,
+      "directDocIds": [
+        "31715818",
+        "37762357",
+        "29564505",
+        "21439293",
+        "14711483",
+        "7873737",
+        "34544514",
+        "6076903",
+        "11020556",
+        "37549932"
+      ],
+      "realDocIds": [
+        "31715818",
+        "37762357",
+        "29564505",
+        "21439293",
+        "14711483",
+        "7873737",
+        "34544514",
+        "6076903",
+        "11020556",
+        "37549932"
+      ],
+      "directScores": [
+        0.0023,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.0023,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "72",
+      "top10Equal": true,
+      "directLatencyMs": 1225,
+      "realLatencyMs": 375,
+      "directDocIds": [
+        "6076903",
+        "11020556",
+        "35884026",
+        "14479433",
+        "14407673",
+        "970012",
+        "19293654",
+        "680949",
+        "18855191",
+        "37762357"
+      ],
+      "realDocIds": [
+        "6076903",
+        "11020556",
+        "35884026",
+        "14479433",
+        "14407673",
+        "970012",
+        "19293654",
+        "680949",
+        "18855191",
+        "37762357"
+      ],
+      "directScores": [
+        0.994,
+        0.0023,
+        0.001,
+        0.001,
+        0.0008,
+        0.0006,
+        0.0005,
+        0.0005,
+        0.0005,
+        0.0004
+      ],
+      "realScores": [
+        0.994,
+        0.0023,
+        0.001,
+        0.001,
+        0.0008,
+        0.0006,
+        0.0005,
+        0.0005,
+        0.0005,
+        0.0004
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "137",
+      "top10Equal": true,
+      "directLatencyMs": 1467,
+      "realLatencyMs": 328,
+      "directDocIds": [
+        "26016929",
+        "24512064",
+        "13625993",
+        "29564505",
+        "15476777",
+        "38882175",
+        "14711483",
+        "34544514",
+        "5884524",
+        "7873737"
+      ],
+      "realDocIds": [
+        "26016929",
+        "24512064",
+        "13625993",
+        "29564505",
+        "15476777",
+        "38882175",
+        "14711483",
+        "34544514",
+        "5884524",
+        "7873737"
+      ],
+      "directScores": [
+        0.9998,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9998,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "213",
+      "top10Equal": true,
+      "directLatencyMs": 1329,
+      "realLatencyMs": 273,
+      "directDocIds": [
+        "13625993",
+        "29564505",
+        "5884524",
+        "7873737",
+        "15476777",
+        "37762357",
+        "19293654",
+        "14711483",
+        "34544514",
+        "26016929"
+      ],
+      "realDocIds": [
+        "13625993",
+        "29564505",
+        "5884524",
+        "7873737",
+        "15476777",
+        "37762357",
+        "19293654",
+        "14711483",
+        "34544514",
+        "26016929"
+      ],
+      "directScores": [
+        0.2385,
+        0.0251,
+        0.0153,
+        0.0017,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.2385,
+        0.0251,
+        0.0153,
+        0.0017,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "268",
+      "top10Equal": true,
+      "directLatencyMs": 1135,
+      "realLatencyMs": 251,
+      "directDocIds": [
+        "970012",
+        "38882175",
+        "15305881",
+        "4385779",
+        "11020556",
+        "29564505",
+        "1471041",
+        "27910499",
+        "37762357",
+        "14407673"
+      ],
+      "realDocIds": [
+        "970012",
+        "38882175",
+        "15305881",
+        "4385779",
+        "11020556",
+        "29564505",
+        "1471041",
+        "27910499",
+        "37762357",
+        "14407673"
+      ],
+      "directScores": [
+        0.9967,
+        0.0021,
+        0.002,
+        0.0017,
+        0.0011,
+        0.001,
+        0.0005,
+        0.0005,
+        0.0004,
+        0.0003
+      ],
+      "realScores": [
+        0.9967,
+        0.0021,
+        0.002,
+        0.0017,
+        0.0011,
+        0.001,
+        0.0005,
+        0.0005,
+        0.0004,
+        0.0003
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "343",
+      "top10Equal": true,
+      "directLatencyMs": 1138,
+      "realLatencyMs": 260,
+      "directDocIds": [
+        "5884524",
+        "7873737",
+        "29564505",
+        "14711483",
+        "34544514",
+        "13625993",
+        "24512064",
+        "1122279",
+        "37549932",
+        "27910499"
+      ],
+      "realDocIds": [
+        "5884524",
+        "7873737",
+        "29564505",
+        "14711483",
+        "34544514",
+        "13625993",
+        "24512064",
+        "1122279",
+        "37549932",
+        "27910499"
+      ],
+      "directScores": [
+        0.9851,
+        0.9664,
+        0.0005,
+        0.0003,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9851,
+        0.9664,
+        0.0005,
+        0.0003,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.5,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.5,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "436",
+      "top10Equal": true,
+      "directLatencyMs": 1081,
+      "realLatencyMs": 314,
+      "directDocIds": [
+        "14637235",
+        "15305881",
+        "680949",
+        "46617075",
+        "37549932",
+        "7451018",
+        "24512064",
+        "12428814",
+        "19293654",
+        "37762357"
+      ],
+      "realDocIds": [
+        "14637235",
+        "15305881",
+        "680949",
+        "46617075",
+        "37549932",
+        "7451018",
+        "24512064",
+        "12428814",
+        "19293654",
+        "37762357"
+      ],
+      "directScores": [
+        0.9992,
+        0.0003,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0
+      ],
+      "realScores": [
+        0.9992,
+        0.0003,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "516",
+      "top10Equal": true,
+      "directLatencyMs": 1473,
+      "realLatencyMs": 320,
+      "directDocIds": [
+        "29564505",
+        "13625993",
+        "5304891",
+        "4303939",
+        "14711483",
+        "37762357",
+        "24512064",
+        "34544514",
+        "5884524",
+        "46617075"
+      ],
+      "realDocIds": [
+        "29564505",
+        "13625993",
+        "5304891",
+        "4303939",
+        "14711483",
+        "37762357",
+        "24512064",
+        "34544514",
+        "5884524",
+        "46617075"
+      ],
+      "directScores": [
+        0.9999,
+        0.027,
+        0.0009,
+        0.0009,
+        0.0006,
+        0.0006,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "realScores": [
+        0.9999,
+        0.027,
+        0.0009,
+        0.0009,
+        0.0006,
+        0.0006,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "552",
+      "top10Equal": true,
+      "directLatencyMs": 1419,
+      "realLatencyMs": 380,
+      "directDocIds": [
+        "1471041",
+        "11020556",
+        "19293654",
+        "27910499",
+        "14407673",
+        "21439293",
+        "24512064",
+        "37762357",
+        "5304891",
+        "46617075"
+      ],
+      "realDocIds": [
+        "1471041",
+        "11020556",
+        "19293654",
+        "27910499",
+        "14407673",
+        "21439293",
+        "24512064",
+        "37762357",
+        "5304891",
+        "46617075"
+      ],
+      "directScores": [
+        0.9996,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "realScores": [
+        0.9996,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0001
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "628",
+      "top10Equal": true,
+      "directLatencyMs": 1285,
+      "realLatencyMs": 310,
+      "directDocIds": [
+        "24512064",
+        "27910499",
+        "5304891",
+        "11020556",
+        "7451018",
+        "1471041",
+        "37762357",
+        "29564505",
+        "21439293",
+        "4303939"
+      ],
+      "realDocIds": [
+        "24512064",
+        "27910499",
+        "5304891",
+        "11020556",
+        "7451018",
+        "1471041",
+        "37762357",
+        "29564505",
+        "21439293",
+        "4303939"
+      ],
+      "directScores": [
+        0.9909,
+        0.0016,
+        0.0007,
+        0.0004,
+        0.0003,
+        0.0002,
+        0.0001,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9909,
+        0.0016,
+        0.0007,
+        0.0004,
+        0.0003,
+        0.0002,
+        0.0001,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "702",
+      "top10Equal": true,
+      "directLatencyMs": 914,
+      "realLatencyMs": 280,
+      "directDocIds": [
+        "4350400",
+        "1897324",
+        "19293654",
+        "46617075",
+        "680949",
+        "14479433",
+        "27731651",
+        "12428814",
+        "4406819",
+        "45908102"
+      ],
+      "realDocIds": [
+        "4350400",
+        "1897324",
+        "19293654",
+        "46617075",
+        "680949",
+        "14479433",
+        "27731651",
+        "12428814",
+        "4406819",
+        "45908102"
+      ],
+      "directScores": [
+        0.9505,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9505,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "770",
+      "top10Equal": true,
+      "directLatencyMs": 1455,
+      "realLatencyMs": 338,
+      "directDocIds": [
+        "15476777",
+        "26016929",
+        "13625993",
+        "37549932",
+        "7451018",
+        "34544514",
+        "19293654",
+        "24512064",
+        "46617075",
+        "14711483"
+      ],
+      "realDocIds": [
+        "15476777",
+        "26016929",
+        "13625993",
+        "37549932",
+        "7451018",
+        "34544514",
+        "19293654",
+        "24512064",
+        "46617075",
+        "14711483"
+      ],
+      "directScores": [
+        0.9998,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9998,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "830",
+      "top10Equal": true,
+      "directLatencyMs": 1436,
+      "realLatencyMs": 355,
+      "directDocIds": [
+        "1897324",
+        "14637235",
+        "35884026",
+        "37549932",
+        "46617075",
+        "680949",
+        "4303939",
+        "37762357",
+        "12428814",
+        "14479433"
+      ],
+      "realDocIds": [
+        "1897324",
+        "14637235",
+        "35884026",
+        "37549932",
+        "46617075",
+        "680949",
+        "4303939",
+        "37762357",
+        "12428814",
+        "14479433"
+      ],
+      "directScores": [
+        0.1606,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.1606,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "887",
+      "top10Equal": true,
+      "directLatencyMs": 1030,
+      "realLatencyMs": 370,
+      "directDocIds": [
+        "680949",
+        "18855191",
+        "37549932",
+        "21439293",
+        "31715818",
+        "4350400",
+        "15305881",
+        "5304891",
+        "27731651",
+        "4385779"
+      ],
+      "realDocIds": [
+        "680949",
+        "18855191",
+        "37549932",
+        "21439293",
+        "31715818",
+        "4350400",
+        "15305881",
+        "5304891",
+        "27731651",
+        "4385779"
+      ],
+      "directScores": [
+        0.7733,
+        0.086,
+        0.0027,
+        0.0012,
+        0.0008,
+        0.0006,
+        0.0005,
+        0.0005,
+        0.0003,
+        0.0003
+      ],
+      "realScores": [
+        0.7733,
+        0.086,
+        0.0027,
+        0.0012,
+        0.0008,
+        0.0006,
+        0.0005,
+        0.0005,
+        0.0003,
+        0.0003
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.6309,
+          "5": 0.6309,
+          "10": 0.6309
+        },
+        "hit": {
+          "1": false,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.6309,
+          "5": 0.6309,
+          "10": 0.6309
+        },
+        "hit": {
+          "1": false,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "975",
+      "top10Equal": true,
+      "directLatencyMs": 1260,
+      "realLatencyMs": 333,
+      "directDocIds": [
+        "37762357",
+        "4303939",
+        "29564505",
+        "5304891",
+        "14711483",
+        "21439293",
+        "14407673",
+        "970012",
+        "11020556",
+        "1122279"
+      ],
+      "realDocIds": [
+        "37762357",
+        "4303939",
+        "29564505",
+        "5304891",
+        "14711483",
+        "21439293",
+        "14407673",
+        "970012",
+        "11020556",
+        "1122279"
+      ],
+      "directScores": [
+        0.0777,
+        0.0627,
+        0.0115,
+        0.0079,
+        0.0028,
+        0.0022,
+        0.0015,
+        0.0005,
+        0.0001,
+        0.0001
+      ],
+      "realScores": [
+        0.0777,
+        0.0627,
+        0.0115,
+        0.0079,
+        0.0028,
+        0.0022,
+        0.0015,
+        0.0005,
+        0.0001,
+        0.0001
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.4307,
+          "10": 0.4307
+        },
+        "hit": {
+          "1": false,
+          "3": false,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 0.4307,
+          "10": 0.4307
+        },
+        "hit": {
+          "1": false,
+          "3": false,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 0.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "1088",
+      "top10Equal": true,
+      "directLatencyMs": 1260,
+      "realLatencyMs": 341,
+      "directDocIds": [
+        "37549932",
+        "46617075",
+        "7451018",
+        "1897324",
+        "46478393",
+        "14407673",
+        "14637235",
+        "4303939",
+        "21439293",
+        "24512064"
+      ],
+      "realDocIds": [
+        "37549932",
+        "46617075",
+        "7451018",
+        "1897324",
+        "46478393",
+        "14407673",
+        "14637235",
+        "4303939",
+        "21439293",
+        "24512064"
+      ],
+      "directScores": [
+        0.9993,
+        0.0114,
+        0.0038,
+        0.0032,
+        0.0012,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0001,
+        0.0001
+      ],
+      "realScores": [
+        0.9993,
+        0.0114,
+        0.0038,
+        0.0032,
+        0.0012,
+        0.0002,
+        0.0002,
+        0.0002,
+        0.0001,
+        0.0001
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "1163",
+      "top10Equal": true,
+      "directLatencyMs": 1462,
+      "realLatencyMs": 332,
+      "directDocIds": [
+        "15305881",
+        "21439293",
+        "12428814",
+        "18855191",
+        "37762357",
+        "4406819",
+        "14637235",
+        "5304891",
+        "24512064",
+        "37549932"
+      ],
+      "realDocIds": [
+        "15305881",
+        "21439293",
+        "12428814",
+        "18855191",
+        "37762357",
+        "4406819",
+        "14637235",
+        "5304891",
+        "24512064",
+        "37549932"
+      ],
+      "directScores": [
+        0.9992,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9992,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "1213",
+      "top10Equal": true,
+      "directLatencyMs": 1034,
+      "realLatencyMs": 359,
+      "directDocIds": [
+        "37762357",
+        "14407673",
+        "5304891",
+        "29564505",
+        "4303939",
+        "21439293",
+        "24512064",
+        "11020556",
+        "14711483",
+        "970012"
+      ],
+      "realDocIds": [
+        "37762357",
+        "14407673",
+        "5304891",
+        "29564505",
+        "4303939",
+        "21439293",
+        "24512064",
+        "11020556",
+        "14711483",
+        "970012"
+      ],
+      "directScores": [
+        0.0164,
+        0.0092,
+        0.0066,
+        0.0027,
+        0.0015,
+        0.0008,
+        0.0004,
+        0.0004,
+        0.0002,
+        0.0002
+      ],
+      "realScores": [
+        0.0164,
+        0.0092,
+        0.0066,
+        0.0027,
+        0.0015,
+        0.0008,
+        0.0004,
+        0.0004,
+        0.0002,
+        0.0002
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.6309,
+          "5": 0.6309,
+          "10": 0.6309
+        },
+        "hit": {
+          "1": false,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 0.0,
+          "3": 0.6309,
+          "5": 0.6309,
+          "10": 0.6309
+        },
+        "hit": {
+          "1": false,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "1274",
+      "top10Equal": true,
+      "directLatencyMs": 1275,
+      "realLatencyMs": 323,
+      "directDocIds": [
+        "27731651",
+        "4406819",
+        "12428814",
+        "21439293",
+        "18855191",
+        "5304891",
+        "37762357",
+        "4303939",
+        "37549932",
+        "31715818"
+      ],
+      "realDocIds": [
+        "27731651",
+        "4406819",
+        "12428814",
+        "21439293",
+        "18855191",
+        "5304891",
+        "37762357",
+        "4303939",
+        "37549932",
+        "31715818"
+      ],
+      "directScores": [
+        0.9941,
+        0.982,
+        0.927,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9941,
+        0.982,
+        0.927,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.3333,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 0.3333,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    },
+    {
+      "queryKey": "1336",
+      "top10Equal": true,
+      "directLatencyMs": 1359,
+      "realLatencyMs": 233,
+      "directDocIds": [
+        "27910499",
+        "11020556",
+        "24512064",
+        "1471041",
+        "5304891",
+        "21439293",
+        "37762357",
+        "31715818",
+        "1897324",
+        "37549932"
+      ],
+      "realDocIds": [
+        "27910499",
+        "11020556",
+        "24512064",
+        "1471041",
+        "5304891",
+        "21439293",
+        "37762357",
+        "31715818",
+        "1897324",
+        "37549932"
+      ],
+      "directScores": [
+        0.9997,
+        0.0037,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "realScores": [
+        0.9997,
+        0.0037,
+        0.0002,
+        0.0001,
+        0.0001,
+        0.0001,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "directMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "realMetrics": {
+        "ndcg": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        },
+        "hit": {
+          "1": true,
+          "3": true,
+          "5": true,
+          "10": true
+        },
+        "recall": {
+          "1": 1.0,
+          "3": 1.0,
+          "5": 1.0,
+          "10": 1.0
+        }
+      },
+      "metricsEqual": true
+    }
+  ],
+  "elapsedSeconds": 37.4,
+  "passed": true
+}

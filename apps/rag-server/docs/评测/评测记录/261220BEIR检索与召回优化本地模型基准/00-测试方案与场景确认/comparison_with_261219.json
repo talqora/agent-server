@@ -1,0 +1,3698 @@
+{
+  "generatedAt": "2026-12-21T09:38:14+08:00",
+  "purpose": "261220 本轮（全本地模型+splitter-v2+功能开关逐项验证）对比 261219 历史评测（生产链路已打通但 BEIR 未启用 splitter-v2/section/LLM改写/packing/MMR/真实摄取等）",
+  "methodology": {
+    "dataset": "BEIR SciFact v1.1 schema 3.0 dataset_id=3 seed_hash=0af6ee826e00d764 300 queries",
+    "crossBatch": "同题配对 Bootstrap 1000 次（stats.paired_bootstrap_delta），仅 doc 级 nDCG@10/Hit@10/Recall@10/MRR；不对比跨批 EvidenceRecall",
+    "causalWarning": "跨批同时改变 embedding 模型、rerank 模型、切分粒度、query rewrite 等，差异是系统组合差异，不能单因归因；261220 无同模型 v1 对照臂",
+    "evidenceGold": {
+      "old261219": "splitter-v1 派生 gold_evidence（261219 README 记录 862/863）",
+      "new261220": "splitter-v2 B0 quote-only 重派生（863/863，SHA256 5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380）"
+    },
+    "withinBatchOnlyEvidence": true
+  },
+  "sources": {
+    "old261219": {
+      "record": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261219BEIR检索与召回优化测试",
+      "archiveResultsSha256": {
+        "old72_bm25": "b4f0b8c4f6d20ff5308f017e36cdb676c243ece272cf7cc90da611cc06ac1b11",
+        "old73_dense": "245eff472f2426d06a88150b731452c5185f662fc1dcd0e1dd726756a82ffda8",
+        "old74_hybrid_title": "b36e813dfd202d731ec9338a3f0dec2803d8f9e13408495d456ea29209632b80",
+        "old75_hybrid_title_doc1": "387085b1f8d20ccf84746543901a0035a4ce19d12a3859808cd96d9e2355a33d",
+        "old77_prod_dense": "1734bb733fa8cf7d231a91945addc49adca187d522cf0899263e2e24e96eebd0",
+        "old78_prod_hybrid_title_doc1": "30eab732b6623194586a105666488098c6f33c3632641c582ad5457598b8c264",
+        "old89_sandbox_hybrid_title_rerank": "1f4c5e8f239a9349782702f1c313d71a2877efac835d35df66a45a8e45fe94cc",
+        "old94_sandbox_rerank_doc0": "7539f49143179db727aa1f6576e7c7ab83c1046e3b7d469f673f48d1ea61952e",
+        "old95_sandbox_rerank_doc2": "b22a693bdc0e7e840619b4409a82da21beccddd0bf70c002e20b023303796256",
+        "old97_prod_hybrid_title_rerank": "e9e25c0aec2e86edcee7e308172baf3f674cd0f90f63b985be7565524c029458"
+      },
+      "archiveReportSha256": {
+        "old72_bm25": "82dc56cb0a01ce5807cd166973fffd0fbf3dfd6b7c07ccb09a04ca049818d9d2",
+        "old73_dense": "100df2d5bf968d0c8b671d68049ded1246a754465d96360e58f3aa0562502173",
+        "old74_hybrid_title": "ca4a2f134ecbb7dae4fd074cf8a87491b3d6565709655e95cf2d229188e73999",
+        "old75_hybrid_title_doc1": "acb76c24f850eff569f0f4c8333ca051205d5c11bcfdcbf6d2e59fd2651c4920",
+        "old77_prod_dense": "34ac86c9f59f1ea7e52da546b405a94e27946cc2d389a70c2d9e2882ec56be1e",
+        "old78_prod_hybrid_title_doc1": "8a1d8189e524b6f2bc218506a911211ff616d604b51ffccd45b592cf45f274fe",
+        "old89_sandbox_hybrid_title_rerank": "9752c26eea87e312104728b2817108451f1ef87c65735dd5118ed5605b5ad832",
+        "old94_sandbox_rerank_doc0": "89fa239a987c10ab6856a1712f34eb846d076fa31fc5ccc2763eb15e3ecbe3a2",
+        "old95_sandbox_rerank_doc2": "899ffb8c584e9fcdda77f5dacdeb5b2a355c978fffa2a59750632b452afd07e8",
+        "old97_prod_hybrid_title_rerank": "12b41bbc55c9608f572dcfebbda4eb49debbd83043c8967d551bf0755f9e8074"
+      }
+    },
+    "new261220": {
+      "record": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准",
+      "archiveResultsSha256": {
+        "B0": "3bc3cf355a6d9dd3a65840e3410969df29a02b30babb369fa52daaa3c1f33f3a",
+        "Q1": "8902442fdd2ac52cbf8679e8bc252e4472f82c7c55726b7b45f68fe497bf4f39",
+        "Q2": "f8fbd1984d2eb14bbfd6beaf92b0fb3e0b31e627a0416ce056237a55570f3fb5",
+        "R1": "bc69104b11148a7edd0d0a4f887633218994c760230952bfc78a0f139d6c2002",
+        "R3": "2fa2af185dd5d3ac31210913d8649d66eebd39bd5931a40346591d833daf84f5",
+        "R4": "fc4f92a29e6793b57f432c8ac60db6b0355f3c8b6e5b64a1f079dc15776c3825",
+        "R5": "a75b60671f68f5f4c62a3599a38f72797c9919a85bbaab3942abd2415efb9d69",
+        "C1": "c824f2211cc920d1d0e1995f85b9bf13a7c601df82adc35bf6572757d786ecaf",
+        "C2": "a34c3ddea4d4bb401fa69018380e7f54d1470a46e7d16f62bacad38bb9141b17",
+        "C3": "7637c12f7da40e5632c488b533f64f6e5035ca624cf68bfc6b36a5721495e462",
+        "S1": "fcadbb032cd753f9354aad60c2a3f57194849a44791e13a90c32d55fe93585b1",
+        "S2": "23185d805e64f6e6c159146f0414312f3f585571073a409d96de79f95e021d21",
+        "S3": "016b16559d3878f0ed1da6feb61876f749af0465ad396dc4288a9891e9749f30",
+        "S4": "fffd66a8bf0610974feb03a545180a85fd71feee64b1ceff3a35cdc2e7299c2e"
+      },
+      "archiveReportSha256": {
+        "B0": "280389dbe2a24b49ec0c0a663ed03d40240e270ea90ecaf54904dc1bcc9e0734",
+        "Q1": "c701348d651a166bccaa61d87f9813bff50fd543c4163ee04c386fae49600061",
+        "Q2": "c43e3a5e0054949ba1da0213832b94f39cf4ac1f3d2012cfdd85f49d970869f3",
+        "R1": "f6bdad79c1a12d0282cfa3e4865623e105f48453cdeb9fbb7d4d947fc1c52b29",
+        "R3": "cfec6160c2542b411d8202a81ba0594357e80fe987b6ce9a7565a74999d93f37",
+        "R4": "7b951bb3e35c66c163046b2612782f14a2da79fbc9b5ba10a28254d54de8f986",
+        "R5": "42e59576fbbf3cb3502bfa88eb1944e7e576e02a4d898cc2576cd192ec5eceba",
+        "C1": "3e20b0a6599f40660237d6e6b3516f55269a1a562384dfea4db1bb128cdb3bca",
+        "C2": "20a4b1ac4f0f9de062fdbe4dace9bc5b19f2c5865742636979946fef6e3c5ea7",
+        "C3": "95f1127001a674dbe81468f2e7d7c748a61817a40ee2f13e989ed1aa0cc7aae4",
+        "S1": "f1adcc92dc55ab107b7ed966686d375a851718636be51f2a20259fe0ae9dac65",
+        "S2": "698e8d63c0e79298213ed56e26b3c7234ec9ce5868e2234c60b3c75b2a22b315",
+        "S3": "35115ce65b01efd677e7dd9e1beb89657d83c67b488b8a3ff0b26ecacbbbb41f",
+        "S4": "5f3f36d3e9099d079af94bbb8dc190755ddedf84cf75f5319b93cb6d2d89d6c1"
+      }
+    }
+  },
+  "oldRuns": {
+    "old72_bm25": {
+      "runId": 72,
+      "specHash": "72b0a175e7fae6e6",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "bm25",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.614,
+        "ndcg5": 0.6042,
+        "hit1": 0.4867,
+        "hit10": 0.7633,
+        "recall10": 0.7412,
+        "mrr": 0.5833,
+        "map10": null,
+        "precision10": 0.0807,
+        "fullRecall10": 0.72,
+        "evidenceRecall10": 0.6687,
+        "zeroHitCases": 71,
+        "distinctDocsTop10Mean": 8.253,
+        "candidateGoldHitRate": 0.8067
+      },
+      "latency": {
+        "p50RetrievalMs": 9,
+        "p95RetrievalMs": 15,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 0,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 0,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 579,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old73_dense": {
+      "runId": 73,
+      "specHash": "e599abf7523855ff",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "dense",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7137,
+        "ndcg5": 0.697,
+        "hit1": 0.62,
+        "hit10": 0.8367,
+        "recall10": 0.8216,
+        "mrr": 0.6872,
+        "map10": null,
+        "precision10": 0.0927,
+        "fullRecall10": 0.8,
+        "evidenceRecall10": 0.7763,
+        "zeroHitCases": 49,
+        "distinctDocsTop10Mean": 7.027,
+        "candidateGoldHitRate": 0.8833
+      },
+      "latency": {
+        "p50RetrievalMs": 2,
+        "p95RetrievalMs": 3,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1086,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old74_hybrid_title": {
+      "runId": 74,
+      "specHash": "90662bb2de834c06",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7286,
+        "ndcg5": 0.7096,
+        "hit1": 0.62,
+        "hit10": 0.87,
+        "recall10": 0.8477,
+        "mrr": 0.6988,
+        "map10": null,
+        "precision10": 0.0933,
+        "fullRecall10": 0.8267,
+        "evidenceRecall10": 0.7931,
+        "zeroHitCases": 39,
+        "distinctDocsTop10Mean": 6.967,
+        "candidateGoldHitRate": 0.9133
+      },
+      "latency": {
+        "p50RetrievalMs": 12,
+        "p95RetrievalMs": 19,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1408,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old75_hybrid_title_doc1": {
+      "runId": 75,
+      "specHash": "f30cf4ae179674f5",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7358,
+        "ndcg5": 0.7109,
+        "hit1": 0.62,
+        "hit10": 0.88,
+        "recall10": 0.8664,
+        "mrr": 0.7004,
+        "map10": null,
+        "precision10": 0.097,
+        "fullRecall10": 0.85,
+        "evidenceRecall10": 0.6085,
+        "zeroHitCases": 36,
+        "distinctDocsTop10Mean": 9.99,
+        "candidateGoldHitRate": 0.9133
+      },
+      "latency": {
+        "p50RetrievalMs": 12,
+        "p95RetrievalMs": 20,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1277,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old77_prod_dense": {
+      "runId": 77,
+      "specHash": "036c96c008f165ee",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": false,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "dense",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.699,
+        "ndcg5": 0.6821,
+        "hit1": 0.6133,
+        "hit10": 0.8133,
+        "recall10": 0.7982,
+        "mrr": 0.6754,
+        "map10": null,
+        "precision10": 0.0903,
+        "fullRecall10": 0.7767,
+        "evidenceRecall10": 0.7541,
+        "zeroHitCases": 56,
+        "distinctDocsTop10Mean": 6.953,
+        "candidateGoldHitRate": 0.8133
+      },
+      "latency": {
+        "p50RetrievalMs": 374,
+        "p95RetrievalMs": 385,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 233,
+        "reused": true,
+        "kbId": 37,
+        "indexFingerprint": "c6a8e89bab3fdaae"
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old78_prod_hybrid_title_doc1": {
+      "runId": 78,
+      "specHash": "0a2b05dcc56ae38b",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": false,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 2000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7346,
+        "ndcg5": 0.7133,
+        "hit1": 0.6067,
+        "hit10": 0.8833,
+        "recall10": 0.8678,
+        "mrr": 0.7007,
+        "map10": null,
+        "precision10": 0.097,
+        "fullRecall10": 0.85,
+        "evidenceRecall10": 0.6168,
+        "zeroHitCases": 35,
+        "distinctDocsTop10Mean": 9.98,
+        "candidateGoldHitRate": 0.9167
+      },
+      "latency": {
+        "p50RetrievalMs": 376,
+        "p95RetrievalMs": 389,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 327,
+        "reused": true,
+        "kbId": 38,
+        "indexFingerprint": "39791d665bc387b6"
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old89_sandbox_hybrid_title_rerank": {
+      "runId": 89,
+      "specHash": "3e133bc663baa1ec",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7865,
+        "ndcg5": 0.7654,
+        "hit1": 0.6867,
+        "hit10": 0.91,
+        "recall10": 0.9003,
+        "mrr": 0.7563,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.8867,
+        "evidenceRecall10": 0.6258,
+        "zeroHitCases": 27,
+        "distinctDocsTop10Mean": 9.99,
+        "candidateGoldHitRate": 0.9133
+      },
+      "latency": {
+        "p50RetrievalMs": 271,
+        "p95RetrievalMs": 422,
+        "p50RerankMs": 259,
+        "p95RerankMs": 412
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 1973960,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1428,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old94_sandbox_rerank_doc0": {
+      "runId": 94,
+      "specHash": "3ab033024deceefd",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7739,
+        "ndcg5": 0.7612,
+        "hit1": 0.6833,
+        "hit10": 0.8833,
+        "recall10": 0.8687,
+        "mrr": 0.7504,
+        "map10": null,
+        "precision10": 0.0977,
+        "fullRecall10": 0.8467,
+        "evidenceRecall10": 0.8187,
+        "zeroHitCases": 35,
+        "distinctDocsTop10Mean": 6.817,
+        "candidateGoldHitRate": 0.9133
+      },
+      "latency": {
+        "p50RetrievalMs": 262,
+        "p95RetrievalMs": 374,
+        "p50RerankMs": 249,
+        "p95RerankMs": 355
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 1974076,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1039,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old95_sandbox_rerank_doc2": {
+      "runId": 95,
+      "specHash": "14308e4935fb4b70",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v1",
+        "collection": "knowledge_base_chunks",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 2,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7809,
+        "ndcg5": 0.7654,
+        "hit1": 0.6867,
+        "hit10": 0.8933,
+        "recall10": 0.882,
+        "mrr": 0.7545,
+        "map10": null,
+        "precision10": 0.0997,
+        "fullRecall10": 0.8667,
+        "evidenceRecall10": 0.7741,
+        "zeroHitCases": 32,
+        "distinctDocsTop10Mean": 7.437,
+        "candidateGoldHitRate": 0.9133
+      },
+      "latency": {
+        "p50RetrievalMs": 265,
+        "p95RetrievalMs": 397,
+        "p50RerankMs": 251,
+        "p95RerankMs": 372
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 1973844,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 1324,
+        "reused": null,
+        "kbId": null,
+        "indexFingerprint": null
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    },
+    "old97_prod_hybrid_title_rerank": {
+      "runId": 97,
+      "specHash": "78c53e7548e49bcc",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "text-embedding-v4",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v1",
+        "parserVersion": "builtin-v1",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "dashscope",
+        "rerankModel": "qwen3-rerank",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": null
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7827,
+        "ndcg5": 0.7605,
+        "hit1": 0.6733,
+        "hit10": 0.9133,
+        "recall10": 0.9037,
+        "mrr": 0.7502,
+        "map10": null,
+        "precision10": 0.102,
+        "fullRecall10": 0.89,
+        "evidenceRecall10": 0.622,
+        "zeroHitCases": 26,
+        "distinctDocsTop10Mean": 9.98,
+        "candidateGoldHitRate": 0.92
+      },
+      "latency": {
+        "p50RetrievalMs": 586,
+        "p95RetrievalMs": 700,
+        "p50RerankMs": 250,
+        "p95RerankMs": 353
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 1948362,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 12281,
+        "buildMs": 306,
+        "reused": true,
+        "kbId": 38,
+        "indexFingerprint": "39791d665bc387b6"
+      },
+      "evidenceGoldNote": "v1 派生 (261219)"
+    }
+  },
+  "newRuns": {
+    "B0": {
+      "runId": 127,
+      "specHash": "05374627815fbbc5",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.771,
+        "ndcg5": 0.743,
+        "hit1": 0.65,
+        "hit10": 0.9033,
+        "recall10": 0.8977,
+        "mrr": 0.7353,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.89,
+        "evidenceRecall10": 0.7961,
+        "zeroHitCases": 29,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.93
+      },
+      "latency": {
+        "p50RetrievalMs": 1544,
+        "p95RetrievalMs": 1823,
+        "p50RerankMs": 1221,
+        "p95RerankMs": 1482
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 3986255,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 233634,
+        "reused": false,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "Q1": {
+      "runId": 128,
+      "specHash": "db42fa61037b15d0",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "off",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7744,
+        "ndcg5": 0.7458,
+        "hit1": 0.6533,
+        "hit10": 0.91,
+        "recall10": 0.9032,
+        "mrr": 0.7389,
+        "map10": null,
+        "precision10": 0.1023,
+        "fullRecall10": 0.8933,
+        "evidenceRecall10": 0.8018,
+        "zeroHitCases": 27,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 375,
+        "p95RetrievalMs": 517,
+        "p50RerankMs": 48,
+        "p95RerankMs": 165
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 233,
+        "rerankTokens": 232846,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 556,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "Q2": {
+      "runId": 141,
+      "specHash": "952fdc5a8b578b5f",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "llm",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7804,
+        "ndcg5": 0.7518,
+        "hit1": 0.6667,
+        "hit10": 0.9133,
+        "recall10": 0.9077,
+        "mrr": 0.7439,
+        "map10": null,
+        "precision10": 0.103,
+        "fullRecall10": 0.9,
+        "evidenceRecall10": 0.7977,
+        "zeroHitCases": 26,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 2860,
+        "p95RetrievalMs": 3460,
+        "p50RerankMs": 1075,
+        "p95RerankMs": 1300
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 3375,
+        "embeddingCacheHits": 88,
+        "embeddingCacheMisses": 212,
+        "rerankCalls": 300,
+        "rerankTokens": 3965625,
+        "rewriteCalls": 300,
+        "rewriteTokens": 63078
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 622,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "R1": {
+      "runId": 129,
+      "specHash": "fddee1d6204f1690",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 50,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 50,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7749,
+        "ndcg5": 0.7469,
+        "hit1": 0.6533,
+        "hit10": 0.91,
+        "recall10": 0.9043,
+        "mrr": 0.739,
+        "map10": null,
+        "precision10": 0.1027,
+        "fullRecall10": 0.8967,
+        "evidenceRecall10": 0.8027,
+        "zeroHitCases": 27,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9533
+      },
+      "latency": {
+        "p50RetrievalMs": 828,
+        "p95RetrievalMs": 1224,
+        "p50RerankMs": 500,
+        "p95RerankMs": 830
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 1788622,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 635,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "R3": {
+      "runId": 130,
+      "specHash": "5f35f4fd33318676",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 50,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7717,
+        "ndcg5": 0.7439,
+        "hit1": 0.6533,
+        "hit10": 0.9033,
+        "recall10": 0.8966,
+        "mrr": 0.7374,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.8867,
+        "evidenceRecall10": 0.797,
+        "zeroHitCases": 29,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9533
+      },
+      "latency": {
+        "p50RetrievalMs": 381,
+        "p95RetrievalMs": 399,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 552,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "R4": {
+      "runId": 131,
+      "specHash": "80100f1252cab68f",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 0,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.773,
+        "ndcg5": 0.7458,
+        "hit1": 0.6533,
+        "hit10": 0.9067,
+        "recall10": 0.8988,
+        "mrr": 0.7385,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.8867,
+        "evidenceRecall10": 0.8839,
+        "zeroHitCases": 28,
+        "distinctDocsTop10Mean": 9.42,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 380,
+        "p95RetrievalMs": 401,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 603,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "R5": {
+      "runId": 132,
+      "specHash": "dc842ebc91d15dce",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 2,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.773,
+        "ndcg5": 0.7458,
+        "hit1": 0.6533,
+        "hit10": 0.9067,
+        "recall10": 0.8988,
+        "mrr": 0.7385,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.8867,
+        "evidenceRecall10": 0.8812,
+        "zeroHitCases": 28,
+        "distinctDocsTop10Mean": 9.44,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 381,
+        "p95RetrievalMs": 397,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 550,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "C1": {
+      "runId": 133,
+      "specHash": "00712511e23c833b",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": true,
+        "packingMaxChars": 3000,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.6908,
+        "ndcg5": 0.6908,
+        "hit1": 0.6533,
+        "hit10": 0.75,
+        "recall10": 0.7174,
+        "mrr": 0.7011,
+        "map10": null,
+        "precision10": 0.076,
+        "fullRecall10": 0.69,
+        "evidenceRecall10": 0.6297,
+        "zeroHitCases": 75,
+        "distinctDocsTop10Mean": 2.417,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 382,
+        "p95RetrievalMs": 399,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 575,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "C2": {
+      "runId": 134,
+      "specHash": "febc9162d467b686",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": true,
+        "packingMaxChars": 2000,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.6451,
+        "ndcg5": 0.6451,
+        "hit1": 0.6533,
+        "hit10": 0.6767,
+        "recall10": 0.6466,
+        "mrr": 0.665,
+        "map10": null,
+        "precision10": 0.068,
+        "fullRecall10": 0.6267,
+        "evidenceRecall10": 0.5628,
+        "zeroHitCases": 97,
+        "distinctDocsTop10Mean": 1.677,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 382,
+        "p95RetrievalMs": 400,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 590,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "C3": {
+      "runId": 135,
+      "specHash": "6d02b3f0efcaba00",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": true,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7666,
+        "ndcg5": 0.737,
+        "hit1": 0.6533,
+        "hit10": 0.9033,
+        "recall10": 0.8946,
+        "mrr": 0.7331,
+        "map10": null,
+        "precision10": 0.101,
+        "fullRecall10": 0.88,
+        "evidenceRecall10": 0.7934,
+        "zeroHitCases": 29,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9333
+      },
+      "latency": {
+        "p50RetrievalMs": 381,
+        "p95RetrievalMs": 404,
+        "p50RerankMs": 0,
+        "p95RerankMs": 0
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 0,
+        "rerankTokens": 0,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 612,
+        "reused": true,
+        "kbId": 41,
+        "indexFingerprint": "4e9e40db335f5e78"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "S1": {
+      "runId": 136,
+      "specHash": "da09bfac1d96bdf1",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 300,
+        "chunkMaxTokens": 500,
+        "chunkOverlapTokens": 30,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7659,
+        "ndcg5": 0.7419,
+        "hit1": 0.6467,
+        "hit10": 0.8967,
+        "recall10": 0.8864,
+        "mrr": 0.7341,
+        "map10": null,
+        "precision10": 0.1,
+        "fullRecall10": 0.8733,
+        "evidenceRecall10": 0.6421,
+        "zeroHitCases": 31,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9233
+      },
+      "latency": {
+        "p50RetrievalMs": 1247,
+        "p95RetrievalMs": 1426,
+        "p50RerankMs": 939,
+        "p95RerankMs": 1089
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 3086003,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 8589,
+        "buildMs": 188461,
+        "reused": false,
+        "kbId": 42,
+        "indexFingerprint": "4eb0b06ac5dfceb7"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "S2": {
+      "runId": 137,
+      "specHash": "b8ebe5a39a5afe48",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 700,
+        "chunkMaxTokens": 1200,
+        "chunkOverlapTokens": 80,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7613,
+        "ndcg5": 0.7378,
+        "hit1": 0.65,
+        "hit10": 0.8867,
+        "recall10": 0.8766,
+        "mrr": 0.7311,
+        "map10": null,
+        "precision10": 0.0993,
+        "fullRecall10": 0.8633,
+        "evidenceRecall10": 0.8585,
+        "zeroHitCases": 34,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.9233
+      },
+      "latency": {
+        "p50RetrievalMs": 1235,
+        "p95RetrievalMs": 1718,
+        "p50RerankMs": 916,
+        "p95RerankMs": 1406
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 300,
+        "rerankTokens": 3333365,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5273,
+        "buildMs": 44521,
+        "reused": false,
+        "kbId": 43,
+        "indexFingerprint": "a48da62deb35d464"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "S3": {
+      "runId": 138,
+      "specHash": "fb28d7529248277c",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 0,
+        "includeTitle": true,
+        "includeSectionPath": true,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7674,
+        "ndcg5": 0.7435,
+        "hit1": 0.6533,
+        "hit10": 0.8967,
+        "recall10": 0.8854,
+        "mrr": 0.7368,
+        "map10": null,
+        "precision10": 0.1,
+        "fullRecall10": 0.87,
+        "evidenceRecall10": 0.788,
+        "zeroHitCases": 31,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.93
+      },
+      "latency": {
+        "p50RetrievalMs": 468,
+        "p95RetrievalMs": 808,
+        "p50RerankMs": 128,
+        "p95RerankMs": 464
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 274,
+        "rerankTokens": 623854,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 14174,
+        "reused": false,
+        "kbId": 44,
+        "indexFingerprint": "da11cda107230d45"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    },
+    "S4": {
+      "runId": 139,
+      "specHash": "808f91e28d317650",
+      "adapter": null,
+      "status": "completed",
+      "datasetSlug": "beir-scifact",
+      "config": {
+        "embeddingModel": "qwen3-embedding:0.6b",
+        "embeddingDim": 1024,
+        "chunkerVersion": "splitter-v2",
+        "parserVersion": "document-ir-v2",
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "chunkTargetTokens": 500,
+        "chunkMaxTokens": 800,
+        "chunkOverlapTokens": 50,
+        "includeTitle": true,
+        "includeSectionPath": false,
+        "indexVersion": "v2",
+        "collection": "knowledge_base_chunks_v2",
+        "retrievalMode": "hybrid",
+        "denseWeight": 1.0,
+        "bm25Weight": 1.0,
+        "fusion": "rrf",
+        "rrfK": 60,
+        "candidateK": 20,
+        "topK": 10,
+        "maxChunksPerDoc": 1,
+        "adjacentExpand": 0,
+        "rerankEnabled": true,
+        "rerankProvider": "local",
+        "rerankModel": "Qwen3-Reranker-0.6B",
+        "rerankTopN": 40,
+        "rerankTimeoutMs": 3000,
+        "queryRewriteMode": "rule",
+        "queryTypeRouting": false,
+        "packingEnabled": false,
+        "packingMaxChars": 0,
+        "mmrEnabled": false,
+        "perDocMaxChars": 1200
+      },
+      "metrics": {
+        "n": 300,
+        "ndcg10": 0.7713,
+        "ndcg5": 0.7435,
+        "hit1": 0.6533,
+        "hit10": 0.9033,
+        "recall10": 0.8966,
+        "mrr": 0.7369,
+        "map10": null,
+        "precision10": 0.1017,
+        "fullRecall10": 0.8867,
+        "evidenceRecall10": 0.797,
+        "zeroHitCases": 29,
+        "distinctDocsTop10Mean": 10.0,
+        "candidateGoldHitRate": 0.93
+      },
+      "latency": {
+        "p50RetrievalMs": 405,
+        "p95RetrievalMs": 609,
+        "p50RerankMs": 81,
+        "p95RerankMs": 264
+      },
+      "tokens": {
+        "embeddingCalls": 300,
+        "embeddingTokens": 0,
+        "embeddingCacheHits": 300,
+        "embeddingCacheMisses": 0,
+        "rerankCalls": 255,
+        "rerankTokens": 328539,
+        "rewriteCalls": 0,
+        "rewriteTokens": 0
+      },
+      "indexBuild": {
+        "chunks": 5746,
+        "buildMs": 2337,
+        "reused": false,
+        "kbId": 45,
+        "indexFingerprint": "376f99dd24574a17"
+      },
+      "evidenceGoldNote": "v2 quote-only 重派生 (261220)"
+    }
+  },
+  "crossBatchComparisons": [
+    {
+      "pairId": "new_B0_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 B0(全本地+splitter-v2) vs 261219 生产完整链路+API rerank #97",
+      "candidateLabel": "B0",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 4,
+        "losses": 7
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0117,
+          "ci95": {
+            "low": -0.0301,
+            "high": 0.0068
+          },
+          "pValue": 0.2288,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.01,
+          "ci95": {
+            "low": -0.0333,
+            "high": 0.01
+          },
+          "pValue": 0.5704,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.006,
+          "ci95": {
+            "low": -0.0283,
+            "high": 0.0147
+          },
+          "pValue": 0.6623,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0149,
+          "ci95": {
+            "low": -0.036,
+            "high": 0.0065
+          },
+          "pValue": 0.1888,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_B0_vs_old78_prod_hybrid_title_doc1",
+      "description": "本轮 B0 vs 261219 生产链路(未启用 rerank) #78",
+      "candidateLabel": "B0",
+      "baselineLabel": "old78_prod_hybrid_title_doc1",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 10,
+        "losses": 4
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.734577,
+          "deltaMean": 0.0364,
+          "ci95": {
+            "low": 0.0142,
+            "high": 0.0595
+          },
+          "pValue": 0.004,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.883333,
+          "deltaMean": 0.02,
+          "ci95": {
+            "low": -0.0033,
+            "high": 0.0433
+          },
+          "pValue": 0.1918,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.867778,
+          "deltaMean": 0.0299,
+          "ci95": {
+            "low": 0.0067,
+            "high": 0.0561
+          },
+          "pValue": 0.017,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.700677,
+          "deltaMean": 0.0346,
+          "ci95": {
+            "low": 0.005,
+            "high": 0.0645
+          },
+          "pValue": 0.015,
+          "significant": true
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_B0_vs_old77_prod_dense",
+      "description": "本轮 B0 vs 261219 生产 dense(v1 无标题无rerank) #77",
+      "candidateLabel": "B0",
+      "baselineLabel": "old77_prod_dense",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 32,
+        "losses": 5
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.699005,
+          "deltaMean": 0.072,
+          "ci95": {
+            "low": 0.0414,
+            "high": 0.1044
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.813333,
+          "deltaMean": 0.09,
+          "ci95": {
+            "low": 0.0533,
+            "high": 0.13
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.798222,
+          "deltaMean": 0.0994,
+          "ci95": {
+            "low": 0.0625,
+            "high": 0.1366
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.675362,
+          "deltaMean": 0.0599,
+          "ci95": {
+            "low": 0.0283,
+            "high": 0.0936
+          },
+          "pValue": 0.002,
+          "significant": true
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_B0_vs_old89_sandbox_hybrid_title_rerank",
+      "description": "本轮 B0 vs 261219 沙盒最高 #89",
+      "candidateLabel": "B0",
+      "baselineLabel": "old89_sandbox_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 5,
+        "losses": 7
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.786499,
+          "deltaMean": -0.0155,
+          "ci95": {
+            "low": -0.034,
+            "high": 0.0012
+          },
+          "pValue": 0.1059,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.91,
+          "deltaMean": -0.0067,
+          "ci95": {
+            "low": -0.03,
+            "high": 0.0167
+          },
+          "pValue": 0.8002,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.900333,
+          "deltaMean": -0.0027,
+          "ci95": {
+            "low": -0.027,
+            "high": 0.019
+          },
+          "pValue": 0.8901,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.756321,
+          "deltaMean": -0.021,
+          "ci95": {
+            "low": -0.0429,
+            "high": -0.0011
+          },
+          "pValue": 0.047,
+          "significant": true
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_Q1_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 Q1(off) vs 261219 生产完整 #97(query off)",
+      "candidateLabel": "Q1",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 5,
+        "losses": 6
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.774441,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0083,
+          "ci95": {
+            "low": -0.0274,
+            "high": 0.0104
+          },
+          "pValue": 0.3816,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.91,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.0033,
+          "ci95": {
+            "low": -0.0267,
+            "high": 0.02
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.903222,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.0004,
+          "ci95": {
+            "low": -0.0243,
+            "high": 0.022
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.738876,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0114,
+          "ci95": {
+            "low": -0.0331,
+            "high": 0.0101
+          },
+          "pValue": 0.3267,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_Q2_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 Q2(llm) vs 261219 生产完整 #97",
+      "candidateLabel": "Q2",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 4,
+        "losses": 4
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.780394,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0024,
+          "ci95": {
+            "low": -0.0217,
+            "high": 0.0146
+          },
+          "pValue": 0.8162,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.913333,
+          "baselineMean": 0.913333,
+          "deltaMean": 0.0,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.02
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.907667,
+          "baselineMean": 0.903667,
+          "deltaMean": 0.004,
+          "ci95": {
+            "low": -0.0167,
+            "high": 0.0233
+          },
+          "pValue": 0.7453,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.743869,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0064,
+          "ci95": {
+            "low": -0.0299,
+            "high": 0.0142
+          },
+          "pValue": 0.5834,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_Q2_vs_old89_sandbox_hybrid_title_rerank",
+      "description": "本轮 Q2(llm) vs 261219 沙盒最高 #89",
+      "candidateLabel": "Q2",
+      "baselineLabel": "old89_sandbox_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 5,
+        "losses": 4
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.780394,
+          "baselineMean": 0.786499,
+          "deltaMean": -0.0061,
+          "ci95": {
+            "low": -0.0257,
+            "high": 0.0096
+          },
+          "pValue": 0.4975,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.913333,
+          "baselineMean": 0.91,
+          "deltaMean": 0.0033,
+          "ci95": {
+            "low": -0.0167,
+            "high": 0.0233
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.907667,
+          "baselineMean": 0.900333,
+          "deltaMean": 0.0073,
+          "ci95": {
+            "low": -0.0133,
+            "high": 0.0273
+          },
+          "pValue": 0.5325,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.743869,
+          "baselineMean": 0.756321,
+          "deltaMean": -0.0125,
+          "ci95": {
+            "low": -0.036,
+            "high": 0.0071
+          },
+          "pValue": 0.2597,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_R4_vs_old94_sandbox_rerank_doc0",
+      "description": "本轮 R4(doc0) vs 261219 doc0 #94",
+      "candidateLabel": "R4",
+      "baselineLabel": "old94_sandbox_rerank_doc0",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 12,
+        "losses": 5
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.773025,
+          "baselineMean": 0.773929,
+          "deltaMean": -0.0009,
+          "ci95": {
+            "low": -0.0203,
+            "high": 0.018
+          },
+          "pValue": 0.9341,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.906667,
+          "baselineMean": 0.883333,
+          "deltaMean": 0.0233,
+          "ci95": {
+            "low": -0.0033,
+            "high": 0.0533
+          },
+          "pValue": 0.1459,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.898778,
+          "baselineMean": 0.868667,
+          "deltaMean": 0.0301,
+          "ci95": {
+            "low": 0.003,
+            "high": 0.0622
+          },
+          "pValue": 0.038,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.738543,
+          "baselineMean": 0.750428,
+          "deltaMean": -0.0119,
+          "ci95": {
+            "low": -0.0336,
+            "high": 0.0084
+          },
+          "pValue": 0.2937,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_R5_vs_old95_sandbox_rerank_doc2",
+      "description": "本轮 R5(doc2) vs 261219 doc2 #95",
+      "candidateLabel": "R5",
+      "baselineLabel": "old95_sandbox_rerank_doc2",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 10,
+        "losses": 6
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.773025,
+          "baselineMean": 0.780905,
+          "deltaMean": -0.0079,
+          "ci95": {
+            "low": -0.028,
+            "high": 0.0101
+          },
+          "pValue": 0.4176,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.906667,
+          "baselineMean": 0.893333,
+          "deltaMean": 0.0133,
+          "ci95": {
+            "low": -0.01,
+            "high": 0.04
+          },
+          "pValue": 0.4486,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.898778,
+          "baselineMean": 0.882,
+          "deltaMean": 0.0168,
+          "ci95": {
+            "low": -0.0093,
+            "high": 0.0447
+          },
+          "pValue": 0.2288,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.738543,
+          "baselineMean": 0.75454,
+          "deltaMean": -0.016,
+          "ci95": {
+            "low": -0.0385,
+            "high": 0.004
+          },
+          "pValue": 0.1558,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_S1_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 S1 小块 vs 261219 生产完整 #97",
+      "candidateLabel": "S1",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 5,
+        "losses": 10
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.765943,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0168,
+          "ci95": {
+            "low": -0.0362,
+            "high": 0.0018
+          },
+          "pValue": 0.0909,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.896667,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.0167,
+          "ci95": {
+            "low": -0.0433,
+            "high": 0.01
+          },
+          "pValue": 0.3197,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.886445,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.0172,
+          "ci95": {
+            "low": -0.0447,
+            "high": 0.0083
+          },
+          "pValue": 0.2008,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.73414,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0161,
+          "ci95": {
+            "low": -0.0376,
+            "high": 0.0051
+          },
+          "pValue": 0.1469,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_S2_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 S2 大块 vs 261219 生产完整 #97",
+      "candidateLabel": "S2",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 3,
+        "losses": 11
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.761331,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0214,
+          "ci95": {
+            "low": -0.0432,
+            "high": -0.0015
+          },
+          "pValue": 0.042,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.886667,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.0267,
+          "ci95": {
+            "low": -0.0533,
+            "high": 0.0
+          },
+          "pValue": 0.0549,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.876556,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.0271,
+          "ci95": {
+            "low": -0.0527,
+            "high": -0.002
+          },
+          "pValue": 0.029,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.731136,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0191,
+          "ci95": {
+            "low": -0.044,
+            "high": 0.0032
+          },
+          "pValue": 0.1159,
+          "significant": false
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_C1_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 C1 packing3000 vs 261219 生产完整 #97",
+      "candidateLabel": "C1",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 1,
+        "losses": 50
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.690814,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0919,
+          "ci95": {
+            "low": -0.1209,
+            "high": -0.0651
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.75,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.1633,
+          "ci95": {
+            "low": -0.21,
+            "high": -0.1233
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.717445,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.1862,
+          "ci95": {
+            "low": -0.2323,
+            "high": -0.1442
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.701111,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0491,
+          "ci95": {
+            "low": -0.0766,
+            "high": -0.0233
+          },
+          "pValue": 0.002,
+          "significant": true
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    },
+    {
+      "pairId": "new_C2_vs_old97_prod_hybrid_title_rerank",
+      "description": "本轮 C2 packing2000 vs 261219 生产完整 #97",
+      "candidateLabel": "C2",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 1,
+        "losses": 72
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.645115,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.1376,
+          "ci95": {
+            "low": -0.1698,
+            "high": -0.1047
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.676667,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.2367,
+          "ci95": {
+            "low": -0.2833,
+            "high": -0.19
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.646611,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.2571,
+          "ci95": {
+            "low": -0.3035,
+            "high": -0.2103
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.665,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0852,
+          "ci95": {
+            "low": -0.116,
+            "high": -0.0548
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceCompared": false,
+      "evidenceNote": "跨批 gold_evidence 口径不同(v1 派生 vs v2 quote-only)，不做跨批 EvidenceRecall 配对比较"
+    }
+  ],
+  "withinBatchComparisons": [
+    {
+      "batch": "old",
+      "pairId": "old89_sandbox_hybrid_title_rerank_vs_old94_sandbox_rerank_doc0",
+      "description": "261219 #94 doc0 vs #89 doc1（同批 v1）",
+      "candidateLabel": "old89_sandbox_hybrid_title_rerank",
+      "baselineLabel": "old94_sandbox_rerank_doc0",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 8,
+        "losses": 0
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.786499,
+          "baselineMean": 0.773929,
+          "deltaMean": 0.0126,
+          "ci95": {
+            "low": 0.0063,
+            "high": 0.0206
+          },
+          "pValue": 0.002,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.91,
+          "baselineMean": 0.883333,
+          "deltaMean": 0.0267,
+          "ci95": {
+            "low": 0.01,
+            "high": 0.0467
+          },
+          "pValue": 0.013,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.900333,
+          "baselineMean": 0.868667,
+          "deltaMean": 0.0317,
+          "ci95": {
+            "low": 0.0142,
+            "high": 0.0533
+          },
+          "pValue": 0.002,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.756321,
+          "baselineMean": 0.750428,
+          "deltaMean": 0.0059,
+          "ci95": {
+            "low": 0.0018,
+            "high": 0.0121
+          },
+          "pValue": 0.01,
+          "significant": true
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.625784,
+          "baselineMean": 0.8187,
+          "deltaMean": -0.1929,
+          "ci95": {
+            "low": -0.2252,
+            "high": -0.1576
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "old",
+      "pairId": "old89_sandbox_hybrid_title_rerank_vs_old95_sandbox_rerank_doc2",
+      "description": "261219 #95 doc2 vs #89 doc1（同批 v1）",
+      "candidateLabel": "old89_sandbox_hybrid_title_rerank",
+      "baselineLabel": "old95_sandbox_rerank_doc2",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 5,
+        "losses": 0
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.786499,
+          "baselineMean": 0.780905,
+          "deltaMean": 0.0056,
+          "ci95": {
+            "low": 0.0015,
+            "high": 0.0111
+          },
+          "pValue": 0.033,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.91,
+          "baselineMean": 0.893333,
+          "deltaMean": 0.0167,
+          "ci95": {
+            "low": 0.0033,
+            "high": 0.0333
+          },
+          "pValue": 0.0559,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.900333,
+          "baselineMean": 0.882,
+          "deltaMean": 0.0183,
+          "ci95": {
+            "low": 0.005,
+            "high": 0.0367
+          },
+          "pValue": 0.033,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.756321,
+          "baselineMean": 0.75454,
+          "deltaMean": 0.0018,
+          "ci95": {
+            "low": 0.0002,
+            "high": 0.0038
+          },
+          "pValue": 0.0559,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.625784,
+          "baselineMean": 0.774142,
+          "deltaMean": -0.1484,
+          "ci95": {
+            "low": -0.1762,
+            "high": -0.1187
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "old",
+      "pairId": "old94_sandbox_rerank_doc0_vs_old95_sandbox_rerank_doc2",
+      "description": "261219 #95 doc2 vs #94 doc0（同批 v1）",
+      "candidateLabel": "old94_sandbox_rerank_doc0",
+      "baselineLabel": "old95_sandbox_rerank_doc2",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 0,
+        "losses": 3
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.773929,
+          "baselineMean": 0.780905,
+          "deltaMean": -0.007,
+          "ci95": {
+            "low": -0.0131,
+            "high": -0.0022
+          },
+          "pValue": 0.016,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.883333,
+          "baselineMean": 0.893333,
+          "deltaMean": -0.01,
+          "ci95": {
+            "low": -0.0233,
+            "high": 0.0
+          },
+          "pValue": 0.2747,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.868667,
+          "baselineMean": 0.882,
+          "deltaMean": -0.0133,
+          "ci95": {
+            "low": -0.0267,
+            "high": -0.0033
+          },
+          "pValue": 0.031,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.750428,
+          "baselineMean": 0.75454,
+          "deltaMean": -0.0041,
+          "ci95": {
+            "low": -0.01,
+            "high": -0.0006
+          },
+          "pValue": 0.1469,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.8187,
+          "baselineMean": 0.774142,
+          "deltaMean": 0.0446,
+          "ci95": {
+            "low": 0.0283,
+            "high": 0.0599
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "old",
+      "pairId": "old74_hybrid_title_vs_old75_hybrid_title_doc1",
+      "description": "261219 #75 doc1 vs #74 doc0（无 rerank）",
+      "candidateLabel": "old74_hybrid_title",
+      "baselineLabel": "old75_hybrid_title_doc1",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 0,
+        "losses": 3
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.728633,
+          "baselineMean": 0.735758,
+          "deltaMean": -0.0071,
+          "ci95": {
+            "low": -0.0129,
+            "high": -0.003
+          },
+          "pValue": 0.003,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.87,
+          "baselineMean": 0.88,
+          "deltaMean": -0.01,
+          "ci95": {
+            "low": -0.0233,
+            "high": 0.0
+          },
+          "pValue": 0.2308,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.847667,
+          "baselineMean": 0.866389,
+          "deltaMean": -0.0187,
+          "ci95": {
+            "low": -0.0343,
+            "high": -0.0079
+          },
+          "pValue": 0.003,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.698774,
+          "baselineMean": 0.700367,
+          "deltaMean": -0.0016,
+          "ci95": {
+            "low": -0.0039,
+            "high": 0.0
+          },
+          "pValue": 0.2308,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.793129,
+          "baselineMean": 0.608457,
+          "deltaMean": 0.1847,
+          "ci95": {
+            "low": 0.1529,
+            "high": 0.2159
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "old",
+      "pairId": "old78_prod_hybrid_title_doc1_vs_old97_prod_hybrid_title_rerank",
+      "description": "261219 #97 生产+rerank vs #78 生产无rerank",
+      "candidateLabel": "old78_prod_hybrid_title_doc1",
+      "baselineLabel": "old97_prod_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 1,
+        "losses": 10
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.734577,
+          "baselineMean": 0.782744,
+          "deltaMean": -0.0482,
+          "ci95": {
+            "low": -0.0711,
+            "high": -0.0243
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.883333,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.03,
+          "ci95": {
+            "low": -0.0533,
+            "high": -0.01
+          },
+          "pValue": 0.016,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.867778,
+          "baselineMean": 0.903667,
+          "deltaMean": -0.0359,
+          "ci95": {
+            "low": -0.06,
+            "high": -0.0147
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.700677,
+          "baselineMean": 0.750243,
+          "deltaMean": -0.0496,
+          "ci95": {
+            "low": -0.0792,
+            "high": -0.0187
+          },
+          "pValue": 0.002,
+          "significant": true
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.616782,
+          "baselineMean": 0.622006,
+          "deltaMean": -0.0052,
+          "ci95": {
+            "low": -0.0304,
+            "high": 0.0188
+          },
+          "pValue": 0.6434,
+          "significant": false
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "old",
+      "pairId": "old74_hybrid_title_vs_old89_sandbox_hybrid_title_rerank",
+      "description": "261219 #89 rerank vs #74 hybrid+title 无rerank",
+      "candidateLabel": "old74_hybrid_title",
+      "baselineLabel": "old89_sandbox_hybrid_title_rerank",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 1,
+        "losses": 13
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.728633,
+          "baselineMean": 0.786499,
+          "deltaMean": -0.0579,
+          "ci95": {
+            "low": -0.0832,
+            "high": -0.0336
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.87,
+          "baselineMean": 0.91,
+          "deltaMean": -0.04,
+          "ci95": {
+            "low": -0.0667,
+            "high": -0.0167
+          },
+          "pValue": 0.003,
+          "significant": true
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.847667,
+          "baselineMean": 0.900333,
+          "deltaMean": -0.0527,
+          "ci95": {
+            "low": -0.0796,
+            "high": -0.029
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.698774,
+          "baselineMean": 0.756321,
+          "deltaMean": -0.0575,
+          "ci95": {
+            "low": -0.0889,
+            "high": -0.0291
+          },
+          "pValue": 0.001,
+          "significant": true
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.793129,
+          "baselineMean": 0.625784,
+          "deltaMean": 0.1673,
+          "ci95": {
+            "low": 0.1277,
+            "high": 0.206
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v1 派生"
+    },
+    {
+      "batch": "new",
+      "pairId": "B0_vs_R4",
+      "description": "261220 R4 doc0 vs B0 doc1",
+      "candidateLabel": "B0",
+      "baselineLabel": "R4",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 2,
+        "losses": 3
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.773025,
+          "deltaMean": -0.002,
+          "ci95": {
+            "low": -0.01,
+            "high": 0.0042
+          },
+          "pValue": 0.6783,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.906667,
+          "deltaMean": -0.0033,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.01
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.898778,
+          "deltaMean": -0.0011,
+          "ci95": {
+            "low": -0.0178,
+            "high": 0.0133
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.738543,
+          "deltaMean": -0.0032,
+          "ci95": {
+            "low": -0.0112,
+            "high": 0.0016
+          },
+          "pValue": 0.5365,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.796072,
+          "baselineMean": 0.883853,
+          "deltaMean": -0.0878,
+          "ci95": {
+            "low": -0.1184,
+            "high": -0.0591
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v2 quote-only"
+    },
+    {
+      "batch": "new",
+      "pairId": "B0_vs_R5",
+      "description": "261220 R5 doc2 vs B0 doc1",
+      "candidateLabel": "B0",
+      "baselineLabel": "R5",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 2,
+        "losses": 3
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.773025,
+          "deltaMean": -0.002,
+          "ci95": {
+            "low": -0.01,
+            "high": 0.0042
+          },
+          "pValue": 0.6783,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.906667,
+          "deltaMean": -0.0033,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.01
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.898778,
+          "deltaMean": -0.0011,
+          "ci95": {
+            "low": -0.0178,
+            "high": 0.0133
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.738543,
+          "deltaMean": -0.0032,
+          "ci95": {
+            "low": -0.0112,
+            "high": 0.0016
+          },
+          "pValue": 0.5365,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.796072,
+          "baselineMean": 0.881187,
+          "deltaMean": -0.0851,
+          "ci95": {
+            "low": -0.1164,
+            "high": -0.0568
+          },
+          "pValue": 0.001,
+          "significant": true
+        }
+      },
+      "evidenceGoldNote": "v2 quote-only"
+    },
+    {
+      "batch": "new",
+      "pairId": "R4_vs_R5",
+      "description": "261220 R5 doc2 vs R4 doc0",
+      "candidateLabel": "R4",
+      "baselineLabel": "R5",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 0,
+        "losses": 0
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.773025,
+          "baselineMean": 0.773025,
+          "deltaMean": 0.0,
+          "ci95": {
+            "low": 0.0,
+            "high": 0.0
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.906667,
+          "baselineMean": 0.906667,
+          "deltaMean": 0.0,
+          "ci95": {
+            "low": 0.0,
+            "high": 0.0
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.898778,
+          "baselineMean": 0.898778,
+          "deltaMean": 0.0,
+          "ci95": {
+            "low": 0.0,
+            "high": 0.0
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.738543,
+          "baselineMean": 0.738543,
+          "deltaMean": 0.0,
+          "ci95": {
+            "low": 0.0,
+            "high": 0.0
+          },
+          "pValue": 1.0,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.883853,
+          "baselineMean": 0.881187,
+          "deltaMean": 0.0027,
+          "ci95": {
+            "low": 0.0,
+            "high": 0.0067
+          },
+          "pValue": 0.5095,
+          "significant": false
+        }
+      },
+      "evidenceGoldNote": "v2 quote-only"
+    },
+    {
+      "batch": "new",
+      "pairId": "B0_vs_Q1",
+      "description": "261220 Q1 off vs B0 rule",
+      "candidateLabel": "B0",
+      "baselineLabel": "Q1",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 1,
+        "losses": 3
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.774441,
+          "deltaMean": -0.0034,
+          "ci95": {
+            "low": -0.0111,
+            "high": 0.0023
+          },
+          "pValue": 0.4306,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.91,
+          "deltaMean": -0.0067,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.0067
+          },
+          "pValue": 0.6304,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.903222,
+          "deltaMean": -0.0056,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.0078
+          },
+          "pValue": 0.6304,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.738876,
+          "deltaMean": -0.0036,
+          "ci95": {
+            "low": -0.0113,
+            "high": 0.0013
+          },
+          "pValue": 0.4276,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.796072,
+          "baselineMean": 0.801786,
+          "deltaMean": -0.0057,
+          "ci95": {
+            "low": -0.02,
+            "high": 0.0076
+          },
+          "pValue": 0.6304,
+          "significant": false
+        }
+      },
+      "evidenceGoldNote": "v2 quote-only"
+    },
+    {
+      "batch": "new",
+      "pairId": "B0_vs_Q2",
+      "description": "261220 Q2 llm vs B0 rule",
+      "candidateLabel": "B0",
+      "baselineLabel": "Q2",
+      "n": 300,
+      "hit10Transitions": {
+        "gains": 3,
+        "losses": 6
+      },
+      "metrics": {
+        "ndcg10": {
+          "n": 300,
+          "candidateMean": 0.771016,
+          "baselineMean": 0.780394,
+          "deltaMean": -0.0094,
+          "ci95": {
+            "low": -0.0216,
+            "high": 0.0021
+          },
+          "pValue": 0.1179,
+          "significant": false
+        },
+        "hit10": {
+          "n": 300,
+          "candidateMean": 0.903333,
+          "baselineMean": 0.913333,
+          "deltaMean": -0.01,
+          "ci95": {
+            "low": -0.03,
+            "high": 0.01
+          },
+          "pValue": 0.4985,
+          "significant": false
+        },
+        "recall10": {
+          "n": 300,
+          "candidateMean": 0.897667,
+          "baselineMean": 0.907667,
+          "deltaMean": -0.01,
+          "ci95": {
+            "low": -0.03,
+            "high": 0.01
+          },
+          "pValue": 0.4985,
+          "significant": false
+        },
+        "mrr": {
+          "n": 300,
+          "candidateMean": 0.735308,
+          "baselineMean": 0.743869,
+          "deltaMean": -0.0086,
+          "ci95": {
+            "low": -0.0222,
+            "high": 0.004
+          },
+          "pValue": 0.1978,
+          "significant": false
+        },
+        "evidenceRecall10": {
+          "n": 300,
+          "candidateMean": 0.796072,
+          "baselineMean": 0.797699,
+          "deltaMean": -0.0016,
+          "ci95": {
+            "low": -0.0236,
+            "high": 0.0178
+          },
+          "pValue": 0.9161,
+          "significant": false
+        }
+      },
+      "evidenceGoldNote": "v2 quote-only"
+    }
+  ]
+}

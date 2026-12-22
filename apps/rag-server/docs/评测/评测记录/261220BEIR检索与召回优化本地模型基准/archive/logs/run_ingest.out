@@ -1,0 +1,27 @@
+2026-12-20 22:18:36.112 INFO  [0x16ce37000] ClientConnection:210 | [<none> -> pulsar://localhost:6650] Create ClientConnection, timeout=10000
+2026-12-20 22:18:36.112 INFO  [0x16ce37000] ConnectionPool:148 | Created connection for pulsar://localhost:6650-pulsar://localhost:6650-0
+2026-12-20 22:18:36.113 INFO  [0x16cf4f000] ClientConnection:420 | [127.0.0.1:53479 -> 127.0.0.1:6650] Connected to broker
+2026-12-20 22:18:36.118 INFO  [0x16cf4f000] HandlerBase:112 | [persistent://public/default/rag-runs, ] Getting connection from pool
+2026-12-20 22:18:36.120 INFO  [0x16cf4f000] BinaryProtoLookupService:86 | Lookup response for persistent://public/default/rag-runs, lookup-broker-url pulsar://localhost:6650, from [127.0.0.1:53479 -> 127.0.0.1:6650] 
+2026-12-20 22:18:36.120 INFO  [0x16cf4f000] ProducerImpl:148 | Creating producer for topic:persistent://public/default/rag-runs, producerName: on [127.0.0.1:53479 -> 127.0.0.1:6650] 
+2026-12-20 22:18:36.123 INFO  [0x16cf4f000] ProducerImpl:222 | [persistent://public/default/rag-runs, ] Created producer on broker [127.0.0.1:53479 -> 127.0.0.1:6650] 
+2026-12-20 22:18:36.123 INFO  [0x16cf4f000] HandlerBase:133 | Finished connecting to broker after 4 ms
+2026-12-20 22:19:13.341 INFO  [0x16ce37000] ProducerImpl:807 | [persistent://public/default/rag-runs, standalone-0-40280] Closing producer for topic persistent://public/default/rag-runs
+2026-12-20 22:19:13.342 INFO  [0x16cf4f000] ProducerImpl:771 | [persistent://public/default/rag-runs, standalone-0-40280] Closed producer 0
+2026-12-20 22:19:13.342 INFO  [0x16ce37000] ClientImpl:803 | Closing Pulsar client with 0 producers and 0 consumers
+2026-12-20 22:19:13.342 INFO  [0x16cec3000] ClientConnection:1290 | [127.0.0.1:53479 -> 127.0.0.1:6650] Connection disconnected (refCnt: 4)
+2026-12-20 22:19:13.355 INFO  [0x16cec3000] ClientConnection:300 | [127.0.0.1:53479 -> 127.0.0.1:6650] Destroyed connection to pulsar://localhost:6650-0
+{
+  "passed": true,
+  "checks": {
+    "allDocsChunksEqual": true,
+    "chunkCountDirect": 48,
+    "chunkCountReal": 48,
+    "chunkCountEqual": true,
+    "allQueriesTop10Equal": true,
+    "queryCount": 20,
+    "queriesMetricsEqual": true,
+    "knownBoundary": "real ingestion chunks keep doc_id=NULL (production upload has no corpus doc_id); parity maps source_id->document.filename->corpus doc_id for top10/metrics comparison"
+  },
+  "out": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/archive/ingest_parity.json"
+}

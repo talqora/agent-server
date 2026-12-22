@@ -16,7 +16,7 @@ source: "评测/评测记录/261215/RAG评测选型差异调研与改造方案.m
 > 调研日期：2026-12-16  
 > 触发问题：我们的评测代码与开源 RAG 评测项目差异较大，是否是选型错误/被业界淘汰？重点核查 JSONL、per-case contexts/gold chunks、只算关键词命中、缺少 Recall@k/MRR/nDCG/context precision 等。
 >
-> 关联：[`基准饱和与裁判同源.md`](../../评测/评测记录/261215/基准饱和与裁判同源.md)、[`公开RAG评测数据集调研记录.md`](../../评测/评测记录/261215/公开RAG评测数据集调研记录.md)、[`优化方案与逻辑理由.md`](评测体系优化方案与逻辑理由.md)、[`../../19-Agent与RAG评测方法及框架.md`](../../评测/技术调研/19-Agent与RAG评测方法及框架.md)。
+> 关联：[`基准饱和与裁判同源.md`](../../评测/评测记录/261215/基准饱和与裁判同源.md)、[`公开RAG评测数据集调研记录.md`](../../评测/评测记录/261215/公开RAG评测数据集调研记录.md)、[`优化方案与逻辑理由.md`](评测体系优化方案与逻辑理由.md)、[`../../19-Agent与RAG评测方法及框架.md`](../../research/eval/19-Agent与RAG评测方法及框架.md)。
 
 ## 0. 结论先行
 
@@ -256,7 +256,7 @@ metrics:
 
 - 指标必须输出 **n / 分母 / 参与题数**；`retrieval_hit_rate` 注明只覆盖有 gold 的题；
 - 同题查询支持 top_k 扫描并保存每 k 的指标；稳定保存 `retrieved_contexts` 的 `doc_id/chunk_id/rank/score/kb_id`；
-- LLM-based context/faithfulness 指标使用独立裁判并经 meta-eval 校准（见 [`../../18-LLM裁判与可靠评分体系.md`](../../评测/技术调研/18-LLM裁判与可靠评分体系.md)）。
+- LLM-based context/faithfulness 指标使用独立裁判并经 meta-eval 校准（见 [`../../18-LLM裁判与可靠评分体系.md`](../../research/eval/18-LLM裁判与可靠评分体系.md)）。
 
 ### 4.4 代码改造清单（按优先级）
 
@@ -308,4 +308,4 @@ metrics:
 - RAGTruth（JSONL，response/source_info 分离，词级幻觉标注，MIT）: <https://github.com/ParticleMedia/RAGTruth>；论文: <https://arxiv.org/abs/2401.00396>
 - MultiHop-RAG（HF 数据、queries/evidence/corpus metadata）: <https://github.com/yixuantt/MultiHop-RAG>；论文: <https://arxiv.org/abs/2401.15391>
 - Anthropic, *Demystifying evals for AI agents*（Task/Trial/Grader/Transcript、框架只是加速）: <https://www.anthropic.com/research/demystifying-evals-for-ai-agents>
-- 内部调研：[`../../19-Agent与RAG评测方法及框架.md`](../../评测/技术调研/19-Agent与RAG评测方法及框架.md)
+- 内部调研：[`../../19-Agent与RAG评测方法及框架.md`](../../research/eval/19-Agent与RAG评测方法及框架.md)

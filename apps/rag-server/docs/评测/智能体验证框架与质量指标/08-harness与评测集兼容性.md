@@ -206,4 +206,4 @@ flowchart TD
 - tau2-bench 仓库（harness/CLI/evaluator/domains）：<https://github.com/sierra-research/tau2-bench>
 - 官方榜单：<https://taubench.com/leaderboard/>
 - 同目录：[06 — τ²-bench 深度分析](./06-τ²-bench深度分析.md)、[07 — τ-Knowledge 深度分析](./07-τ-Knowledge深度分析.md)、[02 — 业界评估框架与指标调研](./02-业界评估框架与指标调研.md)
-- 项目内：`apps/rag-server/src/rag_server/modules/evals/README.md`、[261218 超长群消息记忆评测记录](../评测记录/261218超长群消息记忆与上下文端到端测试/)、[架构 05](../../架构/05-用户自建Agent与群聊交互架构设计.md)、[架构 08](../../架构/08-持久化记忆与记忆查看架构设计.md)
+- 项目内：`apps/rag-server/src/rag_server/modules/evals/README.md`、[261218 超长群消息记忆评测记录](../评测记录/261218超长群消息记忆与上下文端到端测试/)、[架构 05](../../architecture/05-用户自建Agent与群聊交互架构设计.md)、[架构 08](../../architecture/08-持久化记忆与记忆查看架构设计.md)

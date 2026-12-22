@@ -1,0 +1,20 @@
+{
+  "version": "v2-splitter-500-800-50-20261220",
+  "path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json",
+  "sha256": "5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380",
+  "source_evidence_entries": 863,
+  "matched_evidence_entries": 863,
+  "unmatched_evidence_entries": 0,
+  "coverage": 1.0,
+  "chunk_params": {
+    "parser_version": "document-ir-v2",
+    "chunker_version": "splitter-v2",
+    "chunk_target_tokens": 500,
+    "chunk_max_tokens": 800,
+    "chunk_overlap_tokens": 50,
+    "include_title": true,
+    "include_section_path": true,
+    "chunk_count": 5746,
+    "docs": 5183
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-20T22:25:49+08:00",
+  "dataset": {
+    "id": 3,
+    "slug": "beir-scifact",
+    "version": "1.1",
+    "seed_hash": "0af6ee826e00d764",
+    "queries": 300,
+    "docs": 5183,
+    "slice_counts": {
+      "entity_abbr": 111,
+      "negation_polarity": 107,
+      "multi_gold": 23
+    }
+  },
+  "seed_hash": "0af6ee826e00d764",
+  "sourceDir": "/Users/jaytu/agent-server/apps/rag-server/eval_datasets/beir-scifact",
+  "files": {
+    "dataset.yaml": {
+      "bytes": 926,
+      "sha256": "15a0a623a22cc632b0c456ce2ee4c73a3ec1bef693385204adce7c9e89c57683"
+    },
+    "cases.jsonl": {
+      "bytes": 328653,
+      "sha256": "2a3f55c468ce3faa1874d2f99d1af42e6ab595fb962a14580c9c1a7356a63d18"
+    },
+    "corpus.jsonl": {
+      "bytes": 8165963,
+      "sha256": "94da5fc2d29467e40003258f16f719be5daab8a4a216e6c9a79d079c2505c1b9"
+    },
+    "qrels.tsv": {
+      "bytes": 5049,
+      "sha256": "5602d9f31c96d309a906692e1b722a9acfc4138c5d52e06d47bbb89a9c4ab7c3"
+    },
+    "LICENSE-NOTICE.md": {
+      "bytes": 703,
+      "sha256": "5ba16bf815aa562a9e413ae26c32c7a8d84f8b5aec7f6fe2616bf5a2691df611"
+    }
+  },
+  "derivedGoldEvidence": {
+    "path": "/Users/jaytu/agent-server/apps/rag-server/docs/评测/评测记录/261220BEIR检索与召回优化本地模型基准/00-测试方案与场景确认/gold_evidence_v2.json",
+    "sha256": "5575dc17eb95bc864b6b438d5ade0d1c3d3b59d449b4b43a2a78351ff4d15380",
+    "version": "v2-splitter-500-800-50-20261220",
+    "source_evidence_entries": 863,
+    "matched_evidence_entries": 863,
+    "unmatched_evidence_entries": 0,
+    "coverage": 1.0,
+    "chunk_params": {
+      "parser_version": "document-ir-v2",
+      "chunker_version": "splitter-v2",
+      "chunk_target_tokens": 500,
+      "chunk_max_tokens": 800,
+      "chunk_overlap_tokens": 50,
+      "include_title": true,
+      "include_section_path": true,
+      "chunk_count": 5746,
+      "docs": 5183
+    }
+  },
+  "counts": {
+    "queries": 300,
+    "docs": 5183
+  }
+}
