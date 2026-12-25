@@ -16,6 +16,10 @@ tools
 docker
 perf
 web
+apps/rag-server/docs
+apps/rag-server/tests
+apps/rag-server/tools
+apps/rag-server/storage
 *.md
 .env
 .env.*

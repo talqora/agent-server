@@ -66,8 +66,27 @@ jobs:
           fi
           echo "✅ 所有必填 Secret 齐全（environment: pro 读取正常）"
 
-      # 把构建上下文(rag-server + agent-core + 工作区清单 + docker/) scp 到服务器。
-      # 仅 git 跟踪文本源码,~MB,经 SSH 很稳。overwrite 覆盖旧源码;不删服务器侧专属文件(.env 不在源码里)。
+      # scp-action 只覆盖不删除；先清旧源码目录，避免历史 docs(tracked ~790MB)/缓存残留进构建上下文。
+      # 保留 docker/.env、deploy.log 等服务器侧生成物。
+      - name: 清理服务器旧源码目录
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          envs: DEPLOY_PATH
+          script: |
+            set -euo pipefail
+            mkdir -p "${DEPLOY_PATH}"
+            rm -rf "${DEPLOY_PATH}/apps/rag-server" "${DEPLOY_PATH}/packages/agent-core"
+
+      # 把构建上下文(rag-server 构建/运行必需文件 + agent-core + 工作区清单 + docker/) scp 到服务器。
+      # 必须排除 apps/rag-server/docs：追踪文件 ~790MB（webm/json 归档），压缩后仍 ~288MB，
+      # 会把 scp 拖到 10 分钟以上（2026-12-25 实测卡死）；排除后整个上下文 gzip ~11MB。
+      # docs/tests/tools/storage 不参与镜像构建与运行；eval_datasets 是运行时评测数据集，保留。
       - name: 同步构建上下文到服务器
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -77,12 +96,8 @@ jobs:
           port: ${{ secrets.SSH_PORT || 22 }}
           # .dockerignore 必须一起同步：服务器侧没有它，本地残留的 .env / storage / __pycache__
           # 会被 COPY 进镜像(体积与泄密风险同时上升)。
-          # [2026-12-13 下线] 原 source 含 apps/game-server；恢复游戏模块时把它加回本行。
-          # 当前 rag 镜像的 Dockerfile 不再 COPY/安装 game-server(锁文件也只导出 rag 依赖)，
-          # 故这里不传 apps/game-server 不会影响构建；反之若 Dockerfile 恢复 COPY 而这里没传，
-          # 会报 "failed to compute cache key: /apps/game-server: not found"(2026-12-13 实际踩过)。
-          # source: 'apps/rag-server,apps/game-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
-          source: 'apps/rag-server,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
+          # [2026-12-13 下线] game-server 已停用；恢复时把它加回 source 列表。
+          source: 'apps/rag-server/src,apps/rag-server/alembic,apps/rag-server/alembic.ini,apps/rag-server/pyproject.toml,apps/rag-server/Dockerfile,apps/rag-server/eval_datasets,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
           target: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
           overwrite: true
 
