@@ -66,10 +66,37 @@ jobs:
           fi
           echo "✅ 所有必填 Secret 齐全（environment: pro 读取正常）"
 
+      # eval_datasets(33MB→gzip ~10MB) 不随每次部署上传：持久化在服务器 ${DEPLOY_PATH}/eval_datasets，
+      # 仅当 git 中 eval_datasets 最近一次变更 commit 与服务器 .eval_datasets_rev 不一致时经 COS 同步；
+      # 常规部署上下文仅代码 ~0.5MB（GitHub runner→国内链路极慢，大包会拖到 10min+）。
+      - name: 检查服务器 eval_datasets 是否需要同步
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
+        run: |
+          set -euo pipefail
+          install -m 600 /dev/null /tmp/deploy_key
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > /tmp/deploy_key
+          remote_rev=$(ssh -i /tmp/deploy_key -p "${SSH_PORT}" \
+            -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+            -o ConnectTimeout=15 "${SSH_USER}@${SSH_HOST}" \
+            "cat '${DEPLOY_PATH}/.eval_datasets_rev' 2>/dev/null || true")
+          rm -f /tmp/deploy_key
+          local_rev=$(git log -1 --format=%H -- apps/rag-server/eval_datasets)
+          echo "eval_datasets rev remote=${remote_rev:-<none>} local=${local_rev}"
+          if [ "${remote_rev}" != "${local_rev}" ]; then
+            echo "SYNC_EVAL_DATASETS=1" >> "$GITHUB_ENV"
+          else
+            echo "SYNC_EVAL_DATASETS=0" >> "$GITHUB_ENV"
+          fi
+          echo "EVAL_DATASETS_REV=${local_rev}" >> "$GITHUB_ENV"
+
       # 构建上下文经 COS 中转：GitHub runner→服务器 SSH/scp 链路长期仅 ~10KB/s
-      # （2026-12-17 部署 scp 耗时 26.5min；2026-12-25 精简到 ~11MB 仍需 10min+）。
-      # runner 打包上传 COS（专用私有桶）→ 服务器同云 COS 秒级下载 → 校验 sha256 后解压。
-      # 排除 apps/rag-server/docs（追踪文件 ~790MB）、tests、tools、storage；保留 eval_datasets（运行时评测数据集）。
+      # （2026-12-17 部署 scp 耗时 26.5min）。常规代码包 ~0.5MB 直传 COS；eval_datasets 变更时额外传 ~10MB。
+      # 排除 apps/rag-server/docs（追踪文件 ~790MB）、tests、tools、storage。
       - name: 打包构建上下文并上传 COS
         env:
           COS_ENDPOINT: ${{ secrets.MILVUS_COS_ENDPOINT }}
@@ -77,14 +104,20 @@ jobs:
           COS_SECRET_KEY: ${{ secrets.MILVUS_COS_SECRET_KEY }}
           COS_REGION: ${{ secrets.MILVUS_COS_REGION }}
           COS_BUCKET: ${{ secrets.DEPLOY_COS_BUCKET || 'talqora-agent-deploy-1374053421' }}
+          SYNC_EVAL_DATASETS: ${{ env.SYNC_EVAL_DATASETS }}
+          EVAL_DATASETS_REV: ${{ env.EVAL_DATASETS_REV }}
         run: |
           set -euo pipefail
-          echo "packing build context..."
+          echo "packing build context (sync_eval_datasets=${SYNC_EVAL_DATASETS})..."
           tar -czf /tmp/agent-context.tar.gz \
             apps/rag-server/src apps/rag-server/alembic apps/rag-server/alembic.ini \
-            apps/rag-server/pyproject.toml apps/rag-server/Dockerfile apps/rag-server/eval_datasets \
+            apps/rag-server/pyproject.toml apps/rag-server/Dockerfile \
             packages/agent-core pyproject.toml uv.lock requirements.lock.txt .dockerignore docker
           echo "context size: $(stat -c %s /tmp/agent-context.tar.gz) bytes"
+          if [ "${SYNC_EVAL_DATASETS}" = "1" ]; then
+            tar -czf /tmp/eval-datasets.tar.gz -C apps/rag-server eval_datasets
+            echo "eval_datasets size: $(stat -c %s /tmp/eval-datasets.tar.gz) bytes"
+          fi
           # 纯标准库 SigV4 预签名(不依赖 pip/boto3，避免 runner 安装依赖卡顿)。
           python3 - <<'PY'
           import datetime
@@ -106,9 +139,8 @@ jobs:
           access_key = os.environ["COS_ACCESS_KEY"].strip()
           secret_key = os.environ["COS_SECRET_KEY"].strip()
           host = f"{bucket}.{endpoint}"
-          key = "deploy-context/agent-server-context.tar.gz"
 
-          def presign(method: str, expires: int = 900) -> str:
+          def presign(method: str, key: str, expires: int = 900) -> str:
               now = datetime.datetime.now(datetime.timezone.utc)
               amz_date = now.strftime("%Y%m%dT%H%M%SZ")
               datestamp = now.strftime("%Y%m%d")
@@ -137,43 +169,77 @@ jobs:
               signature = hmac.new(k_signing, string_to_sign.encode(), hashlib.sha256).hexdigest()
               return f"https://{host}{uri}?{query}&X-Amz-Signature={signature}"
 
-          put_url = presign("PUT", 600)
-          get_url = presign("GET", 900)
-          data = Path("/tmp/agent-context.tar.gz").read_bytes()
-          sha256 = hashlib.sha256(data).hexdigest()
-          Path("/tmp/cos-put-url").write_text(put_url, encoding="utf-8")
-          print(f"::add-mask::{get_url}")
+          def stage(local_path: str, key: str, tag: str) -> tuple[str, str]:
+              data = Path(local_path).read_bytes()
+              put_url = presign("PUT", key, 600)
+              get_url = presign("GET", key, 900)
+              Path(f"/tmp/cos-put-{tag}").write_text(put_url, encoding="utf-8")
+              print(f"::add-mask::{get_url}")
+              return get_url, hashlib.sha256(data).hexdigest()
+
+          context_url, context_sha = stage(
+              "/tmp/agent-context.tar.gz", "deploy-context/agent-server-context.tar.gz", "code"
+          )
+          env_lines = [f"CONTEXT_URL={context_url}", f"CONTEXT_SHA256={context_sha}"]
+          if os.environ.get("SYNC_EVAL_DATASETS") == "1":
+              datasets_url, datasets_sha = stage(
+                  "/tmp/eval-datasets.tar.gz", "deploy-context/eval-datasets.tar.gz", "datasets"
+              )
+              env_lines += [f"DATASETS_URL={datasets_url}", f"DATASETS_SHA256={datasets_sha}"]
+          else:
+              env_lines += ["DATASETS_URL=", "DATASETS_SHA256="]
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
-              fh.write(f"CONTEXT_URL={get_url}\n")
-              fh.write(f"CONTEXT_SHA256={sha256}\n")
+              fh.write("\n".join(env_lines) + "\n")
           PY
           upload_start=$(date +%s)
           curl -fsS --max-time 300 --retry 2 --retry-delay 2 -o /dev/null \
-            -X PUT --upload-file /tmp/agent-context.tar.gz "$(cat /tmp/cos-put-url)"
-          rm -f /tmp/cos-put-url
+            -X PUT --upload-file /tmp/agent-context.tar.gz "$(cat /tmp/cos-put-code)"
+          if [ "${SYNC_EVAL_DATASETS}" = "1" ]; then
+            curl -fsS --max-time 300 --retry 2 --retry-delay 2 -o /dev/null \
+              -X PUT --upload-file /tmp/eval-datasets.tar.gz "$(cat /tmp/cos-put-datasets)"
+          fi
+          rm -f /tmp/cos-put-code /tmp/cos-put-datasets
           echo "COS upload done in $(( $(date +%s) - upload_start ))s"
 
-      # 保留 docker/.env、deploy.log 等服务器侧生成物；清旧源码目录后下载解压新上下文。
+      # 保留 docker/.env、deploy.log、eval_datasets 等服务器侧持久化文件；清旧源码目录后下载解压新上下文。
       - name: 清理旧源码并从 COS 拉取构建上下文
         uses: appleboy/ssh-action@v1.2.0
         env:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
           CONTEXT_URL: ${{ env.CONTEXT_URL }}
           CONTEXT_SHA256: ${{ env.CONTEXT_SHA256 }}
+          DATASETS_URL: ${{ env.DATASETS_URL }}
+          DATASETS_SHA256: ${{ env.DATASETS_SHA256 }}
+          SYNC_EVAL_DATASETS: ${{ env.SYNC_EVAL_DATASETS }}
+          EVAL_DATASETS_REV: ${{ env.EVAL_DATASETS_REV }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          envs: DEPLOY_PATH,CONTEXT_URL,CONTEXT_SHA256
+          envs: DEPLOY_PATH,CONTEXT_URL,CONTEXT_SHA256,DATASETS_URL,DATASETS_SHA256,SYNC_EVAL_DATASETS,EVAL_DATASETS_REV
           script: |
             set -euo pipefail
             mkdir -p "${DEPLOY_PATH}"
+            if [ "${SYNC_EVAL_DATASETS:-0}" = "1" ]; then
+              echo "syncing eval_datasets from COS..."
+              curl -fsSL --retry 3 --retry-delay 2 --max-time 180 -o /tmp/eval-datasets.tar.gz "${DATASETS_URL}"
+              echo "${DATASETS_SHA256}  /tmp/eval-datasets.tar.gz" | sha256sum -c -
+              rm -rf "${DEPLOY_PATH}/eval_datasets"
+              tar -xzf /tmp/eval-datasets.tar.gz -C "${DEPLOY_PATH}"
+              rm -f /tmp/eval-datasets.tar.gz
+              printf '%s' "${EVAL_DATASETS_REV}" > "${DEPLOY_PATH}/.eval_datasets_rev"
+            fi
+            if [ ! -d "${DEPLOY_PATH}/eval_datasets" ]; then
+              echo "::error::${DEPLOY_PATH}/eval_datasets 不存在，无法构建" >&2
+              exit 1
+            fi
             rm -rf "${DEPLOY_PATH}/apps/rag-server" "${DEPLOY_PATH}/packages/agent-core"
             curl -fsSL --retry 3 --retry-delay 2 --max-time 180 -o /tmp/agent-context.tar.gz "${CONTEXT_URL}"
             echo "${CONTEXT_SHA256}  /tmp/agent-context.tar.gz" | sha256sum -c -
             tar -xzf /tmp/agent-context.tar.gz -C "${DEPLOY_PATH}"
             rm -f /tmp/agent-context.tar.gz
+            cp -a "${DEPLOY_PATH}/eval_datasets" "${DEPLOY_PATH}/apps/rag-server/eval_datasets"
 
       - name: 生成 .env + 本地构建 + 滚动重启
         uses: appleboy/ssh-action@v1.2.0
