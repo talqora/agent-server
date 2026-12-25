@@ -85,7 +85,21 @@ jobs:
             -o ConnectTimeout=15 "${SSH_USER}@${SSH_HOST}" \
             "cat '${DEPLOY_PATH}/.eval_datasets_rev' 2>/dev/null || true")
           rm -f /tmp/deploy_key
-          local_rev=$(git log -1 --format=%H -- apps/rag-server/eval_datasets)
+          # actions/checkout 默认浅克隆（fetch-depth=1），git log path 会误取 HEAD；用内容 sha256 判定。
+          local_rev=$(python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root = Path("apps/rag-server/eval_datasets")
+          digest = hashlib.sha256()
+          for path in sorted(root.rglob("*")):
+              if path.is_file():
+                  digest.update(path.relative_to(root).as_posix().encode())
+                  digest.update(b"\0")
+                  digest.update(path.read_bytes())
+                  digest.update(b"\0")
+          print(digest.hexdigest())
+          PY
+          )
           echo "eval_datasets rev remote=${remote_rev:-<none>} local=${local_rev}"
           if [ "${remote_rev}" != "${local_rev}" ]; then
             echo "SYNC_EVAL_DATASETS=1" >> "$GITHUB_ENV"
