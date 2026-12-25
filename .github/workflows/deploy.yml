@@ -66,40 +66,88 @@ jobs:
           fi
           echo "✅ 所有必填 Secret 齐全（environment: pro 读取正常）"
 
-      # scp-action 只覆盖不删除；先清旧源码目录，避免历史 docs(tracked ~790MB)/缓存残留进构建上下文。
-      # 保留 docker/.env、deploy.log 等服务器侧生成物。
-      - name: 清理服务器旧源码目录
+      # 构建上下文经 COS 中转：GitHub runner→服务器 SSH/scp 链路长期仅 ~10KB/s
+      # （2026-12-17 部署 scp 耗时 26.5min；2026-12-25 精简到 ~11MB 仍需 10min+）。
+      # runner 打包上传 COS（专用私有桶）→ 服务器同云 COS 秒级下载 → 校验 sha256 后解压。
+      # 排除 apps/rag-server/docs（追踪文件 ~790MB）、tests、tools、storage；保留 eval_datasets（运行时评测数据集）。
+      - name: 打包构建上下文并上传 COS
+        env:
+          COS_ENDPOINT: ${{ secrets.MILVUS_COS_ENDPOINT }}
+          COS_ACCESS_KEY: ${{ secrets.MILVUS_COS_ACCESS_KEY }}
+          COS_SECRET_KEY: ${{ secrets.MILVUS_COS_SECRET_KEY }}
+          COS_REGION: ${{ secrets.MILVUS_COS_REGION }}
+          COS_BUCKET: ${{ secrets.DEPLOY_COS_BUCKET || 'talqora-agent-deploy-1374053421' }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/agent-context.tar.gz \
+            apps/rag-server/src apps/rag-server/alembic apps/rag-server/alembic.ini \
+            apps/rag-server/pyproject.toml apps/rag-server/Dockerfile apps/rag-server/eval_datasets \
+            packages/agent-core pyproject.toml uv.lock requirements.lock.txt .dockerignore docker
+          python3 -m pip install --quiet --disable-pip-version-check boto3
+          python3 - <<'PY'
+          import hashlib
+          import os
+
+          import boto3
+          from botocore.config import Config
+
+          endpoint = os.environ["COS_ENDPOINT"].strip().rstrip("/")
+          if endpoint.startswith("https://"):
+              endpoint = endpoint[len("https://"):]
+          elif endpoint.startswith("http://"):
+              endpoint = endpoint[len("http://"):]
+          if endpoint.endswith(":443"):
+              endpoint = endpoint[:-len(":443")]
+
+          client = boto3.client(
+              "s3",
+              endpoint_url=f"https://{endpoint}",
+              region_name=os.environ["COS_REGION"],
+              aws_access_key_id=os.environ["COS_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["COS_SECRET_KEY"],
+              config=Config(
+                  signature_version="s3v4",
+                  s3={"addressing_style": "virtual"},
+                  request_checksum_calculation="when_required",
+                  response_checksum_validation="when_required",
+              ),
+          )
+          bucket = os.environ["COS_BUCKET"]
+          key = "deploy-context/agent-server-context.tar.gz"
+          data = open("/tmp/agent-context.tar.gz", "rb").read()
+          # COS 不支持新版 botocore 的分块 trailing checksum 上传；小包直接单 PUT。
+          client.put_object(Bucket=bucket, Key=key, Body=data, ContentLength=len(data))
+          url = client.generate_presigned_url(
+              "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=900
+          )
+          sha256 = hashlib.sha256(data).hexdigest()
+          print(f"::add-mask::{url}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write(f"CONTEXT_URL={url}\n")
+              fh.write(f"CONTEXT_SHA256={sha256}\n")
+          PY
+
+      # 保留 docker/.env、deploy.log 等服务器侧生成物；清旧源码目录后下载解压新上下文。
+      - name: 清理旧源码并从 COS 拉取构建上下文
         uses: appleboy/ssh-action@v1.2.0
         env:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
+          CONTEXT_URL: ${{ env.CONTEXT_URL }}
+          CONTEXT_SHA256: ${{ env.CONTEXT_SHA256 }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          envs: DEPLOY_PATH
+          envs: DEPLOY_PATH,CONTEXT_URL,CONTEXT_SHA256
           script: |
             set -euo pipefail
             mkdir -p "${DEPLOY_PATH}"
             rm -rf "${DEPLOY_PATH}/apps/rag-server" "${DEPLOY_PATH}/packages/agent-core"
-
-      # 把构建上下文(rag-server 构建/运行必需文件 + agent-core + 工作区清单 + docker/) scp 到服务器。
-      # 必须排除 apps/rag-server/docs：追踪文件 ~790MB（webm/json 归档），压缩后仍 ~288MB，
-      # 会把 scp 拖到 10 分钟以上（2026-12-25 实测卡死）；排除后整个上下文 gzip ~11MB。
-      # docs/tests/tools/storage 不参与镜像构建与运行；eval_datasets 是运行时评测数据集，保留。
-      - name: 同步构建上下文到服务器
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT || 22 }}
-          # .dockerignore 必须一起同步：服务器侧没有它，本地残留的 .env / storage / __pycache__
-          # 会被 COPY 进镜像(体积与泄密风险同时上升)。
-          # [2026-12-13 下线] game-server 已停用；恢复时把它加回 source 列表。
-          source: 'apps/rag-server/src,apps/rag-server/alembic,apps/rag-server/alembic.ini,apps/rag-server/pyproject.toml,apps/rag-server/Dockerfile,apps/rag-server/eval_datasets,packages/agent-core,pyproject.toml,uv.lock,requirements.lock.txt,.dockerignore,docker'
-          target: ${{ secrets.DEPLOY_PATH || '/opt/agent-server' }}
-          overwrite: true
+            curl -fsSL --retry 3 --retry-delay 2 --max-time 180 -o /tmp/agent-context.tar.gz "${CONTEXT_URL}"
+            echo "${CONTEXT_SHA256}  /tmp/agent-context.tar.gz" | sha256sum -c -
+            tar -xzf /tmp/agent-context.tar.gz -C "${DEPLOY_PATH}"
+            rm -f /tmp/agent-context.tar.gz
 
       - name: 生成 .env + 本地构建 + 滚动重启
         uses: appleboy/ssh-action@v1.2.0
